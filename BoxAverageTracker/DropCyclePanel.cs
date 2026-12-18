@@ -1180,31 +1180,14 @@ namespace BoxAverageTracker
             if (sender is MenuItem menuItem) ShowDropCycle = menuItem.IsChecked;
         }
 
-        // "+ Saw a drop" button: a menu with one item per powerup this map can drop.
-        private void MarkDropButtonClick(object sender, RoutedEventArgs e)
+        // Clicking a drop chip: "I saw this drop, too far away to count".
+        private void DropChipClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            if (!(sender is Button button)) return;
-            var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-            List<string> pool;
-            lock (m_DropsLock)
+            if (sender is FrameworkElement el && el.DataContext is CycleEntry chip && chip.Clickable && chip.Key != null)
             {
-                pool = m_Drops.Cycle.Pool.ToList();
+                MarkDropSeen(chip.Key);
+                e.Handled = true; // not a window drag
             }
-            menu.Items.Add(new MenuItem { Header = "I saw this drop (too far to count):", IsEnabled = false });
-            if (pool.Count == 0)
-            {
-                menu.Items.Add(new MenuItem { Header = "(no Black Ops 1 map loaded)", IsEnabled = false });
-            }
-            foreach (string powerup in pool)
-            {
-                var item = new MenuItem { Header = DropWatcher.Pretty(powerup) };
-                string p = powerup;
-                item.Click += (s, a) => MarkDropSeen(p);
-                menu.Items.Add(item);
-            }
-            button.ContextMenu = menu;
-            menu.IsOpen = true;
-            e.Handled = true;
         }
 
         private void MarkDropSeen(string powerup)
@@ -1295,13 +1278,13 @@ namespace BoxAverageTracker
                 switch (kv.Value)
                 {
                     case DropCycleTracker.DropState.CanBeNext:
-                        entries.Add(CycleEntry.Chip(DropWatcher.Pretty(kv.Key), "next"));
+                        entries.Add(DropChip(kv.Key, "next"));
                         break;
                     case DropCycleTracker.DropState.Later:
-                        entries.Add(CycleEntry.Chip(DropWatcher.Pretty(kv.Key), "later"));
+                        entries.Add(DropChip(kv.Key, "later"));
                         break;
                     default:
-                        entries.Add(CycleEntry.Chip(DropWatcher.Pretty(kv.Key), "used"));
+                        entries.Add(DropChip(kv.Key, "used"));
                         break;
                 }
             }
@@ -1347,6 +1330,14 @@ namespace BoxAverageTracker
         }
 
         private static string StateCode(CycleEntry e) => e.Kind;
+
+        private static CycleEntry DropChip(string powerup, string kind)
+        {
+            var chip = CycleEntry.Chip(DropWatcher.Pretty(powerup), kind);
+            chip.Key = powerup;
+            chip.Clickable = true;
+            return chip;
+        }
 
         // Link sharing (called from TrackerLink)
         private void AddDropCycleToSnapshot(Action<string, string> add)

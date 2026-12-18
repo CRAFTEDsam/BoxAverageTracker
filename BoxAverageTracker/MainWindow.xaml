@@ -95,7 +95,15 @@
 	<StackPanel.Resources>
 		<ItemsPanelTemplate x:Key="ChipPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
 		<DataTemplate x:Key="ChipTemplate">
-			<Border Background="{Binding Background}" CornerRadius="6" Padding="10,6" Margin="0,0,8,8">
+			<Border Background="{Binding Background}" CornerRadius="6" Padding="10,6" Margin="0,0,8,8"
+				MouseLeftButtonDown="DropChipClick" ToolTip="{Binding Tip}">
+			<Border.Style>
+				<Style TargetType="Border">
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding Clickable}" Value="True"><Setter Property="Cursor" Value="Hand"/></DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</Border.Style>
 				<TextBlock Text="{Binding Name}" Foreground="{Binding Color}" TextDecorations="{Binding Decorations}" FontSize="14" FontWeight="SemiBold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
 			</Border>
 		</DataTemplate>
@@ -378,24 +386,9 @@
 	<StackPanel Orientation="Vertical" >
 		<Border Height="1" Background="#23282A" Margin="0,22,0,22"/>
 		<Grid Margin="0,0,0,10">
-			<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+			<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 			<TextBlock Text="{Binding DropTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-			<TextBlock Text="{Binding DropCount}" FontSize="12" FontFamily="{StaticResource NumFont}" Foreground="#8A9290" Grid.Column="2" VerticalAlignment="Bottom"/>
-			<Button Grid.Column="1" Content="+ Saw a drop" Click="MarkDropButtonClick" Cursor="Hand" Margin="8,0,10,0" Padding="8,2" VerticalAlignment="Bottom"
-					FontSize="12" Foreground="#C8CECC" Background="#1A1F21" BorderBrush="#2C3235" BorderThickness="1"
-					FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" ToolTip="Mark a drop you saw but nobody got near">
-				<Button.Template>
-					<ControlTemplate TargetType="Button">
-						<Border x:Name="Bg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
-							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-						</Border>
-						<ControlTemplate.Triggers>
-							<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="#262C2F"/></Trigger>
-							<Trigger Property="IsPressed" Value="True"><Setter TargetName="Bg" Property="Background" Value="#12301A"/></Trigger>
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</Button.Template>
-			</Button>
+			<TextBlock Text="{Binding DropCount}" FontSize="12" FontFamily="{StaticResource NumFont}" Foreground="#8A9290" Grid.Column="1" VerticalAlignment="Bottom"/>
 		</Grid>
 		<ItemsControl ItemsSource="{Binding DropCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
 		<Border Visibility="{Binding OptLastDrop, Converter={StaticResource BoolToVis}}">
