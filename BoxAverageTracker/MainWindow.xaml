@@ -94,17 +94,19 @@
 	<local:FlowColumns.Resources>
 		<ItemsPanelTemplate x:Key="ChipPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
 		<DataTemplate x:Key="ChipTemplate">
-			<Border Background="{Binding Background}" CornerRadius="6" Margin="0,0,8,6"
+			<Border Background="{Binding Background}" CornerRadius="6"
 				MouseLeftButtonDown="DropChipClick" ToolTip="{Binding Tip}" Opacity="{Binding Opacity}">
 			<Border.Style>
 				<Style TargetType="Border">
 					<Setter Property="Padding" Value="10,6"/>
+					<Setter Property="Margin" Value="0,0,8,6"/>
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding Clickable}" Value="True"><Setter Property="Cursor" Value="Hand"/></DataTrigger>
 						<DataTrigger Binding="{Binding HasIcon}" Value="True">
 							<Setter Property="BorderBrush" Value="{Binding Color}"/>
 							<Setter Property="BorderThickness" Value="1.5"/>
-							<Setter Property="Padding" Value="8,5"/>
+							<Setter Property="Padding" Value="6,4"/>
+							<Setter Property="Margin" Value="0,0,5,6"/>
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
@@ -317,6 +319,27 @@
 </StackPanel>
 	<!-- Header (design option A) -->
 	<StackPanel Orientation="Vertical" Visibility="{Binding ClassicLayout, Converter={StaticResource InverseBoolToVis}}">
+		<!-- Setup finished: same setting as the menu item -->
+		<Button Click="SetupButtonClick" HorizontalAlignment="Left" Margin="0,0,0,12" Cursor="Hand"
+			ToolTip="Click when the weapons and setup are done (same as 'Setup finished?' in the menu)">
+			<Button.Template>
+				<ControlTemplate TargetType="Button">
+					<Border x:Name="Bd" CornerRadius="6" Padding="12,6" BorderThickness="1.5" Background="#3A2810" BorderBrush="#F2A33A">
+						<TextBlock x:Name="Txt" Text="Finish setup" FontSize="13.5" FontWeight="SemiBold" Foreground="#F2A33A"
+							FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<DataTrigger Binding="{Binding SetupFinished}" Value="True">
+							<Setter TargetName="Bd" Property="Background" Value="#12301A"/>
+							<Setter TargetName="Bd" Property="BorderBrush" Value="#7BE08A"/>
+							<Setter TargetName="Txt" Property="Foreground" Value="#7BE08A"/>
+							<Setter TargetName="Txt" Property="Text" Value="Setup finished ✓"/>
+						</DataTrigger>
+						<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/></Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Button.Template>
+		</Button>
 		<Grid>
 			<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 			<TextBlock Text="{Binding SelectedMap, Converter={StaticResource Upper}}" FontSize="14.5" FontWeight="SemiBold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" VerticalAlignment="Bottom"/>
