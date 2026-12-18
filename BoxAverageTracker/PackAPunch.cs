@@ -9,7 +9,8 @@ namespace BoxAverageTracker
     //
     // zombie_coast_lighthouse.gsc: after power, PaP sinks, searches for
     // 100-120 s, then rises at a random one of the 3 spots (pp0 ship, pp1
-    // front/beach, pp2 out back) other than the one it just left, stays at
+    // front/beach, pp2 out back; players call them Spawn, Stam and Jug)
+    // other than the one it just left, stays at
     // least 2:00 and repeats.
     //
     // The game picks the new spot (and moves the machine underground below
@@ -83,7 +84,7 @@ namespace BoxAverageTracker
                     var spot = m_Spots.FirstOrDefault(s => Dist(s.X, s.Y, s.Z, m_X, m_Y, m_Z) <= SameSpotDistance);
                     if (spot == null)
                     {
-                        spot = new Spot { X = m_X, Y = m_Y, Z = m_Z, Name = NameFor(m_X, m_Y, box) };
+                        spot = new Spot { X = m_X, Y = m_Y, Z = m_Z, Name = NameFor(m_X, m_Y, entities, names, box) };
                         m_Spots.Add(spot);
                     }
                     m_Current = spot;
@@ -115,18 +116,30 @@ namespace BoxAverageTracker
             return parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + " or " + parts[parts.Count - 1];
         }
 
-        // No PaP coordinates have been checked in game yet, so a spot is
-        // named after the nearest box spot.
-        private static string NameFor(float x, float y, BoxCycleTracker box)
+        // The 3 spots are by Juggernog, Stamin-Up and the spawn box: name a
+        // spot after whichever of those is nearest.
+        private static string NameFor(float x, float y, List<T5Entity> entities, T5NameCache names, BoxCycleTracker box)
         {
-            BoxCycleTracker.Spot best = null;
-            float bestDist = float.MaxValue;
+            var anchors = new List<Tuple<string, float, float>>();
+            foreach (var e in entities)
+            {
+                string model = names.Model(e.ModelIndex);
+                if (model.StartsWith("zombie_vending_jugg")) anchors.Add(Tuple.Create("Jug", e.X, e.Y));
+                else if (model.StartsWith("zombie_vending_marathon")) anchors.Add(Tuple.Create("Stam", e.X, e.Y));
+            }
             foreach (var s in box.Spots)
             {
-                float d = (s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y);
-                if (d < bestDist) { bestDist = d; best = s; }
+                if (s.Name == "Spawn") anchors.Add(Tuple.Create("Spawn", s.X, s.Y));
             }
-            return best != null ? "near " + best.Name + " box" : string.Format("spot at ({0:0}, {1:0})", x, y);
+
+            string best = null;
+            float bestDist = float.MaxValue;
+            foreach (var a in anchors)
+            {
+                float d = (a.Item2 - x) * (a.Item2 - x) + (a.Item3 - y) * (a.Item3 - y);
+                if (d < bestDist) { bestDist = d; best = a.Item1; }
+            }
+            return best ?? string.Format("spot at ({0:0}, {1:0})", x, y);
         }
 
         private static float Dist(float ax, float ay, float az, float bx, float by, float bz)

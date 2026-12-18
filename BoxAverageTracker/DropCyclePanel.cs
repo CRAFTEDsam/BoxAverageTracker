@@ -354,7 +354,7 @@ namespace BoxAverageTracker
                 var confirmed = Cycle.ConfirmedGeorgeMaxes;
                 string text = "Special rounds (George)  ·  last: ";
                 text += confirmed.Count == 0 ? "none" : confirmed[confirmed.Count - 1].Round > 0 ? "round " + confirmed[confirmed.Count - 1].Round : "unknown";
-                text += "  ·  next: any round  ·  maxes: " + confirmed.Count;
+                text += "  ·  next: " + NextGeorgeMax(confirmed.Count > 0 ? confirmed[confirmed.Count - 1].Round : 0, round) + "  ·  maxes: " + confirmed.Count;
                 int undecided = Cycle.UndecidedMaxes;
                 if (undecided > 0) text += " (" + undecided + " not known yet)";
                 return text;
@@ -369,6 +369,33 @@ namespace BoxAverageTracker
             return "Special rounds (" + special[1] + "s)  ·  last: " + (last > 0 ? "round " + last : m_KnowsFromStart ? "none" : "unknown")
                 + "  ·  next: " + NextSpecial(special[1], last, round)
                 + "  ·  maxes: " + m_SpecialMaxes;
+        }
+
+        // _zombiemode_ai_director.gsc director_max_ammo_watcher: George's Max
+        // Ammo unlocks 1-3 rounds after power, then 4 or 5 rounds after the
+        // round of his last one, and stays unlocked until it drops (a chance
+        // on each electrified kill), so it can come later than that.
+        private string NextGeorgeMax(int lastConfirmed, int round)
+        {
+            var options = new List<int>();
+            if (lastConfirmed > 0)
+            {
+                options.Add(lastConfirmed + 4); options.Add(lastConfirmed + 5);
+            }
+            else
+            {
+                if (!PowerOn) return "1, 2, 3+ rounds after power";
+                if (m_PowerRound == 0) return "unknown until the first one";
+                options.Add(m_PowerRound + 1); options.Add(m_PowerRound + 2); options.Add(m_PowerRound + 3);
+            }
+
+            if (round > 0)
+            {
+                options.RemoveAll(o => o < round);
+                if (options.Count == 0) return "round " + round + "+";
+            }
+            if (options.Count == 1) return "round " + options[0] + "+";
+            return "round " + string.Join(", ", options) + "+";
         }
 
         private string NextSpecial(string kind, int last, int round)
