@@ -17,6 +17,7 @@ namespace BoxAverageTracker
         public float X, Y, Z;
         public int ActorPointer; // non-zero for AI (zombies, dogs, George)
         public ushort NoteworthyId; // script_noteworthy (map-placed entities)
+        public ushort TargetnameId; // targetname (map-placed entities)
     }
 
     // Reads the server entity list of Black Ops 1 (the build detected by
@@ -54,6 +55,7 @@ namespace BoxAverageTracker
         private const int OffsetClassname = 0x15C;
         private const int OffsetActor = 0x13C;
         private const int OffsetNoteworthy = 0x160;
+        private const int OffsetTargetname = 0x164;
         private const int HiddenFlag = 0x20;
 
         private const int ConfigStringTable = 0x027F7EB6;
@@ -114,6 +116,7 @@ namespace BoxAverageTracker
                     Z = BitConverter.ToSingle(block, o + OffsetOrigin + 8),
                     ActorPointer = BitConverter.ToInt32(block, o + OffsetActor),
                     NoteworthyId = BitConverter.ToUInt16(block, o + OffsetNoteworthy),
+                    TargetnameId = BitConverter.ToUInt16(block, o + OffsetTargetname),
                 });
             }
             return list;
@@ -338,7 +341,8 @@ namespace BoxAverageTracker
             foreach (var ent in entities)
             {
                 if (m_Names.Classname(ent.ClassnameId) != "script_model"
-                    && m_Names.Model(ent.ModelIndex).IndexOf("quantum", StringComparison.OrdinalIgnoreCase) < 0)
+                    && m_Names.Model(ent.ModelIndex).IndexOf("quantum", StringComparison.OrdinalIgnoreCase) < 0
+                    && (ent.TargetnameId == 0 || m_Names.Classname(ent.TargetnameId) != "ent_metal_door"))
                 {
                     continue; // script models, plus Moon's QED in flight
                 }
@@ -406,6 +410,10 @@ namespace BoxAverageTracker
             if (ent.NoteworthyId != 0)
             {
                 text += " noteworthy=" + m_Names.Classname(ent.NoteworthyId);
+            }
+            if (ent.TargetnameId != 0)
+            {
+                text += " targetname=" + m_Names.Classname(ent.TargetnameId);
             }
             return text;
         }
