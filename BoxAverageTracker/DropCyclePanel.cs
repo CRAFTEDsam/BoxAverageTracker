@@ -56,9 +56,11 @@ namespace BoxAverageTracker
 
         private class Seen
         {
-            public string Powerup;
+            public string Powerup;   // what it was when it first appeared: this is what the cycle gave
+            public string Current;   // what it shows now (Shangri-La monkeys and Moon's Hacker change it)
             public float X, Y, Z;
             public DateTime Spawned;
+            public int Round;
             public int[] AllowedAtSpawn;
             public bool Classified;
             public bool FromCycle;
@@ -135,7 +137,7 @@ namespace BoxAverageTracker
         }
 
         // Returns true when the cycle changed.
-        public bool Scan(List<T5Entity> entities, T5NameCache names, string mapId, BoxCycleTracker box)
+        public bool Scan(List<T5Entity> entities, T5NameCache names, string mapId, BoxCycleTracker box, int round)
         {
             var now = DateTime.UtcNow;
             bool changed = false;
@@ -163,15 +165,19 @@ namespace BoxAverageTracker
                 }
 
                 present.Add(ent.Number);
-                if (m_Powerups.TryGetValue(ent.Number, out Seen known) && known.Powerup == powerup)
+                if (m_Powerups.TryGetValue(ent.Number, out Seen known))
                 {
-                    continue; // already seen (it bobs and spins in place)
+                    // Already seen. It may move (a monkey carrying it) or change
+                    // type (Shangri-La monkeys flip it, Moon's Hacker swaps it):
+                    // the cycle only counts what it was when it first appeared.
+                    known.Current = powerup;
+                    continue;
                 }
 
                 var seen = new Seen
                 {
-                    Powerup = powerup, X = ent.X, Y = ent.Y, Z = ent.Z,
-                    Spawned = now, AllowedAtSpawn = allowed,
+                    Powerup = powerup, Current = powerup, X = ent.X, Y = ent.Y, Z = ent.Z,
+                    Spawned = now, AllowedAtSpawn = allowed, Round = round,
                 };
                 m_Powerups[ent.Number] = seen;
 
@@ -188,7 +194,7 @@ namespace BoxAverageTracker
                 var gone = m_Powerups[number];
                 m_Powerups.Remove(number);
 
-                if (gone.Powerup == "minigun")
+                if (gone.Current == "minigun")
                 {
                     double life = (now - gone.Spawned).TotalSeconds;
                     if (life < PickedUpBeforeSeconds) m_DeathMachineUntil = now.AddSeconds(DeathMachineSeconds);
@@ -222,10 +228,13 @@ namespace BoxAverageTracker
                     return true;
             }
 
-            if (seen.Powerup == "minigun" && m_RecentPerkBottles.Any(p =>
+            // A reward that comes with a perk bottle next to it: George's death
+            // drop on Call of the Dead (Death Machine / Wunderwaffe), the end of
+            // a monkey round on Ascension (Max Ammo).
+            if ((seen.Powerup == "minigun" || seen.Powerup == "full_ammo") && m_RecentPerkBottles.Any(p =>
                 Math.Abs((p.Spawned - seen.Spawned).TotalSeconds) <= GeorgePairSeconds && Dist(p, seen) <= GeorgePairDistance))
             {
-                LastEvent = "George's weapon drop (not from the cycle)";
+                LastEvent = mapId == CotdMapId ? "George's weapon drop (not from the cycle)" : Pretty(seen.Powerup) + " reward (not from the cycle)";
                 return true;
             }
 
@@ -233,7 +242,7 @@ namespace BoxAverageTracker
                 (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance))
             {
                 // George's or the cycle's: not knowable, so keep both.
-                Cycle.OnPossibleDrop(seen.Powerup, seen.AllowedAtSpawn);
+                Cycle.OnPossibleDrop(seen.Powerup, seen.AllowedAtSpawn, seen.Round);
                 LastEvent = "Max Ammo from a blue zombie (George's or the cycle's)";
                 return true;
             }
@@ -298,6 +307,7 @@ namespace BoxAverageTracker
         public static DependencyProperty DropCycleStatusProperty = DependencyProperty.Register("DropCycleStatus", typeof(string), typeof(MainWindow), new PropertyMetadata("waiting for Black Ops 1"));
         public static DependencyProperty DropCycleEntriesProperty = DependencyProperty.Register("DropCycleEntries", typeof(ObservableCollection<CycleEntry>), typeof(MainWindow), new PropertyMetadata(new ObservableCollection<CycleEntry>()));
         public static DependencyProperty DropCycleLastProperty = DependencyProperty.Register("DropCycleLast", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
+        public static DependencyProperty DropCycleGeorgeProperty = DependencyProperty.Register("DropCycleGeorge", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
 
         public bool ShowDropCycle
         {
@@ -313,6 +323,11 @@ namespace BoxAverageTracker
         {
             get => Dispatcher.Invoke(() => (ObservableCollection<CycleEntry>)GetValue(DropCycleEntriesProperty));
             set => Dispatcher.Invoke(() => SetValue(DropCycleEntriesProperty, value));
+        }
+        public string DropCycleGeorge
+        {
+            get => Dispatcher.Invoke(() => (string)GetValue(DropCycleGeorgeProperty));
+            set => Dispatcher.Invoke(() => SetValue(DropCycleGeorgeProperty, value));
         }
         public string DropCycleLast
         {
@@ -338,17 +353,18 @@ namespace BoxAverageTracker
                 {
                     DropCycleLast = "undid " + DropWatcher.Pretty(last);
                     m_DropCycleShown = null;
+                    PublishDropCycle(m_CycleMapId);
                 }
             }
         }
 
         // Called from UpdateCycles on every scan.
-        private void UpdateDropCycle(List<T5Entity> entities, string mapId)
+        private void UpdateDropCycle(List<T5Entity> entities, string mapId, int round)
         {
             lock (m_DropsLock)
             {
-                m_Drops.Scan(entities, m_CycleNames, mapId, m_BoxCycle);
-                PublishDropCycle();
+                m_Drops.Scan(entities, m_CycleNames, mapId, m_BoxCycle, round);
+                PublishDropCycle(mapId);
             }
         }
 
@@ -369,10 +385,11 @@ namespace BoxAverageTracker
                 DropCycleStatus = status;
                 DropCycleEntries = new ObservableCollection<CycleEntry>();
                 DropCycleLast = "";
+                DropCycleGeorge = "";
             }
         }
 
-        private void PublishDropCycle()
+        private void PublishDropCycle(string mapId)
         {
             var view = m_Drops.Cycle.View(m_Drops.AllowedNow(m_BoxCycle), out string newCycle);
             string status = newCycle == "YES" ? "next drop starts a new cycle"
@@ -397,7 +414,26 @@ namespace BoxAverageTracker
             }
 
             string last = m_Drops.LastEvent.Length > 0 ? "last: " + m_Drops.LastEvent : "";
-            string signature = status + "|" + last + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
+
+            // Call of the Dead: George Max Ammos the drops have proven, never guessed.
+            string george = "";
+            if (mapId == "zombie_coast")
+            {
+                var confirmed = m_Drops.Cycle.ConfirmedGeorgeMaxes;
+                george = "George maxes: " + confirmed.Count;
+                if (confirmed.Count > 0)
+                {
+                    int lastRound = confirmed[confirmed.Count - 1].Round;
+                    george += lastRound > 0 ? "  ·  last on round " + lastRound : "  ·  last round unknown";
+                }
+                int undecided = m_Drops.Cycle.UndecidedMaxes;
+                if (undecided > 0)
+                {
+                    george += "  ·  " + undecided + " not known yet";
+                }
+            }
+
+            string signature = status + "|" + last + "|" + george + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)
             {
                 return;
@@ -406,6 +442,7 @@ namespace BoxAverageTracker
 
             DropCycleStatus = status;
             DropCycleLast = last;
+            DropCycleGeorge = george;
             DropCycleEntries = new ObservableCollection<CycleEntry>(entries);
         }
 
@@ -420,6 +457,7 @@ namespace BoxAverageTracker
         {
             add("drop_cycle.status", (string)GetValue(DropCycleStatusProperty));
             add("drop_cycle.last", (string)GetValue(DropCycleLastProperty));
+            add("drop_cycle.george", (string)GetValue(DropCycleGeorgeProperty));
             var entries = (ObservableCollection<CycleEntry>)GetValue(DropCycleEntriesProperty);
             add("drop_cycle.drops", string.Join(";", entries.Select(e => e.Name.Replace(";", " ").Replace(":", " ") + ":" + StateCode(e))));
         }
@@ -448,6 +486,7 @@ namespace BoxAverageTracker
 
             SetValue(DropCycleStatusProperty, status);
             SetValue(DropCycleLastProperty, values.TryGetValue("drop_cycle.last", out string last) ? last : "");
+            SetValue(DropCycleGeorgeProperty, values.TryGetValue("drop_cycle.george", out string george) ? george : "");
             SetValue(DropCycleEntriesProperty, new ObservableCollection<CycleEntry>(entries));
         }
     }
