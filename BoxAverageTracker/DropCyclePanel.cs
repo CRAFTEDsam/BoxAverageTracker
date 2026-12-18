@@ -160,6 +160,26 @@ namespace BoxAverageTracker
         private T5Entity? m_EggDoor;
         private bool m_EggRewardSeen;
 
+        // Per-round drop limit (_zombiemode_powerups: zombie_powerup_drop_max_per_round,
+        // 4; Der Riese 3). powerup_round_start() resets the count each time
+        // the round loop restarts, which on Moon also happens on every
+        // teleport (to or from No Man's Land).
+        private int m_LimitRound;
+        private int m_DropsSinceReset;
+        public bool TeleportedThisRound { get; private set; }
+
+        // Moon: the teleporter to No Man's Land (zombie_moon_teleporter.gsc
+        // teleporter_to_nml_power_down). It closes when players arrive on the
+        // Moon, waits for the next round to start, then 2:00, with its 4
+        // lights going green every 30 s; it opens with the 4th.
+        private const double MoonGateSeconds = 120.0;
+        private float? m_GateOpenZ;
+        private bool? m_GateOpen;
+        private int m_GateClosedRound;
+        private DateTime? m_GateTimerStart;
+        private int m_LightsGreen = -1;
+        private DateTime m_ResetAt;
+
         private DateTime m_DeathMachineUntil = DateTime.MinValue;
         private DateTime m_DeathMachineUnsureUntil = DateTime.MinValue;
         private bool m_KnowsFromStart;
@@ -176,6 +196,15 @@ namespace BoxAverageTracker
             m_QedLive.Clear();
             m_Players.Clear();
             m_AstroAlive = false;
+            m_LimitRound = 0;
+            m_DropsSinceReset = 0;
+            TeleportedThisRound = false;
+            m_GateOpenZ = null;
+            m_GateOpen = null;
+            m_GateClosedRound = 0;
+            m_GateTimerStart = null;
+            m_LightsGreen = -1;
+            m_ResetAt = DateTime.UtcNow;
             m_EggDoor = null;
             m_EggRewardSeen = false;
             m_AstroLastRound = 0;
@@ -271,10 +300,21 @@ namespace BoxAverageTracker
             }
 
             TrackQeds(entities, names, now);
-            TrackTeleports(entities, now);
+            if (round > 0 && round != m_LimitRound)
+            {
+                m_LimitRound = round;
+                m_DropsSinceReset = 0;
+                TeleportedThisRound = false;
+            }
+            if (TrackTeleports(entities, now) && mapId == MoonMapId)
+            {
+                m_DropsSinceReset = 0;      // the round loop restarts: 4 more drops
+                TeleportedThisRound = true;
+            }
             if (mapId == MoonMapId)
             {
                 TrackAstronaut(entities, names, round);
+                TrackMoonGate(entities, names, round, now);
             }
 
             int[] allowed = AllowedNow(box);
@@ -442,6 +482,7 @@ namespace BoxAverageTracker
             {
                 // George's Max Ammo cannot be unlocked now, so it is the cycle's.
                 seen.FromCycle = true;
+                m_DropsSinceReset++;
                 Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn);
                 LastEvent = "Max Ammo from a blue zombie (cycle: George's max is not possible this round)";
                 return true;
@@ -457,6 +498,7 @@ namespace BoxAverageTracker
             }
 
             seen.FromCycle = true;
+            m_DropsSinceReset++;
             Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn);
             LastEvent = Pretty(seen.Powerup);
             return true;
@@ -639,8 +681,9 @@ namespace BoxAverageTracker
         }
 
         // Player entities are numbers 0-3 (clients), with no AI actor.
-        private void TrackTeleports(List<T5Entity> entities, DateTime now)
+        private bool TrackTeleports(List<T5Entity> entities, DateTime now)
         {
+            bool teleported = false;
             foreach (var e in entities)
             {
                 if (e.Number >= 4 || e.ActorPointer != 0) continue;
@@ -648,10 +691,88 @@ namespace BoxAverageTracker
                     && Dist(before.X, before.Y, before.Z, e.X, e.Y, e.Z) > TeleportJump)
                 {
                     m_LastTeleport = now;
+                    teleported = true;
                 }
                 m_Players[e.Number] = e;
             }
+            return teleported;
         }
+
+        private void TrackMoonGate(List<T5Entity> entities, T5NameCache names, int round, DateTime now)
+        {
+            T5Entity? gate = null;
+            var lights = new Dictionary<string, bool>();
+            foreach (var e in entities)
+            {
+                if (e.TargetnameId == 0) continue;
+                string name = names.Classname(e.TargetnameId);
+                if (name == "teleporter_gate") gate = e;
+                else if (name.StartsWith("zapper_teleport_opening_"))
+                {
+                    bool green = names.Model(e.ModelIndex).EndsWith("_green");
+                    lights[name] = lights.TryGetValue(name, out bool g) ? g || green : green;
+                }
+            }
+
+            int greenCount = lights.Count == 0 ? -1 : lights.Values.Count(g => g);
+            if (greenCount >= 0 && greenCount != m_LightsGreen)
+            {
+                // Light k goes green k*30 s into the 2:00: keep the timer exact.
+                if (greenCount > 0 && greenCount < lights.Count) m_GateTimerStart = now.AddSeconds(-greenCount * MoonGateSeconds / 4);
+                m_LightsGreen = greenCount;
+            }
+
+            // Gate open/closed by its height: it starts open (opened at load),
+            // or is open once all 4 lights are green.
+            if (gate != null)
+            {
+                float z = gate.Value.Z;
+                if (m_GateOpenZ == null && ((m_KnowsFromStart && (now - m_ResetAt).TotalSeconds > 8) || (lights.Count > 0 && greenCount == lights.Count && m_GateTimerStart != null && (now - m_GateTimerStart.Value).TotalSeconds > MoonGateSeconds + 5)))
+                {
+                    m_GateOpenZ = z;
+                }
+                if (m_GateOpenZ != null)
+                {
+                    bool open = Math.Abs(z - m_GateOpenZ.Value) < 20f;
+                    if (m_GateOpen == true && !open)
+                    {
+                        m_GateClosedRound = round;  // players just came back to the Moon
+                        m_GateTimerStart = null;
+                    }
+                    m_GateOpen = open;
+                }
+            }
+
+            // The 2:00 starts when the next round starts after it closed.
+            if (m_GateOpen == false && m_GateTimerStart == null && m_GateClosedRound > 0 && round > m_GateClosedRound)
+            {
+                m_GateTimerStart = now;
+            }
+        }
+
+        private string MoonTeleporterText()
+        {
+            if (m_GateOpen == true) return "Teleporter to No Man's Land: open";
+            if (m_GateTimerStart != null)
+            {
+                double left = MoonGateSeconds - (DateTime.UtcNow - m_GateTimerStart.Value).TotalSeconds;
+                if (left <= 0) return "Teleporter to No Man's Land: opening";
+                var t = TimeSpan.FromSeconds(Math.Ceiling(left));
+                return string.Format("Teleporter to No Man's Land: opens in {0}:{1:00}", (int)t.TotalMinutes, t.Seconds);
+            }
+            if (m_GateOpen == false) return "Teleporter to No Man's Land: closed, opens 2:00 after the next round starts";
+            return "";
+        }
+
+        // Moon: "teleported this round" box and the drop limit.
+        public string MoonDropsText(string mapId)
+        {
+            int limit = mapId == "zombie_cod5_factory" ? 3 : 4;
+            int left = Math.Max(0, limit - m_DropsSinceReset);
+            return "Drops left this round: " + left + " of " + limit + (TeleportedThisRound ? " (reset by the teleport)" : "");
+        }
+
+        public string MoonTeleporterLine() => MoonTeleporterText();
 
         private void TrackQeds(List<T5Entity> entities, T5NameCache names, DateTime now)
         {
@@ -848,6 +969,10 @@ namespace BoxAverageTracker
         public static DependencyProperty DropCycleStatusProperty = DependencyProperty.Register("DropCycleStatus", typeof(string), typeof(MainWindow), new PropertyMetadata("waiting for Black Ops 1"));
         public static DependencyProperty DropCycleEntriesProperty = DependencyProperty.Register("DropCycleEntries", typeof(ObservableCollection<CycleEntry>), typeof(MainWindow), new PropertyMetadata(new ObservableCollection<CycleEntry>()));
         public static DependencyProperty DropCycleLastProperty = DependencyProperty.Register("DropCycleLast", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
+        public static DependencyProperty ShowMoonProperty = DependencyProperty.Register("ShowMoon", typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+        public static DependencyProperty MoonTeleportedProperty = DependencyProperty.Register("MoonTeleported", typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+        public static DependencyProperty MoonDropsProperty = DependencyProperty.Register("MoonDrops", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
+        public static DependencyProperty MoonTeleporterProperty = DependencyProperty.Register("MoonTeleporter", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
         public static DependencyProperty DropCycleGeorgeProperty = DependencyProperty.Register("DropCycleGeorge", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
 
         public bool ShowDropCycle
@@ -970,7 +1095,12 @@ namespace BoxAverageTracker
             // only once the drops have proven them, never guessed).
             string george = m_Drops.SpecialSummary(mapId, m_Round);
 
-            string signature = status + "|" + last + "|" + george + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
+            bool moon = mapId == "zombie_moon";
+            bool teleported = moon && m_Drops.TeleportedThisRound;
+            string moonDrops = moon ? m_Drops.MoonDropsText(mapId) : "";
+            string moonGate = moon ? m_Drops.MoonTeleporterLine() : "";
+
+            string signature = status + "|" + last + "|" + george + "|" + moon + teleported + moonDrops + moonGate + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)
             {
                 return;
@@ -980,6 +1110,13 @@ namespace BoxAverageTracker
             DropCycleStatus = status;
             DropCycleLast = last;
             DropCycleGeorge = george;
+            Dispatcher.Invoke(() =>
+            {
+                SetValue(ShowMoonProperty, moon);
+                SetValue(MoonTeleportedProperty, teleported);
+                SetValue(MoonDropsProperty, moonDrops);
+                SetValue(MoonTeleporterProperty, moonGate);
+            });
             DropCycleEntries = new ObservableCollection<CycleEntry>(entries);
         }
 
@@ -995,6 +1132,10 @@ namespace BoxAverageTracker
             add("drop_cycle.status", (string)GetValue(DropCycleStatusProperty));
             add("drop_cycle.last", (string)GetValue(DropCycleLastProperty));
             add("drop_cycle.george", (string)GetValue(DropCycleGeorgeProperty));
+            add("moon.show", (bool)GetValue(ShowMoonProperty) ? "1" : "0");
+            add("moon.teleported", (bool)GetValue(MoonTeleportedProperty) ? "1" : "0");
+            add("moon.drops", (string)GetValue(MoonDropsProperty));
+            add("moon.teleporter", (string)GetValue(MoonTeleporterProperty));
             var entries = (ObservableCollection<CycleEntry>)GetValue(DropCycleEntriesProperty);
             add("drop_cycle.drops", string.Join(";", entries.Select(e => e.Name.Replace(";", " ").Replace(":", " ") + ":" + StateCode(e))));
         }
@@ -1024,6 +1165,10 @@ namespace BoxAverageTracker
             SetValue(DropCycleStatusProperty, status);
             SetValue(DropCycleLastProperty, values.TryGetValue("drop_cycle.last", out string last) ? last : "");
             SetValue(DropCycleGeorgeProperty, values.TryGetValue("drop_cycle.george", out string george) ? george : "");
+            SetValue(ShowMoonProperty, values.TryGetValue("moon.show", out string ms) && ms == "1");
+            SetValue(MoonTeleportedProperty, values.TryGetValue("moon.teleported", out string mt) && mt == "1");
+            SetValue(MoonDropsProperty, values.TryGetValue("moon.drops", out string md) ? md : "");
+            SetValue(MoonTeleporterProperty, values.TryGetValue("moon.teleporter", out string mg) ? mg : "");
             SetValue(DropCycleEntriesProperty, new ObservableCollection<CycleEntry>(entries));
         }
     }

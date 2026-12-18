@@ -310,6 +310,31 @@
 								   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
 								   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
 
+						<!-- Moon: teleported this round (resets the drop limit) and the teleporter timer -->
+						<StackPanel Orientation="Horizontal" Margin="20,2,0,2" Visibility="{Binding ShowMoon, Converter={StaticResource BoolToVis}}">
+							<Border CornerRadius="3" Padding="6,1" Margin="0,0,8,0">
+								<Border.Style>
+									<Style TargetType="Border">
+										<Setter Property="Background" Value="#2A2E30"/>
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding MoonTeleported}" Value="True">
+												<Setter Property="Background" Value="#1F7A35"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Border.Style>
+								<TextBlock Text="TELEPORTED THIS ROUND" Foreground="White"
+										   FontFamily="{Binding CycleFontFamily}" FontSize="{Binding CycleSize}"/>
+							</Border>
+							<TextBlock Text="{Binding MoonDrops}" VerticalAlignment="Center"
+									   FontFamily="{Binding CycleFontFamily}" FontSize="{Binding CycleSize}" Foreground="{Binding CycleForeground}"
+									   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+						</StackPanel>
+						<TextBlock Text="{Binding MoonTeleporter}" Margin="20,0,0,0"
+								   Visibility="{Binding ShowMoon, Converter={StaticResource BoolToVis}}"
+								   FontFamily="{Binding CycleFontFamily}" FontSize="{Binding CycleSize}" Foreground="{Binding CycleForeground}"
+								   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+
 						<TextBlock Text="{Binding DropCycleLast}"
 								   Margin="20,0,0,0"
 								   Opacity="0.7"
