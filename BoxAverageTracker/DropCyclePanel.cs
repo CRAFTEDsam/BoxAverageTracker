@@ -602,12 +602,13 @@ namespace BoxAverageTracker
                 else if (shock.Length > 0)
                 {
                     s.BigValue = shock.Contains("not known") ? "?" : "—";
-                    s.Note = shock.Replace("Shocked kills: ", "");
+                    string why = shock.Replace("Shocked kills: ", "");
+                    s.Note = why.Length > 0 ? char.ToUpper(why[0]) + why.Substring(1) : why;
                 }
                 else
                 {
                     s.BigValue = "?";
-                    s.Note = round <= 0 ? "waiting for the round number" : "not known: the app missed when power came on (opened mid-game)";
+                    s.Note = round <= 0 ? "Waiting for the round number" : "Not known: the app missed when power came on (opened mid-game)";
                 }
                 return s;
             }
