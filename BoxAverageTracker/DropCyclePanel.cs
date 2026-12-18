@@ -215,9 +215,11 @@ namespace BoxAverageTracker
         private int m_AstroLastRound;
         private int m_AstroDiedRound;
 
-        // Call of the Dead: the Easter egg door, and whether its reward was seen.
-        private const float EggDoorDistance = 400f;
-        private T5Entity? m_EggDoor;
+        // Call of the Dead: the Easter egg reward (consequences_will_never_be_the_same:
+        // specific_powerup_drop "tesla" at the "consequence" struct, -424 1104 263
+        // in the map data, spawned 40 units up). Same model as a Death Machine.
+        private const float EggRewardX = -424f, EggRewardY = 1104f, EggRewardZ = 303f;
+        private const float EggRewardDistance = 24f;
         private bool m_EggRewardSeen;
 
         // Per-round drop limit (_zombiemode_powerups: zombie_powerup_drop_max_per_round,
@@ -265,7 +267,6 @@ namespace BoxAverageTracker
             m_GateTimerStart = null;
             m_LightsGreen = -1;
             m_ResetAt = DateTime.UtcNow;
-            m_EggDoor = null;
             m_EggRewardSeen = false;
             m_AstroLastRound = 0;
             m_AstroDiedRound = 0;
@@ -368,13 +369,6 @@ namespace BoxAverageTracker
 
             if (mapId == CotdMapId)
             {
-                if (m_EggDoor == null)
-                {
-                    foreach (var e in entities)
-                    {
-                        if (e.TargetnameId != 0 && names.Classname(e.TargetnameId) == "ent_metal_door") { m_EggDoor = e; break; }
-                    }
-                }
                 TrackElectrified(entities, now, round);
                 changed |= DecideBlueMaxByKills();
             }
@@ -558,12 +552,12 @@ namespace BoxAverageTracker
                 return true;
             }
 
-            // The Easter egg Wunderwaffe, by the egg's door (once a game).
-            if (mapId == CotdMapId && seen.Powerup == "minigun" && !m_EggRewardSeen && m_EggDoor != null
-                && Dist(m_EggDoor.Value.X, m_EggDoor.Value.Y, m_EggDoor.Value.Z, seen.X, seen.Y, seen.Z) <= EggDoorDistance)
+            // The Easter egg Wunderwaffe, at its fixed spot (once a game).
+            if (mapId == CotdMapId && seen.Powerup == "minigun" && !m_EggRewardSeen
+                && Dist(EggRewardX, EggRewardY, EggRewardZ, seen.X, seen.Y, seen.Z) <= EggRewardDistance)
             {
                 m_EggRewardSeen = true;
-                Do(seen, () => LastEvent = "Wunderwaffe by the Easter egg door (not from the cycle)");
+                Do(seen, () => LastEvent = "Easter egg Wunderwaffe (not from the cycle)");
                 return true;
             }
 
