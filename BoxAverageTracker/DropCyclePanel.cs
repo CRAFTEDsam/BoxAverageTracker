@@ -1035,7 +1035,7 @@ namespace BoxAverageTracker
     {
         private static readonly Brush CycleLaterBrush = FrozenBrush(255, 155, 50);
 
-        public static DependencyProperty ShowDropCycleProperty = DependencyProperty.Register("ShowDropCycle", typeof(bool), typeof(MainWindow), new PropertyMetadata(false, SaveApplicationConfig));
+        public static DependencyProperty ShowDropCycleProperty = DependencyProperty.Register("ShowDropCycle", typeof(bool), typeof(MainWindow), new PropertyMetadata(true, SaveApplicationConfig));
         public static DependencyProperty DropCycleStatusProperty = DependencyProperty.Register("DropCycleStatus", typeof(string), typeof(MainWindow), new PropertyMetadata("waiting for Black Ops 1"));
         public static DependencyProperty DropCycleEntriesProperty = DependencyProperty.Register("DropCycleEntries", typeof(ObservableCollection<CycleEntry>), typeof(MainWindow), new PropertyMetadata(new ObservableCollection<CycleEntry>()));
         public static DependencyProperty DropCycleLastProperty = DependencyProperty.Register("DropCycleLast", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
