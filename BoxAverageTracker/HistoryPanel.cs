@@ -21,8 +21,9 @@ namespace BoxAverageTracker
     // box spots once the box was hit there.
     public partial class MainWindow
     {
-        public static DependencyProperty OptDropHistoryProperty = SavedOption("OptDropHistory", true);
-        public static DependencyProperty OptBoxHistoryProperty = SavedOption("OptBoxHistory", true);
+        // In-app history sections: off unless turned on (the text file is the main record).
+        public static DependencyProperty OptDropHistoryProperty = SavedOption("OptDropHistory", false);
+        public static DependencyProperty OptBoxHistoryProperty = SavedOption("OptBoxHistory", false);
 
         public static DependencyProperty DropHistoryRowsProperty = Prop("DropHistoryRows", new ObservableCollection<HistoryRow>());
         public static DependencyProperty ShowDropHistoryProperty = Prop("ShowDropHistory", false);
@@ -38,6 +39,10 @@ namespace BoxAverageTracker
             string sig = string.Join(",", items.Select(h => h.Index + h.Powerup + h.Round + h.Kind));
             if (sig == m_DropHistoryShown) return;
             m_DropHistoryShown = sig;
+            m_DropHistoryText = items.GroupBy(h => h.Round).OrderBy(g => g.Key).Select(g =>
+                (g.Key > 0 ? "Round " + g.Key : "Round ?") + ": " + string.Join(", ", g.Select(h => DropWatcher.Pretty(h.Powerup)
+                    + (h.Kind == "maybe" ? " (George's or the cycle's)" : h.Kind == "george" ? " (George's)" : "")))).ToList();
+            WriteHistoryFile();
 
             var rows = items.GroupBy(h => h.Round).OrderByDescending(g => g.Key).Select(g => new HistoryRow
             {
@@ -78,6 +83,9 @@ namespace BoxAverageTracker
             string sig = string.Join(",", history.Select(h => h.Spot + ":" + h.Revealed + ":" + h.Round));
             if (sig == m_BoxHistoryShown) return;
             m_BoxHistoryShown = sig;
+            m_BoxHistoryText = history.Select((h, i) => (i + 1) + ". " + (h.Revealed ? m_BoxCycle.SpotName(h.Spot) : "? (not hit there)")
+                + (h.Round > 0 ? "  - round " + h.Round : "")).ToList();
+            WriteHistoryFile();
 
             var chips = new List<CycleEntry>();
             for (int i = 0; i < history.Count; i++)
@@ -96,6 +104,74 @@ namespace BoxAverageTracker
                 SetValue(BoxHistoryEntriesProperty, new ObservableCollection<CycleEntry>(chips));
                 SetValue(ShowBoxHistoryProperty, chips.Count > 0);
             });
+        }
+
+        // ------------------------------------------------------------------
+        // Text file: "Game history" folder next to the tracker, one file per
+        // game, rewritten whenever the drops or box order change.
+        // ------------------------------------------------------------------
+        private readonly object m_HistoryFileLock = new object();
+        private List<string> m_DropHistoryText = new List<string>(), m_BoxHistoryText = new List<string>();
+        private string m_HistoryFile, m_HistoryMap;
+        private DateTime m_HistoryStart;
+
+        private static readonly Dictionary<string, string> MapNames = new Dictionary<string, string>
+        {
+            { "zombie_cod5_prototype", "Nacht der Untoten" }, { "zombie_cod5_asylum", "Verruckt" },
+            { "zombie_cod5_sumpf", "Shi No Numa" }, { "zombie_cod5_factory", "Der Riese" },
+            { "zombie_theater", "Kino der Toten" }, { "zombie_pentagon", "Five" },
+            { "zombie_cosmodrome", "Ascension" }, { "zombie_coast", "Call of the Dead" },
+            { "zombie_temple", "Shangri-La" }, { "zombie_moon", "Moon" },
+        };
+
+        // A new game: the next write starts a new file.
+        private void StartHistoryFile(string mapId)
+        {
+            lock (m_HistoryFileLock)
+            {
+                m_HistoryFile = null;
+                m_HistoryMap = mapId;
+                m_HistoryStart = DateTime.Now;
+                m_DropHistoryText = new List<string>();
+                m_BoxHistoryText = new List<string>();
+            }
+            m_DropHistoryShown = null;
+            m_BoxHistoryShown = null;
+        }
+
+        private void WriteHistoryFile()
+        {
+            lock (m_HistoryFileLock)
+            {
+                if (m_HistoryMap == null || (m_DropHistoryText.Count == 0 && m_BoxHistoryText.Count == 0)) return;
+                try
+                {
+                    string map = MapNames.TryGetValue(m_HistoryMap, out string n) ? n : m_HistoryMap;
+                    if (m_HistoryFile == null)
+                    {
+                        string folder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Game history");
+                        System.IO.Directory.CreateDirectory(folder);
+                        m_HistoryFile = System.IO.Path.Combine(folder, map + " " + m_HistoryStart.ToString("yyyy-MM-dd_HH-mm-ss") + ".txt");
+                    }
+                    var lines = new List<string>
+                    {
+                        "Black Ops 1 Zombies - " + map,
+                        "Game started " + m_HistoryStart.ToString("yyyy-MM-dd HH:mm:ss"),
+                        "Only what players could know: drops someone was near, picked up or marked, and box spots once the box was hit there.",
+                        "",
+                        "DROPS (oldest first)",
+                    };
+                    lines.AddRange(m_DropHistoryText.Count > 0 ? m_DropHistoryText : new List<string> { "none yet" });
+                    lines.Add("");
+                    lines.Add("BOX ORDER");
+                    lines.AddRange(m_BoxHistoryText.Count > 0 ? m_BoxHistoryText : new List<string> { "none yet" });
+                    System.IO.File.WriteAllLines(m_HistoryFile, lines);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine(ex); // a locked or read-only folder: the panel still works
+                }
+            }
         }
 
         // ------------------------------------------------------------------
