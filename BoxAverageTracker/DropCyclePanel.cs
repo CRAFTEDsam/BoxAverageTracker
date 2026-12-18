@@ -15,8 +15,11 @@ namespace BoxAverageTracker
     //  - perk bottles, bonfire sales, bonus points (never cycle drops)
     //  - Call of the Dead, George's death drop: a Death Machine / Wunderwaffe
     //    (same model) that spawns with a perk bottle next to it
-    //  - Call of the Dead, George's Max Ammo: a Max Ammo that spawns where a
-    //    zombie George electrified (the blue ones) just was
+    //
+    // Maybe from the cycle (both kept open, never decided by the tracker):
+    //  - Call of the Dead: a Max Ammo from a zombie George electrified (the
+    //    blue ones). It can be George's Max Ammo or a normal cycle drop, and
+    //    the player cannot tell which, so the tracker must not either.
     // Anything else out of the cycle (dog round Max Ammo, Easter egg
     // Wunderwaffe...) can be taken back with "Undo last drop".
     public class DropWatcher
@@ -229,7 +232,9 @@ namespace BoxAverageTracker
             if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z =>
                 (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance))
             {
-                LastEvent = "George's Max Ammo (not from the cycle)";
+                // George's or the cycle's: not knowable, so keep both.
+                Cycle.OnPossibleDrop(seen.Powerup, seen.AllowedAtSpawn);
+                LastEvent = "Max Ammo from a blue zombie (George's or the cycle's)";
                 return true;
             }
 

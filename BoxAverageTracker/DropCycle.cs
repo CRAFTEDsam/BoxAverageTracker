@@ -141,6 +141,20 @@ namespace BoxAverageTracker
             DropsSeen++;
         }
 
+        // A powerup that may or may not have come from the cycle, and the
+        // player cannot tell which (Call of the Dead: a Max Ammo from a zombie
+        // George electrified can be his or a normal cycle drop). Keep both:
+        // every case where it used up the cycle's entry, and every case where
+        // the cycle did not move. Later drops narrow it down the same way
+        // they would for a player tracking by hand.
+        public void OnPossibleDrop(string powerup, int[] allowed)
+        {
+            var before = new HashSet<int>(m_Cases);
+            OnDrop(powerup, allowed);           // pushes history, counts the drop
+            m_Cases.UnionWith(before);
+            DropsSeen--;                        // not a sure cycle drop
+        }
+
         // "That drop was not from the cycle": put things back as before it.
         public bool Undo()
         {
