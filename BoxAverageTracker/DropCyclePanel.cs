@@ -372,7 +372,8 @@ namespace BoxAverageTracker
         }
 
         // _zombiemode_ai_director.gsc director_max_ammo_watcher: George's Max
-        // Ammo unlocks 1-3 rounds after power, then 4 or 5 rounds after the
+        // Ammo unlocks 1-3 rounds after power (shown as "round N+", N moving
+        // up as rounds pass), then 4 or 5 rounds after the
         // round of his last one, and stays unlocked until it drops (a chance
         // on each electrified kill), so it can come later than that.
         private string NextGeorgeMax(int lastConfirmed, int round)
@@ -384,9 +385,11 @@ namespace BoxAverageTracker
             }
             else
             {
-                if (!PowerOn) return "1, 2, 3+ rounds after power";
-                if (m_PowerRound == 0) return "unknown until the first one";
-                options.Add(m_PowerRound + 1); options.Add(m_PowerRound + 2); options.Add(m_PowerRound + 3);
+                // First one: unlocks 1-3 rounds after power, and George has to
+                // be angry to electrify zombies. Shown as "this round or later".
+                if (!PowerOn) return "after power";
+                int first = Math.Max(m_PowerRound > 0 ? m_PowerRound + 1 : 1, round);
+                return "round " + first + "+";
             }
 
             if (round > 0)
