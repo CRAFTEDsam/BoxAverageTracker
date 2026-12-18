@@ -96,7 +96,7 @@
 		<ItemsPanelTemplate x:Key="ChipPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
 		<DataTemplate x:Key="ChipTemplate">
 			<Border Background="{Binding Background}" CornerRadius="6" Padding="10,6" Margin="0,0,8,8"
-				MouseLeftButtonDown="DropChipClick" ToolTip="{Binding Tip}">
+				MouseLeftButtonDown="DropChipClick" ToolTip="{Binding Tip}" Opacity="{Binding Opacity}">
 			<Border.Style>
 				<Style TargetType="Border">
 					<Style.Triggers>
