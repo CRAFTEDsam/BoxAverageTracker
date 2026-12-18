@@ -191,6 +191,14 @@ namespace BoxAverageTracker
         }
 
         // "That drop was not from the cycle": put things back as before it.
+        // A Max Ammo that can only be George's (Call of the Dead: from a zombie
+        // the flinger launched, which never drops cycle powerups).
+        public void ConfirmGeorgeMax(int round)
+        {
+            Save("full_ammo");
+            m_State.George.Add(new GeorgeMax { Round = round });
+        }
+
         public bool Undo()
         {
             if (m_History.Count == 0) return false;
