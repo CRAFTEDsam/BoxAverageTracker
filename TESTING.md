@@ -15,7 +15,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 3. Right-click the window for every option. Useful ones:
    - **Show box cycle (BO1)** / **Show drop cycle (BO1)**: both on by default.
    - **Cycle panel options (BO1)**: toggles for each part, auto-fit window height, reset window size, colour legend, classic layout.
-   - **Debug: log entities (BO1)**: writes an `EntityLog_<date>.txt` next to the exe. **Please turn this on for every test** and send the log with your report.
+   - **Debug: log entities (BO1)**: writes an `EntityLog_<date>.txt` next to the exe. **Please turn this on for every test** and send the log with your report. Each drop the tracker counts shows as `DROP-COUNTED`, and one nobody was near as `DROP-UNNOTICED` with the nearest player's distance.
 4. Open the tracker **before** loading into the map if you can. Some things (the first box cycle, power round, Quick Revive bought) can only be known if the app saw them happen.
 
 ### Colours
