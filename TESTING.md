@@ -61,7 +61,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
 - [ ] **Unseen drops stay hidden.** A drop only appears on the tracker once a player has been near it (roughly the same area) or picked it up. Test: get a Nuke far from other zombies, or let a drop spawn on the other side of the map and despawn without anyone going near it. The tracker must **not** show it (no chip change, no "Last:" line). "Near" means within 192 game units (1 unit ≈ 1 inch, so about 4.9 m), measured from your feet to the drop's centre.
-- [ ] **Finish setup button** at the top: orange "Finish setup" until pressed, then green "Setup finished ✓". Pressing again undoes it. It stays in step with *Setup finished?* in the right-click menu.
+- [ ] **Finish setup button** on the same line as the map name, on the right: orange "Finish setup" until pressed, then green "Setup finished ✓". Pressing again undoes it. It stays in step with *Setup finished?* in the right-click menu.
 - [ ] All 7 drop icons fit on one line, with Carpenter last.
 - [ ] **Drops are coloured icons** (skull = Insta-Kill, metal x2 = Double Points, ammo can = Max Ammo, aerial bomb = Nuke, claw hammer = Carpenter, red SALE tag = Fire Sale, rotary gun = Death Machine). The chip's tint and outline show the state (green / orange / red). Hover one to see its name. Used ones are dimmed and crossed out.
 - [ ] **Marking a drop you saw from far away:** **single-click that powerup's icon** (the cursor turns into a hand). It is counted a moment after the click (the app waits to see if it's a double-click). Carpenter is always faded; click it to mark a Carpenter you saw. It counts as a cycle drop ("Last: … (marked by you)"). Only mark drops from the cycle. Check the drop isn't counted twice if someone then walks up to it.
@@ -136,3 +136,6 @@ Especially useful notes to write down during a game:
 
 - Carpenter is left off the list (treated as skipped) until one drops, because the tracker can't see broken windows.
 - If the app is opened mid-game, some things are shown as unknown until they happen again (power round, first special round, Quick Revive bought).
+
+- [ ] **Pack-a-Punch colours (Call of the Dead):** the spot it's at shows red "(here)"; while it's moving or gone, that spot shows orange.
+- [ ] **Double drop:** the same powerup twice in a row means a new cycle started with it. A second Max Ammo from a blue zombie is George's instead.
