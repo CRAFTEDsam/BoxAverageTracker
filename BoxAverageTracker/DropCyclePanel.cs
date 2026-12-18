@@ -1491,6 +1491,10 @@ namespace BoxAverageTracker
                 }
             }
 
+            // Carpenter last: it's the one least looked for.
+            var carpChip = entries.FirstOrDefault(e => e.Key == "carpenter");
+            if (carpChip != null) { entries.Remove(carpChip); entries.Add(carpChip); }
+
             string last = m_Drops.LastEvent.Length > 0 ? "Last: " + m_Drops.LastEvent : "";
             string dropTitle = newCycle == "YES" ? "Next drop: new cycle" : newCycle == "MAYBE" ? "Next drop: may start a new cycle" : "Next drop: this cycle";
             int seen = m_Drops.Cycle.DropsSeen;
