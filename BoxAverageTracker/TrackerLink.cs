@@ -347,6 +347,7 @@ namespace BoxAverageTracker
 
                 AddBoxCycleToSnapshot((key, value) => Add(sb, key, value));
                 AddDropCycleToSnapshot((key, value) => Add(sb, key, value));
+                AddPapToSnapshot((key, value) => Add(sb, key, value));
             });
             return sb.ToString();
         }
@@ -537,6 +538,7 @@ namespace BoxAverageTracker
                 SetValue(WeaponAveragesProperty, new ObservableCollection<KeyValuePair<string, float>>(averages));
                 ApplyBoxCycleFromSnapshot(values);
                 ApplyDropCycleFromSnapshot(values);
+                ApplyPapFromSnapshot(values);
             });
         }
 

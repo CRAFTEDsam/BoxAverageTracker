@@ -251,6 +251,16 @@
 								</DataTemplate>
 							</ItemsControl.ItemTemplate>
 						</ItemsControl>
+
+						<!-- Pack-a-Punch on Call of the Dead: only changes once it has landed -->
+						<TextBlock Text="{Binding PapStatus}"
+							   Margin="20,0,0,0"
+							   Visibility="{Binding ShowPap, Converter={StaticResource BoolToVis}}"
+							   FontFamily="{Binding CycleFontFamily}"
+							   FontSize="{Binding CycleSize}"
+							   Foreground="{Binding CycleForeground}"
+							   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
+							   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
 					</StackPanel>
 
 					<!-- Drop cycle (BO1). Green = can be the next drop, orange = still to come this cycle

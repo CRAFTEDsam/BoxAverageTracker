@@ -179,8 +179,9 @@ namespace BoxAverageTracker
             var now = DateTime.UtcNow;
             bool changed = false;
 
-            // Power: perk machines switch to their "_on" model.
-            if (!PowerOn && entities.Any(e => { string m = names.Model(e.ModelIndex); return m.StartsWith("zombie_vending_") && m.EndsWith("_on"); }))
+            // Power: perk machines switch to their "_on" model (Pack-a-Punch
+            // uses an "_on" model from the start, so it does not count).
+            if (!PowerOn && entities.Any(e => { string m = names.Model(e.ModelIndex); return m.StartsWith("zombie_vending_") && m.EndsWith("_on") && !m.StartsWith("zombie_vending_packapunch"); }))
             {
                 PowerOn = true;
                 // The round power went on is only known if we saw it happen.
@@ -524,6 +525,7 @@ namespace BoxAverageTracker
             {
                 m_Drops.Scan(entities, m_CycleNames, mapId, m_BoxCycle, round);
                 PublishDropCycle(mapId);
+                UpdatePap(entities, mapId, m_Drops.PowerOn);
             }
         }
 
@@ -533,6 +535,7 @@ namespace BoxAverageTracker
             {
                 m_Drops.Reset(mapId, fromStartOfGame);
                 m_DropCycleShown = null;
+                ResetPap();
             }
         }
 

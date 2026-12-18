@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+
+namespace BoxAverageTracker
+{
+    // Call of the Dead: where Pack-a-Punch is and where it can go next.
+    //
+    // zombie_coast_lighthouse.gsc: after power, PaP sinks, searches for
+    // 100-120 s, then rises at a random one of the 3 spots (pp0 ship, pp1
+    // front/beach, pp2 out back) other than the one it just left, stays at
+    // least 2:00 and repeats.
+    //
+    // The game picks the new spot (and moves the machine underground below
+    // it) a few seconds before it rises. To give nothing away early, the
+    // tracker only takes a spot once the machine has risen and stood still,
+    // visible, for a moment: after it has landed.
+    public class PackAPunchTracker
+    {
+        public const string MapId = "zombie_coast";
+        private const string ModelPrefix = "zombie_vending_packapunch";
+        private const int SpotCount = 3;
+        private const double LandedAfterSeconds = 1.5;
+        private const float StillDistance = 4f;
+        private const float SameSpotDistance = 200f;
+
+        private class Spot { public float X, Y, Z; public string Name; }
+
+        private readonly List<Spot> m_Spots = new List<Spot>();
+        private Spot m_Current;     // where it landed last; null while it is moving
+        private Spot m_LastLanded;
+        private float m_X, m_Y, m_Z;
+        private bool m_HavePosition;
+        private DateTime m_StillSince;
+
+        public void Reset()
+        {
+            m_Spots.Clear();
+            m_Current = null;
+            m_LastLanded = null;
+            m_HavePosition = false;
+        }
+
+        // Returns the line to show ("" when not on Call of the Dead).
+        public string Update(List<T5Entity> entities, T5NameCache names, string mapId, bool powerOn, BoxCycleTracker box)
+        {
+            if (mapId != MapId)
+            {
+                return "";
+            }
+            var now = DateTime.UtcNow;
+
+            T5Entity? machine = null;
+            foreach (var e in entities)
+            {
+                if (e.Hidden || !names.Model(e.ModelIndex).StartsWith(ModelPrefix)) continue;
+                if (machine == null || e.Number < machine.Value.Number) machine = e;
+            }
+
+            if (machine == null)
+            {
+                // Sunk and hidden: searching for its next spot.
+                m_HavePosition = false;
+                m_Current = null;
+            }
+            else
+            {
+                var m = machine.Value;
+                if (!m_HavePosition || Dist(m.X, m.Y, m.Z, m_X, m_Y, m_Z) > StillDistance)
+                {
+                    m_X = m.X; m_Y = m.Y; m_Z = m.Z;
+                    m_HavePosition = true;
+                    m_StillSince = now;
+                    if (m_Current != null && Dist(m.X, m.Y, m.Z, m_Current.X, m_Current.Y, m_Current.Z) > StillDistance)
+                    {
+                        m_Current = null; // it started sinking
+                    }
+                }
+                else if (powerOn && m_Current == null && (now - m_StillSince).TotalSeconds >= LandedAfterSeconds)
+                {
+                    // Landed (before power it only shows at its start spot).
+                    var spot = m_Spots.FirstOrDefault(s => Dist(s.X, s.Y, s.Z, m_X, m_Y, m_Z) <= SameSpotDistance);
+                    if (spot == null)
+                    {
+                        spot = new Spot { X = m_X, Y = m_Y, Z = m_Z, Name = NameFor(m_X, m_Y, box) };
+                        m_Spots.Add(spot);
+                    }
+                    m_Current = spot;
+                    m_LastLanded = spot;
+                }
+            }
+
+            if (!powerOn)
+            {
+                return "Pack-a-Punch: comes out after power";
+            }
+            if (m_Current != null)
+            {
+                return "Pack-a-Punch: " + m_Current.Name + "  ·  next: " + Others(m_Current);
+            }
+            if (m_LastLanded == null)
+            {
+                return "Pack-a-Punch: moving  ·  can land at any of the " + SpotCount + " spots";
+            }
+            return "Pack-a-Punch: moving (left " + m_LastLanded.Name + ")  ·  can land at: " + Others(m_LastLanded);
+        }
+
+        private string Others(Spot from)
+        {
+            var parts = m_Spots.Where(s => s != from).Select(s => s.Name).ToList();
+            int unseen = SpotCount - m_Spots.Count;
+            if (unseen == 1) parts.Add("the spot not seen yet");
+            else if (unseen >= 2) parts.Add(m_Spots.Count == 1 ? "either other spot" : "a spot not seen yet");
+            return parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + " or " + parts[parts.Count - 1];
+        }
+
+        // No PaP coordinates have been checked in game yet, so a spot is
+        // named after the nearest box spot.
+        private static string NameFor(float x, float y, BoxCycleTracker box)
+        {
+            BoxCycleTracker.Spot best = null;
+            float bestDist = float.MaxValue;
+            foreach (var s in box.Spots)
+            {
+                float d = (s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y);
+                if (d < bestDist) { bestDist = d; best = s; }
+            }
+            return best != null ? "near " + best.Name + " box" : string.Format("spot at ({0:0}, {1:0})", x, y);
+        }
+
+        private static float Dist(float ax, float ay, float az, float bx, float by, float bz)
+        {
+            float dx = ax - bx, dy = ay - by, dz = az - bz;
+            return (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        }
+    }
+
+    public partial class MainWindow
+    {
+        public static DependencyProperty PapStatusProperty = DependencyProperty.Register("PapStatus", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
+        public static DependencyProperty ShowPapProperty = DependencyProperty.Register("ShowPap", typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+        public string PapStatus
+        {
+            get => Dispatcher.Invoke(() => (string)GetValue(PapStatusProperty));
+            set => Dispatcher.Invoke(() => { SetValue(PapStatusProperty, value); SetValue(ShowPapProperty, !string.IsNullOrEmpty(value)); });
+        }
+
+        private readonly PackAPunchTracker m_Pap = new PackAPunchTracker();
+        private string m_PapShown = null;
+
+        private void UpdatePap(List<T5Entity> entities, string mapId, bool powerOn)
+        {
+            string text = m_Pap.Update(entities, m_CycleNames, mapId, powerOn, m_BoxCycle);
+            if (text != m_PapShown)
+            {
+                m_PapShown = text;
+                PapStatus = text;
+            }
+        }
+
+        private void ResetPap()
+        {
+            m_Pap.Reset();
+            m_PapShown = null;
+            PapStatus = "";
+        }
+
+        private void AddPapToSnapshot(Action<string, string> add)
+        {
+            add("pap.status", (string)GetValue(PapStatusProperty));
+        }
+
+        private void ApplyPapFromSnapshot(Dictionary<string, string> values)
+        {
+            string text = values.TryGetValue("pap.status", out string s) ? s : "";
+            SetValue(PapStatusProperty, text);
+            SetValue(ShowPapProperty, text.Length > 0);
+        }
+    }
+}
