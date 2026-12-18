@@ -76,6 +76,10 @@ namespace BoxAverageTracker
         // at entity +0x13C, flags at actor +0xE4).
         private const string CotdMapId = "zombie_coast";
         private const int ElectrifiedBit = 1 << 2;
+        // _ZOMBIE_ACTOR_FLAG_LAUNCH_RAGDOLL = 0: set by the flinger (fling_zombie,
+        // zombie_coast_flinger.gsc), which also sets no_powerups.
+        private const int FlungBit = 1 << 0;
+        private const float FlungDistance = 400f; // ragdolls fly: allow more room
         private const int ActorClientFlagsOffset = 0xE4;
 
         private const double ClassifyDelaySeconds = 0.4;
@@ -162,6 +166,7 @@ namespace BoxAverageTracker
             public float X, Y, Z;
             public DateTime LastSeen;
             public int Actor;
+            public bool Flung;           // launched by the flinger: can't drop cycle powerups
             public DateTime? ClearedAt;  // flag gone but still alive (dying, or hit by the Human Gun)
             public bool Done;
         }
@@ -614,6 +619,17 @@ namespace BoxAverageTracker
                 return true;
             }
 
+            // From a shocked zombie the flinger launched: flung zombies never
+            // drop cycle powerups (no_powerups), so it can only be George's.
+            if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z => z.Flung &&
+                (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= FlungDistance))
+            {
+                int r = seen.Round;
+                Do(seen, () => Cycle.ConfirmGeorgeMax(r));
+                Do(seen, () => LastEvent = "Max Ammo from a flung blue zombie (George's)");
+                return true;
+            }
+
             if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z =>
                 (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance)
                 && GeorgeMaxImpossible(seen.Round))
@@ -1040,6 +1056,11 @@ namespace BoxAverageTracker
                 }
                 z.X = ent.X; z.Y = ent.Y; z.Z = ent.Z;
                 z.LastSeen = now;
+                if ((flags & FlungBit) != 0 && !z.Flung)
+                {
+                    z.Flung = true;
+                    ShockLog?.Invoke("SHOCK-FLUNG ent=" + ent.Number);
+                }
                 z.Actor = ent.ActorPointer;
                 z.ClearedAt = null;
             }
