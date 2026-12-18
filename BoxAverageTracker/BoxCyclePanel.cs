@@ -128,6 +128,7 @@ namespace BoxAverageTracker
             CycleFontStyle = (FontStyle)(new FontStyleConverter()).ConvertFromString(GetConfigValue(fileText, "CycleStyle", "Normal"));
             CycleFontWeight = (FontWeight)(new FontWeightConverter()).ConvertFromString(GetConfigValue(fileText, "CycleWeight", "Normal"));
             ShowBoxCycle = bool.Parse(GetConfigValue(fileText, "ShowBoxCycle", "False"));
+            ShowDropCycle = bool.Parse(GetConfigValue(fileText, "ShowDropCycle", "False"));
         }
 
         private void SaveCycleConfig(StringWriter toWrite)
@@ -138,6 +139,7 @@ namespace BoxAverageTracker
             toWrite.WriteLine("CycleStyle=" + CycleFontStyle);
             toWrite.WriteLine("CycleWeight=" + CycleFontWeight);
             toWrite.WriteLine("ShowBoxCycle=" + ShowBoxCycle);
+            toWrite.WriteLine("ShowDropCycle=" + ShowDropCycle);
         }
 
         // ------------------------------------------------------------------
@@ -172,7 +174,7 @@ namespace BoxAverageTracker
 
         private void UpdateCycles()
         {
-            bool wanted = ShowBoxCycle || m_LinkMode == LinkMode.Host;
+            bool wanted = ShowBoxCycle || ShowDropCycle || m_LinkMode == LinkMode.Host;
             if (!wanted || IsShowingHostData)
             {
                 return;
@@ -181,6 +183,7 @@ namespace BoxAverageTracker
             var process = BoxTracker.m_BlackOpsProcess;
             if (process == null || process.HasExited || !(BoxTracker.currentGame is T5))
             {
+                m_CycleMapId = null;
                 ResetCycles("waiting for Black Ops 1");
                 return;
             }
@@ -191,6 +194,7 @@ namespace BoxAverageTracker
 
             if (string.IsNullOrEmpty(mapId) || mapId == "frontend")
             {
+                m_CycleMapId = null;
                 ResetCycles("waiting for a map");
                 return;
             }
@@ -200,6 +204,12 @@ namespace BoxAverageTracker
             {
                 m_CycleMapId = mapId;
                 ResetCycles("looking for the box");
+
+                // Watching from the start of the game means the cycles start
+                // fresh; otherwise nothing is known about what came before.
+                bool fromStart = time < GameStartWindow;
+                m_BoxCycle.WatchedFromStart = fromStart;
+                ResetDropCycle(mapId, fromStart);
             }
             m_CycleLastTime = time;
 
@@ -211,12 +221,18 @@ namespace BoxAverageTracker
 
             m_BoxCycle.Update(entities, m_CycleNames, mapId);
             PublishBoxCycle();
+            UpdateDropCycle(entities, mapId);
         }
+
+        // Game time (as read by T5.TimeCount) below which the tracker counts
+        // as having watched the game from its start.
+        private const int GameStartWindow = 600;
 
         private void ResetCycles(string status)
         {
             m_BoxCycle.Reset();
             m_CycleNames.Clear();
+            ClearDropCycleDisplay(status);
             m_BoxCycleShown = null;
             if (BoxCycleStatus != status || BoxCycleEntries.Count > 0)
             {

@@ -29,6 +29,8 @@
 			<MenuItem Header="Show best trades..." Click="ToggleShowBestTrades" IsChecked="{Binding ShowBestTrades}" IsCheckable="True"/>
 			<MenuItem Header="Show worst trades..." Click="ToggleShowWorstTrades" IsChecked="{Binding ShowWorstTrades}" IsCheckable="True"/>
 			<MenuItem Header="Show box cycle (BO1)..." Click="ToggleShowBoxCycle" IsChecked="{Binding ShowBoxCycle}" IsCheckable="True"/>
+			<MenuItem Header="Show drop cycle (BO1)..." Click="ToggleShowDropCycle" IsChecked="{Binding ShowDropCycle}" IsCheckable="True"/>
+			<MenuItem Header="Undo last drop (it was not from the cycle)" Click="UndoLastDropClick" IsCheckable="False"/>
 			<MenuItem StaysOpenOnClick="True">
 				<MenuItem.Header>
 					<StackPanel Orientation="Horizontal" Width="200">
@@ -249,6 +251,55 @@
 								</DataTemplate>
 							</ItemsControl.ItemTemplate>
 						</ItemsControl>
+					</StackPanel>
+
+					<!-- Drop cycle (BO1). Green = can be the next drop, orange = still to come this cycle
+					     but not allowed right now, grey = used this cycle. -->
+					<StackPanel Orientation="Vertical"
+								Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
+						<StackPanel Orientation="Horizontal">
+							<TextBlock Text="  Drop cycle : "
+									   FontFamily="{Binding CycleFontFamily}"
+									   FontSize="{Binding CycleSize}"
+									   Foreground="{Binding CycleForeground}"
+									   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
+									   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+
+							<TextBlock Text="{Binding DropCycleStatus}"
+									   FontFamily="{Binding CycleFontFamily}"
+									   FontSize="{Binding CycleSize}"
+									   Foreground="{Binding CycleForeground}"
+									   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
+									   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+						</StackPanel>
+
+						<ItemsControl ItemsSource="{Binding DropCycleEntries}" Margin="20,0,0,0">
+							<ItemsControl.ItemsPanel>
+								<ItemsPanelTemplate>
+									<WrapPanel Orientation="Horizontal"/>
+								</ItemsPanelTemplate>
+							</ItemsControl.ItemsPanel>
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<TextBlock Text="{Binding Name, StringFormat='{}{0}   '}"
+											   Foreground="{Binding Color}"
+											   Opacity="{Binding Opacity}"
+											   FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"
+											   FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}"
+											   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
+											   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+
+						<TextBlock Text="{Binding DropCycleLast}"
+								   Margin="20,0,0,0"
+								   Opacity="0.7"
+								   FontFamily="{Binding CycleFontFamily}"
+								   FontSize="{Binding CycleSize}"
+								   Foreground="{Binding CycleForeground}"
+								   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
+								   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
 					</StackPanel>
 				</StackPanel>
 
