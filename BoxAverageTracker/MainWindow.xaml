@@ -28,7 +28,6 @@
 			<MenuItem Header="Show total trades..." Click="ToggleShowTotalTrades" IsChecked="{Binding ShowTotalTrades}" IsCheckable="True"/>
 			<MenuItem Header="Show best trades..." Click="ToggleShowBestTrades" IsChecked="{Binding ShowBestTrades}" IsCheckable="True"/>
 			<MenuItem Header="Show worst trades..." Click="ToggleShowWorstTrades" IsChecked="{Binding ShowWorstTrades}" IsCheckable="True"/>
-			<MenuItem Header="Show drop cycle (BO1)..." Click="ToggleShowDropCycle" IsChecked="{Binding ShowDropCycle}" IsCheckable="True"/>
 			<MenuItem StaysOpenOnClick="True">
 				<MenuItem.Header>
 					<StackPanel Orientation="Horizontal" Width="200">
@@ -48,7 +47,6 @@
 			<MenuItem Header="Set total trades font..." Click="SetTotalTradesFont" IsCheckable="False"/>
 			<MenuItem Header="Set best trades font..." Click="SetBestTradesFont" IsCheckable="False"/>
 			<MenuItem Header="Set worst trades font..." Click="SetWorstTradesFont" IsCheckable="False"/>
-			<MenuItem Header="Set drop cycle font..." Click="SetDropCycleFont" IsCheckable="False"/>
 			<MenuItem Header="Set averages font..." Click="SetWeaponAveragesFont" IsCheckable="False"/>
 			<MenuItem Header="Counting..." Click="ShowCounting" IsCheckable="False"/>
 			<MenuItem Header="Trading..." Click="ShowTrading" IsCheckable="False"/>
@@ -195,62 +193,6 @@
 								   FontWeight="{Binding WorstTradesFontWeight, ElementName=BoxAverageTrackerWindow}"
 								   FontStyle="{Binding WorstTradesFontStyle, ElementName=BoxAverageTrackerWindow}"
 								   Visibility="{Binding ShowWorstTrades, Converter={StaticResource BoolToVis}}"/>
-					</StackPanel>
-
-					<!-- Drop cycle (needs scripts/t5/cycle_tracker.gsc). Green = can be the next drop,
-					     orange = still to come this cycle but not allowed right now, grey = used this cycle. -->
-					<StackPanel Orientation="Vertical"
-								Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
-						<StackPanel Orientation="Horizontal">
-							<TextBlock Text="  Drop cycle : "
-									   FontFamily="{Binding DropCycleFontFamily}"
-									   FontSize="{Binding DropCycleSize}"
-									   Foreground="{Binding DropCycleForeground}"
-									   FontWeight="{Binding DropCycleFontWeight, ElementName=BoxAverageTrackerWindow}"
-									   FontStyle="{Binding DropCycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
-
-							<TextBlock Text="{Binding DropCycleStatus}"
-									   FontFamily="{Binding DropCycleFontFamily}"
-									   FontSize="{Binding DropCycleSize}"
-									   Foreground="{Binding DropCycleForeground}"
-									   FontWeight="{Binding DropCycleFontWeight, ElementName=BoxAverageTrackerWindow}"
-									   FontStyle="{Binding DropCycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
-						</StackPanel>
-
-						<ItemsControl ItemsSource="{Binding DropCycleEntries}" Margin="20,0,0,0">
-							<ItemsControl.ItemsPanel>
-								<ItemsPanelTemplate>
-									<WrapPanel Orientation="Horizontal"/>
-								</ItemsPanelTemplate>
-							</ItemsControl.ItemsPanel>
-							<ItemsControl.ItemTemplate>
-								<DataTemplate>
-									<TextBlock Text="{Binding Name, StringFormat='{}{0}   '}"
-											   Foreground="{Binding Color}"
-											   Opacity="{Binding Opacity}"
-											   FontFamily="{Binding DropCycleFontFamily, ElementName=BoxAverageTrackerWindow}"
-											   FontSize="{Binding DropCycleSize, ElementName=BoxAverageTrackerWindow}"
-											   FontWeight="{Binding DropCycleFontWeight, ElementName=BoxAverageTrackerWindow}"
-											   FontStyle="{Binding DropCycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
-								</DataTemplate>
-							</ItemsControl.ItemTemplate>
-						</ItemsControl>
-
-						<StackPanel Orientation="Horizontal">
-							<TextBlock Text="  Drops this round : "
-									   FontFamily="{Binding DropCycleFontFamily}"
-									   FontSize="{Binding DropCycleSize}"
-									   Foreground="{Binding DropCycleForeground}"
-									   FontWeight="{Binding DropCycleFontWeight, ElementName=BoxAverageTrackerWindow}"
-									   FontStyle="{Binding DropCycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
-
-							<TextBlock Text="{Binding DropCycleRoundDrops}"
-									   FontFamily="{Binding DropCycleFontFamily}"
-									   FontSize="{Binding DropCycleSize}"
-									   Foreground="{Binding DropCycleForeground}"
-									   FontWeight="{Binding DropCycleFontWeight, ElementName=BoxAverageTrackerWindow}"
-									   FontStyle="{Binding DropCycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
-						</StackPanel>
 					</StackPanel>
 				</StackPanel>
 
