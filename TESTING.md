@@ -57,6 +57,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 **Drop cycle**
 - [ ] Every cycle drop appears, including one you pick up the instant it spawns (e.g. a drop spawning inside you).
 - [ ] Drops that are **not** from the cycle are left out (the "Last:" line says why): special round Max Ammos, perk bottles, etc.
+- [ ] **Carpenter is not on the list** until a Carpenter has dropped in that game; then it appears.
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
 - [ ] *Undo last drop* takes back the last counted drop.
@@ -121,6 +122,6 @@ Especially useful notes to write down during a game:
 
 ## Known limits
 
-- Carpenter is always shown as possible (the tracker can't see broken windows); it gets ruled out if the cycle proves it was skipped.
+- Carpenter is left off the list (treated as skipped) until one drops, because the tracker can't see broken windows.
 - If the app is opened mid-game, some things are shown as unknown until they happen again (power round, first special round, Quick Revive bought).
 - The Easter egg Wunderwaffe check uses an estimated area around the egg door until we have a log of it.
