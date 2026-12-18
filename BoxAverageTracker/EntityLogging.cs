@@ -45,6 +45,8 @@ namespace BoxAverageTracker
             try
             {
                 logger = new T5EntityLogger(Directory.GetCurrentDirectory());
+                var log = logger;
+                DropWatcher.ShockLog = text => log.Note(BoxTracker.currentGame?.TimeCount ?? 0, text);
                 EntityLogStatus = "Entity log: waiting for Black Ops 1";
 
                 while (m_EntityLogging)
@@ -76,6 +78,7 @@ namespace BoxAverageTracker
             }
             finally
             {
+                DropWatcher.ShockLog = null;
                 logger?.Dispose();
             }
         }

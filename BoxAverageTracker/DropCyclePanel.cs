@@ -1036,6 +1036,7 @@ namespace BoxAverageTracker
                 {
                     z = new Electrified();
                     m_Electrified[ent.Number] = z;
+                    ShockLog?.Invoke("SHOCK-ON ent=" + ent.Number + " health=" + ent.Health);
                 }
                 z.X = ent.X; z.Y = ent.Y; z.Z = ent.Z;
                 z.LastSeen = now;
@@ -1046,23 +1047,27 @@ namespace BoxAverageTracker
             foreach (var kv in m_Electrified)
             {
                 var z = kv.Value;
-                if (z.Done || z.LastSeen == now) continue;
+                if (z.Done) continue;
 
-                bool alive = live.TryGetValue(kv.Key, out T5Entity e) && e.ActorPointer == z.Actor && !e.Hidden;
-                if (alive)
+                bool present = live.TryGetValue(kv.Key, out T5Entity e) && e.ActorPointer == z.Actor;
+                bool stillShocked = z.LastSeen == now;
+                if (present && e.Health > 0 && stillShocked) continue; // alive and shocked
+
+                if (present && e.Health > 0)
                 {
-                    if (z.ClearedAt == null) z.ClearedAt = now;
-                    else if ((now - z.ClearedAt.Value).TotalSeconds > HumanGunSeconds) z.Done = true; // Human Gun: no roll
+                    z.Done = true; // flag gone but alive: Human Gun, no roll
+                    ShockLog?.Invoke("SHOCK-HUMANGUN ent=" + kv.Key);
+                    continue;
                 }
-                else
+
+                // Dead (health 0 or less) or gone: a shocked kill.
+                z.Done = true;
+                if (round > 0)
                 {
-                    z.Done = true;
-                    if ((z.ClearedAt == null || (now - z.ClearedAt.Value).TotalSeconds <= HumanGunSeconds) && round > 0)
-                    {
-                        m_ShockKills.TryGetValue(round, out int n);
-                        m_ShockKills[round] = n + 1;
-                    }
+                    m_ShockKills.TryGetValue(round, out int n);
+                    m_ShockKills[round] = n + 1;
                 }
+                ShockLog?.Invoke("SHOCK-KILL ent=" + kv.Key + " round=" + round + " health=" + (present ? e.Health.ToString() : "gone"));
             }
 
             foreach (int key in m_Electrified.Where(kv => kv.Value.Done && (now - kv.Value.LastSeen).TotalSeconds > 5).Select(kv => kv.Key).ToList())
@@ -1074,7 +1079,8 @@ namespace BoxAverageTracker
         // George's Max Ammo: rolls 10%, +5% per miss, on each electrified kill
         // while unlocked, so the 19th such kill always drops it.
         private const int GeorgeCertainKills = 19;
-        private const double HumanGunSeconds = 3.0;
+        // Debug: shocked-zombie events for the entity log.
+        public static Action<string> ShockLog;
         private readonly Dictionary<int, int> m_ShockKills = new Dictionary<int, int>();
 
         private int ShockKillsSince(int fromRound) => m_ShockKills.Where(kv => kv.Key >= fromRound).Sum(kv => kv.Value);

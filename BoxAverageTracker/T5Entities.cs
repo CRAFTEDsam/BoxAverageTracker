@@ -18,6 +18,7 @@ namespace BoxAverageTracker
         public int ActorPointer; // non-zero for AI (zombies, dogs, George)
         public ushort NoteworthyId; // script_noteworthy (map-placed entities)
         public ushort TargetnameId; // targetname (map-placed entities)
+        public int Health;          // health (entity field table: +0x184)
     }
 
     // Reads the server entity list of Black Ops 1 (the build detected by
@@ -56,6 +57,7 @@ namespace BoxAverageTracker
         private const int OffsetActor = 0x13C;
         private const int OffsetNoteworthy = 0x160;
         private const int OffsetTargetname = 0x164;
+        private const int OffsetHealth = 0x184;
         private const int HiddenFlag = 0x20;
 
         private const int ConfigStringTable = 0x027F7EB6;
@@ -117,6 +119,7 @@ namespace BoxAverageTracker
                     ActorPointer = BitConverter.ToInt32(block, o + OffsetActor),
                     NoteworthyId = BitConverter.ToUInt16(block, o + OffsetNoteworthy),
                     TargetnameId = BitConverter.ToUInt16(block, o + OffsetTargetname),
+                    Health = BitConverter.ToInt32(block, o + OffsetHealth),
                 });
             }
             return list;
@@ -422,10 +425,18 @@ namespace BoxAverageTracker
             return text;
         }
 
+        private readonly object m_WriteLock = new object();
+
         private void Write(int gameTime, string text)
         {
-            m_Writer.WriteLine(gameTime.ToString(CultureInfo.InvariantCulture) + " " + text);
-            EventCount++;
+            lock (m_WriteLock)
+            {
+                m_Writer.WriteLine(gameTime.ToString(CultureInfo.InvariantCulture) + " " + text);
+                EventCount++;
+            }
         }
+
+        // Events from elsewhere in the app (shocked zombies on Call of the Dead).
+        public void Note(int gameTime, string text) => Write(gameTime, text);
     }
 }
