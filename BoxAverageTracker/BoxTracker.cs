@@ -9,7 +9,9 @@ namespace BoxAverageTracker
 {
     public static class BoxTracker
     {
-        public const int C_PROCESS_ALL_ACCESS = 0x1F0FFF;
+        // Read-only: PROCESS_VM_READ | PROCESS_QUERY_INFORMATION. Windows refuses
+        // any write to the game through this handle; the tracker only reads.
+        public const int C_PROCESS_ALL_ACCESS = 0x0010 | 0x0400;
 
         #region Imports
 
@@ -25,8 +27,6 @@ namespace BoxAverageTracker
         [DllImport("kernel32.dll")]
         private static extern bool ReadProcessMemory(int _HandleProcess, int _LpBaseAddress, byte[] _LpBuffer, int _DwSize, ref int _LpNumberOfBytesRead);
 
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool WriteProcessMemory(int _HandleProcess, int _LpBaseAddress, byte[] _LpBuffer, int _DwSize, ref int _LpNumberOfBytesRead);
         [DllImport("user32.dll")]
         public static extern int SendMessage(IntPtr _HandleWindow, int _Msg, int _WParam, int _LParam);
         [DllImport("user32.dll")]
