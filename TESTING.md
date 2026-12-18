@@ -16,6 +16,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
    - **Show box cycle (BO1)** / **Show drop cycle (BO1)**: both on by default.
    - **Cycle panel options (BO1)**: toggles for each part, auto-fit window height, reset window size, colour legend, classic layout.
    - **Debug: log entities (BO1)**: writes an `EntityLog_<date>.txt` next to the exe. **Please turn this on for every test** and send the log with your report.
+   - **I saw a drop (too far to count)**: mark a cycle drop you saw but nobody got near.
    - **Undo last drop (it was not from the cycle)**: for a drop the tracker wrongly counted.
 4. Open the tracker **before** loading into the map if you can. Some things (the first box cycle, power round, Quick Revive bought) can only be known if the app saw them happen.
 
@@ -61,6 +62,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
 - [ ] **Unseen drops stay hidden.** A drop only appears on the tracker once a player has been near it (roughly the same area) or picked it up. Test: get a Nuke far from other zombies, or let a drop spawn on the other side of the map and despawn without anyone going near it. The tracker must **not** show it (no chip change, no "Last:" line). "Near" means within 192 game units (1 unit ≈ 1 inch, so about 4.9 m), measured from your feet to the drop's centre.
+- [ ] **Marking a drop you saw from far away:** right-click → *I saw a drop (too far to count)* → pick what it was. It counts as a cycle drop ("Last: … (marked by you)"). Only mark drops from the cycle. If you mark the wrong thing, use *Undo last drop*. Check the drop isn't counted twice if someone then walks up to it.
 - [ ] After a drop nobody saw, the tracker may become less certain (more green chips) when a later drop doesn't fit. That is expected: it allows for one missed drop, like a player would.
 - [ ] *Undo last drop* takes back the last counted drop.
 - [ ] The "Next drop: new cycle / this cycle" title is right.
