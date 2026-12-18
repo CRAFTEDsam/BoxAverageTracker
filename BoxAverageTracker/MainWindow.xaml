@@ -38,6 +38,16 @@
 			<MenuItem Header="Cycle panel options (BO1)">
 				<MenuItem Header="Auto-fit window height" IsCheckable="True" IsChecked="{Binding AutoFitHeight, Mode=TwoWay}"/>
 				<MenuItem Header="Reset window size" Click="ResetWindowSizeClick" IsCheckable="False"/>
+				<MenuItem StaysOpenOnClick="True">
+					<MenuItem.Header>
+						<StackPanel Orientation="Horizontal" Width="280">
+							<TextBlock Text="Drop noticed within : " VerticalAlignment="Center"/>
+							<TextBlock Text="{Binding NoticeDistance, StringFormat=N0}" VerticalAlignment="Center" MinWidth="34"/>
+							<Slider Minimum="100" Maximum="2000" Width="110" VerticalAlignment="Center" Margin="5,0,0,0"
+									Value="{Binding NoticeDistance, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="50"/>
+						</StackPanel>
+					</MenuItem.Header>
+				</MenuItem>
 				<MenuItem Header="Classic layout (Evelyn's original)" IsCheckable="True" IsChecked="{Binding ClassicLayout, Mode=TwoWay}"/>
 				<MenuItem Header="Colour legend" IsCheckable="True" IsChecked="{Binding OptLegend, Mode=TwoWay}"/>
 				<Separator/>
