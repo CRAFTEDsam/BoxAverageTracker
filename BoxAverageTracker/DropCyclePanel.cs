@@ -282,7 +282,6 @@ namespace BoxAverageTracker
         // Moon, waits for the next round to start, then 2:00, with its 4
         // lights going green every 30 s; it opens with the 4th.
         private const double MoonGateSeconds = 120.0;
-        private float? m_GateOpenZ;
         private bool? m_GateOpen;
         private int m_GateClosedRound;
         private DateTime? m_GateTimerStart;
@@ -308,7 +307,6 @@ namespace BoxAverageTracker
             m_LimitRound = 0;
             m_DropsSinceReset = 0;
             TeleportedThisRound = false;
-            m_GateOpenZ = null;
             m_GateOpen = null;
             m_GateClosedRound = 0;
             m_GateTimerStart = null;
@@ -427,7 +425,8 @@ namespace BoxAverageTracker
                 m_DropsSinceReset = 0;
                 TeleportedThisRound = false;
             }
-            if (TrackTeleports(entities, now) && mapId == MoonMapId)
+            bool teleportedNow = TrackTeleports(entities, now);
+            if (teleportedNow && mapId == MoonMapId)
             {
                 m_DropsSinceReset = 0;      // the round loop restarts: 4 more drops
                 TeleportedThisRound = true;
@@ -435,7 +434,7 @@ namespace BoxAverageTracker
             if (mapId == MoonMapId)
             {
                 TrackAstronaut(entities, names, round);
-                TrackMoonGate(entities, names, round, now);
+                TrackMoonGate(entities, names, round, now, teleportedNow);
             }
 
             m_LastBox = box;
@@ -916,49 +915,62 @@ namespace BoxAverageTracker
             return teleported;
         }
 
-        private void TrackMoonGate(List<T5Entity> entities, T5NameCache names, int round, DateTime now)
+        // Gate state from the 4 lights and from teleports (the gate's own
+        // height didn't show whether it was open):
+        //  - arriving back on the Moon (a teleport that lands players by the
+        //    lights) closes it; the 2:00 starts when the next round starts;
+        //  - light k going green means k x 30 s of the 2:00 have passed;
+        //  - all 4 green: open.
+        private const float MoonPadDistance = 1000f;
+
+        private void TrackMoonGate(List<T5Entity> entities, T5NameCache names, int round, DateTime now, bool teleported)
         {
-            T5Entity? gate = null;
             var lights = new Dictionary<string, bool>();
+            float lx = 0, ly = 0, lz = 0; int lcount = 0;
             foreach (var e in entities)
             {
                 if (e.TargetnameId == 0) continue;
                 string name = names.Classname(e.TargetnameId);
-                if (name == "teleporter_gate") gate = e;
-                else if (name.StartsWith("zapper_teleport_opening_"))
-                {
-                    bool green = names.Model(e.ModelIndex).EndsWith("_green");
-                    lights[name] = lights.TryGetValue(name, out bool g) ? g || green : green;
-                }
+                if (!name.StartsWith("zapper_teleport_opening_")) continue;
+                bool green = names.Model(e.ModelIndex).EndsWith("_green");
+                lights[name] = lights.TryGetValue(name, out bool g) ? g || green : green;
+                lx += e.X; ly += e.Y; lz += e.Z; lcount++;
+            }
+            if (lights.Count == 0) return;
+            lx /= lcount; ly /= lcount; lz /= lcount;
+
+            // Start of a game watched from the start: open until players first
+            // come to the Moon.
+            if (m_GateOpen == null && m_KnowsFromStart) m_GateOpen = true;
+
+            // Back on the Moon: closed, waiting for the next round.
+            if (teleported && m_Players.Values.Any(p => Dist(p.X, p.Y, p.Z, lx, ly, lz) <= MoonPadDistance))
+            {
+                m_GateOpen = false;
+                m_GateClosedRound = round > 0 ? round : 1;
+                m_GateTimerStart = null;
             }
 
-            int greenCount = lights.Count == 0 ? -1 : lights.Values.Count(g => g);
-            if (greenCount >= 0 && greenCount != m_LightsGreen)
+            int greenCount = lights.Values.Count(g => g);
+            if (greenCount != m_LightsGreen)
             {
-                // Light k goes green k*30 s into the 2:00: keep the timer exact.
-                if (greenCount > 0 && greenCount < lights.Count) m_GateTimerStart = now.AddSeconds(-greenCount * MoonGateSeconds / 4);
+                if (greenCount == lights.Count)
+                {
+                    m_GateOpen = true;            // all green: open
+                    m_GateTimerStart = null;
+                }
+                else if (greenCount > 0)
+                {
+                    m_GateOpen = false;           // light k: k x 30 s into the 2:00
+                    m_GateTimerStart = now.AddSeconds(-greenCount * MoonGateSeconds / 4);
+                }
+                else if (m_LightsGreen == lights.Count)
+                {
+                    m_GateOpen = false;           // went red: closed again
+                    if (m_GateClosedRound == 0 || m_GateTimerStart != null) m_GateClosedRound = round > 0 ? round : 1;
+                    m_GateTimerStart = null;
+                }
                 m_LightsGreen = greenCount;
-            }
-
-            // Gate open/closed by its height: it starts open (opened at load),
-            // or is open once all 4 lights are green.
-            if (gate != null)
-            {
-                float z = gate.Value.Z;
-                if (m_GateOpenZ == null && ((m_KnowsFromStart && (now - m_ResetAt).TotalSeconds > 8) || (lights.Count > 0 && greenCount == lights.Count && m_GateTimerStart != null && (now - m_GateTimerStart.Value).TotalSeconds > MoonGateSeconds + 5)))
-                {
-                    m_GateOpenZ = z;
-                }
-                if (m_GateOpenZ != null)
-                {
-                    bool open = Math.Abs(z - m_GateOpenZ.Value) < 20f;
-                    if (m_GateOpen == true && !open)
-                    {
-                        m_GateClosedRound = round;  // players just came back to the Moon
-                        m_GateTimerStart = null;
-                    }
-                    m_GateOpen = open;
-                }
             }
 
             // The 2:00 starts when the next round starts after it closed.
