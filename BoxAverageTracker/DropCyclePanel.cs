@@ -215,6 +215,53 @@ namespace BoxAverageTracker
         private int m_AstroLastRound;
         private int m_AstroDiedRound;
 
+        // Moon: the Biodome jump pad powerup (zombie_moon_jump_pad.gsc
+        // moon_biodome_powerup_temptation). Every 60-180 s while the Biodome is
+        // open, a powerup floats around a jump pad, switching between Fire
+        // Sale, Insta-Kill, Nuke, Double Points and Carpenter. It is set up
+        // directly (powerup_setup), never from the cycle, and doesn't count
+        // toward the per-round limit. It spawns exactly on one of these
+        // "struct_tempt_*" points (zombie_moon map data).
+        private static readonly float[,] BiodomeTemptPoints =
+        {
+            { -1136f, 7280f, 256f },
+            { -800f, 7280f, 256f },
+            { -968f, 7112f, 256f },
+            { -968f, 7448f, 256f },
+            { -464f, 5960f, 256f },
+            { -632f, 5792f, 256f },
+            { -632f, 6128f, 256f },
+            { -800f, 5960f, 256f },
+            { -1256f, 6488f, 384f },
+            { -1424f, 6320f, 384f },
+            { -1424f, 6656f, 384f },
+            { -216f, 6704f, 384f },
+            { -384f, 6536f, 384f },
+            { -384f, 6872f, 384f },
+            { -552f, 6704f, 384f },
+            { 240f, 7312f, 256f },
+            { 240f, 7648f, 256f },
+            { 408f, 7480f, 256f },
+            { 72f, 7480f, 256f },
+            { 440f, 6656f, 256f },
+            { 608f, 6488f, 256f },
+            { 608f, 6824f, 256f },
+            { 776f, 6656f, 256f },
+            { 1032f, 7048f, 384f },
+            { 1032f, 7384f, 384f },
+            { 864f, 7216f, 384f }
+        };
+        private const float BiodomeTemptDistance = 16f;
+
+        private static bool AtBiodomeTemptPoint(float x, float y, float z)
+        {
+            for (int i = 0; i < BiodomeTemptPoints.GetLength(0); i++)
+            {
+                if (Dist(BiodomeTemptPoints[i, 0], BiodomeTemptPoints[i, 1], BiodomeTemptPoints[i, 2], x, y, z) <= BiodomeTemptDistance) return true;
+            }
+            return false;
+        }
+
         // Call of the Dead: the Easter egg reward (consequences_will_never_be_the_same:
         // specific_powerup_drop "tesla" at the "consequence" struct, -424 1104 263
         // in the map data, spawned 40 units up). Same model as a Death Machine.
@@ -513,6 +560,13 @@ namespace BoxAverageTracker
                 && Math.Abs(seen.X - 1379f) < 100f && Math.Abs(seen.Y - 380.5f) < 100f)
             {
                 Do(seen, () => LastEvent = "Double Points from the rocket (not from the cycle)");
+                return true;
+            }
+
+            // Moon: the Biodome jump pad powerup (not from the cycle).
+            if (mapId == MoonMapId && AtBiodomeTemptPoint(seen.X, seen.Y, seen.Z))
+            {
+                Do(seen, () => LastEvent = "Biodome jump pad powerup (not from the cycle)");
                 return true;
             }
 
