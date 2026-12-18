@@ -96,6 +96,36 @@ namespace BoxAverageTracker
             public int[] AllowedAtSpawn;
             public bool Classified;
             public bool FromCycle;
+
+            // Only what a player could notice: a drop's effects (cycle, counts,
+            // "Last:") wait until a player was near it or picked it up; one
+            // nobody noticed is dropped.
+            public readonly List<Action> Pending = new List<Action>();
+            public bool Noticed;
+            public bool Applied;
+            public float LastX, LastY, LastZ;
+        }
+
+        // Near enough to see or hear a drop while it is on the ground.
+        private const float NoticeDistance = 1200f;
+        // A player this close when it vanished picked it up (the announcer
+        // then says it for everyone).
+        private const float PickupDistance = 128f;
+
+        private static void Do(Seen seen, Action effect) => seen.Pending.Add(effect);
+
+        private bool PlayerWithin(float x, float y, float z, float distance) =>
+            m_Players.Values.Any(p => Dist(p.X, p.Y, p.Z, x, y, z) <= distance);
+
+        // Applies a drop's effects once it is decided and noticed.
+        private bool ApplyIfNoticed(Seen seen)
+        {
+            if (seen.Applied || !seen.Classified || !seen.Noticed) return false;
+            seen.Applied = true;
+            foreach (var effect in seen.Pending) effect();
+            seen.Pending.Clear();
+            if (seen.Powerup == "carpenter" && seen.FromCycle) CarpenterListed = true;
+            return true;
         }
 
         private class Electrified
@@ -225,7 +255,7 @@ namespace BoxAverageTracker
             m_PowerRoundPending = false;
             m_PerkRoundPending = false;
             m_QuickReviveBought = false;
-            CarpenterSeen = false;
+            CarpenterListed = false;
             m_PerkSeen = false;
             m_PerkChecked = false;
             m_Scanned = false;
@@ -270,7 +300,7 @@ namespace BoxAverageTracker
                         // (skipped whenever its turn comes) and kept off the list;
                         // a Carpenter dropping proves otherwise, and from then on
                         // it is unknown and listed.
-                        a[i] = CarpenterSeen ? DropCycleTracker.Unknown : DropCycleTracker.NotAllowed;
+                        a[i] = CarpenterListed ? DropCycleTracker.Unknown : DropCycleTracker.NotAllowed;
                         break;
 
                     case "all_revive":  // needs someone down: not tracked
@@ -353,25 +383,23 @@ namespace BoxAverageTracker
                 }
 
                 present.Add(ent.Number);
+                bool near = PlayerWithin(ent.X, ent.Y, ent.Z, NoticeDistance);
                 if (m_Powerups.TryGetValue(ent.Number, out Seen known))
                 {
                     // Already seen. It may move (a monkey carrying it) or change
                     // type (Shangri-La monkeys flip it, Moon's Hacker swaps it):
                     // the cycle only counts what it was when it first appeared.
                     known.Current = powerup;
+                    known.LastX = ent.X; known.LastY = ent.Y; known.LastZ = ent.Z;
+                    if (near && !known.Noticed) { known.Noticed = true; changed |= ApplyIfNoticed(known); }
                     continue;
-                }
-
-                if (powerup == "carpenter" && !CarpenterSeen)
-                {
-                    CarpenterSeen = true;
-                    allowed = AllowedNow(box); // this drop: Carpenter was allowed after all
                 }
 
                 var seen = new Seen
                 {
                     Powerup = powerup, Current = powerup, X = ent.X, Y = ent.Y, Z = ent.Z,
                     Spawned = now, AllowedAtSpawn = allowed, Round = round,
+                    LastX = ent.X, LastY = ent.Y, LastZ = ent.Z, Noticed = near,
                 };
                 m_Powerups[ent.Number] = seen;
 
@@ -407,16 +435,20 @@ namespace BoxAverageTracker
                     if (life < PickedUpBeforeSeconds) m_DeathMachineUntil = now.AddSeconds(DeathMachineSeconds);
                     else m_DeathMachineUnsureUntil = now.AddSeconds(DeathMachineSeconds);
                 }
+                // Picked up: a player right where it was.
+                if (!gone.Noticed && PlayerWithin(gone.LastX, gone.LastY, gone.LastZ, PickupDistance)) gone.Noticed = true;
                 if (!gone.Classified)
                 {
-                    changed |= Classify(gone, mapId);
+                    Classify(gone, mapId);
                 }
+                changed |= ApplyIfNoticed(gone); // not noticed: as if it never dropped
             }
 
             double delay = mapId == "zombie_theater" ? KinoTeleportSeconds : ClassifyDelaySeconds;
             foreach (var seen in m_Powerups.Values.Where(s => !s.Classified && (now - s.Spawned).TotalSeconds >= delay).ToList())
             {
-                changed |= Classify(seen, mapId);
+                Classify(seen, mapId);
+                changed |= ApplyIfNoticed(seen);
             }
 
             m_RecentPerkBottles.RemoveAll(p => (now - p.Spawned).TotalSeconds > 10);
@@ -432,7 +464,7 @@ namespace BoxAverageTracker
                 case "free_perk":
                 case "bonfire_sale":
                 case "bonus_points":
-                    LastEvent = Pretty(seen.Powerup) + " (not from the cycle)";
+                    Do(seen, () => LastEvent = Pretty(seen.Powerup) + " (not from the cycle)");
                     return true;
             }
 
@@ -440,7 +472,7 @@ namespace BoxAverageTracker
             bool afterTeleport = (seen.Spawned - m_LastTeleport).TotalSeconds <= TeleportDropSeconds && seen.Spawned >= m_LastTeleport;
             if (afterTeleport && mapId == "zombie_cod5_factory" && seen.Round > 10)
             {
-                LastEvent = Pretty(seen.Powerup) + " from the teleporter (round 11+: not from the cycle)";
+                Do(seen, () => LastEvent = Pretty(seen.Powerup) + " from the teleporter (round 11+: not from the cycle)");
                 return true;
             }
             // Kino: the drop is placed a few seconds before the players are
@@ -448,13 +480,13 @@ namespace BoxAverageTracker
             bool nearTeleport = Math.Abs((seen.Spawned - m_LastTeleport).TotalSeconds) <= KinoTeleportSeconds;
             if (nearTeleport && mapId == "zombie_theater")
             {
-                LastEvent = Pretty(seen.Powerup) + " after the teleporter (not from the cycle)";
+                Do(seen, () => LastEvent = Pretty(seen.Powerup) + " after the teleporter (not from the cycle)");
                 return true;
             }
             if (mapId == "zombie_cosmodrome" && seen.Powerup == "double_points"
                 && Math.Abs(seen.X - 1379f) < 100f && Math.Abs(seen.Y - 380.5f) < 100f)
             {
-                LastEvent = "Double Points from the rocket (not from the cycle)";
+                Do(seen, () => LastEvent = "Double Points from the rocket (not from the cycle)");
                 return true;
             }
 
@@ -462,7 +494,7 @@ namespace BoxAverageTracker
             if (m_QedBursts.Any(q => Math.Abs((seen.Spawned - q.Item4).TotalSeconds) <= QedSeconds
                 && Dist(q.Item1, q.Item2, q.Item3, seen.X, seen.Y, seen.Z) <= QedDistance))
             {
-                LastEvent = Pretty(seen.Powerup) + " from the QED (not from the cycle)";
+                Do(seen, () => LastEvent = Pretty(seen.Powerup) + " from the QED (not from the cycle)");
                 return true;
             }
 
@@ -474,12 +506,12 @@ namespace BoxAverageTracker
             {
                 if (seen.Powerup == "full_ammo")
                 {
-                    m_SpecialMaxes++;
-                    LastEvent = "Max Ammo from the " + special[1] + " round (not from the cycle)";
+                    Do(seen, () => m_SpecialMaxes++);
+                    Do(seen, () => LastEvent = "Max Ammo from the " + special[1] + " round (not from the cycle)");
                 }
                 else
                 {
-                    LastEvent = Pretty(seen.Powerup) + " from the " + special[1] + " round (not from the cycle)";
+                    Do(seen, () => LastEvent = Pretty(seen.Powerup) + " from the " + special[1] + " round (not from the cycle)");
                 }
                 return true;
             }
@@ -490,7 +522,7 @@ namespace BoxAverageTracker
             if ((seen.Powerup == "minigun" || seen.Powerup == "full_ammo") && m_RecentPerkBottles.Any(p =>
                 Math.Abs((p.Spawned - seen.Spawned).TotalSeconds) <= GeorgePairSeconds && Dist(p, seen) <= GeorgePairDistance))
             {
-                LastEvent = mapId == CotdMapId ? "George's weapon drop (not from the cycle)" : Pretty(seen.Powerup) + " reward (not from the cycle)";
+                Do(seen, () => LastEvent = mapId == CotdMapId ? "George's weapon drop (not from the cycle)" : Pretty(seen.Powerup) + " reward (not from the cycle)");
                 return true;
             }
 
@@ -499,7 +531,7 @@ namespace BoxAverageTracker
                 && Dist(m_EggDoor.Value.X, m_EggDoor.Value.Y, m_EggDoor.Value.Z, seen.X, seen.Y, seen.Z) <= EggDoorDistance)
             {
                 m_EggRewardSeen = true;
-                LastEvent = "Wunderwaffe by the Easter egg door (not from the cycle)";
+                Do(seen, () => LastEvent = "Wunderwaffe by the Easter egg door (not from the cycle)");
                 return true;
             }
 
@@ -509,9 +541,9 @@ namespace BoxAverageTracker
             {
                 // George's Max Ammo cannot be unlocked now, so it is the cycle's.
                 seen.FromCycle = true;
-                m_DropsSinceReset++;
-                Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn);
-                LastEvent = "Max Ammo from a blue zombie (cycle: George's max is not possible this round)";
+                Do(seen, () => m_DropsSinceReset++);
+                Do(seen, () => Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn));
+                Do(seen, () => LastEvent = "Max Ammo from a blue zombie (cycle: George's max is not possible this round)");
                 return true;
             }
 
@@ -519,15 +551,15 @@ namespace BoxAverageTracker
                 (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance))
             {
                 // George's or the cycle's: not knowable, so keep both.
-                Cycle.OnPossibleDrop(seen.Powerup, seen.AllowedAtSpawn, seen.Round);
-                LastEvent = "Max Ammo from a blue zombie (George's or the cycle's)";
+                Do(seen, () => Cycle.OnPossibleDrop(seen.Powerup, seen.AllowedAtSpawn, seen.Round));
+                Do(seen, () => LastEvent = "Max Ammo from a blue zombie (George's or the cycle's)");
                 return true;
             }
 
             seen.FromCycle = true;
-            m_DropsSinceReset++;
-            Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn);
-            LastEvent = Pretty(seen.Powerup);
+            Do(seen, () => m_DropsSinceReset++);
+            Do(seen, () => Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn));
+            Do(seen, () => LastEvent = Pretty(seen.Powerup));
             return true;
         }
 
@@ -556,7 +588,7 @@ namespace BoxAverageTracker
         // Solo: Quick Revive bought at least once (level.solo_lives_given > 0;
         // its icon goes when it is used, the purchase still counts).
         private bool m_QuickReviveBought;
-        public bool CarpenterSeen { get; private set; }
+        public bool CarpenterListed { get; private set; }  // a Carpenter drop was noticed
         public void NoteQuickRevive(bool icon) { if (icon) m_QuickReviveBought = true; }
 
         // From the HUD reader: whether someone has a perk icon now.
@@ -1190,7 +1222,7 @@ namespace BoxAverageTracker
             foreach (var kv in view)
             {
                 // No Carpenter on the list until one has dropped.
-                if (kv.Key == "carpenter" && !m_Drops.CarpenterSeen) continue;
+                if (kv.Key == "carpenter" && !m_Drops.CarpenterListed) continue;
                 switch (kv.Value)
                 {
                     case DropCycleTracker.DropState.CanBeNext:
