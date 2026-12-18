@@ -103,7 +103,6 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
   - While a spot is locked, box moves still match the panel.
 - [ ] **This round:** *TELEPORTED* lights up green after a teleport (either direction); *Drops left* resets to 4 after each teleport and each new round.
 - [ ] **Teleporter to No Man's Land:** after you come back to the Moon it says it opens 2:00 after the next round starts; the countdown matches the 4 lights on the pad.
-- [ ] **Astronaut:** last astronaut round and next ("round X, Y+").
 
 ---
 
