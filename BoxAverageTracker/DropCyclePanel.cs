@@ -50,8 +50,10 @@ namespace BoxAverageTracker
     //  - Kino (eeroom_powerup_drop): the powerup that can appear after a
     //    teleport is a set random one, not from the cycle.
     //  - Ascension: the Double Points from the rocket at a fixed spot.
-    // Anything else out of the cycle (Easter egg Wunderwaffe...) can be
-    // taken back with "Undo last drop".
+    //  - Call of the Dead: the Easter egg's Wunderwaffe reward (same model as
+    //    a Death Machine) spawns once, by the metal door the egg is played
+    //    at (ent_metal_door): the first Death Machine look-alike near it.
+    // Anything else out of the cycle can be taken back with "Undo last drop".
     public class DropWatcher
     {
         private static readonly Dictionary<string, string> PowerupModels = new Dictionary<string, string>
@@ -153,6 +155,11 @@ namespace BoxAverageTracker
         private int m_AstroLastRound;
         private int m_AstroDiedRound;
 
+        // Call of the Dead: the Easter egg door, and whether its reward was seen.
+        private const float EggDoorDistance = 400f;
+        private T5Entity? m_EggDoor;
+        private bool m_EggRewardSeen;
+
         private DateTime m_DeathMachineUntil = DateTime.MinValue;
         private DateTime m_DeathMachineUnsureUntil = DateTime.MinValue;
         private bool m_KnowsFromStart;
@@ -169,6 +176,8 @@ namespace BoxAverageTracker
             m_QedLive.Clear();
             m_Players.Clear();
             m_AstroAlive = false;
+            m_EggDoor = null;
+            m_EggRewardSeen = false;
             m_AstroLastRound = 0;
             m_AstroDiedRound = 0;
             m_LastTeleport = DateTime.MinValue;
@@ -250,6 +259,13 @@ namespace BoxAverageTracker
 
             if (mapId == CotdMapId)
             {
+                if (m_EggDoor == null)
+                {
+                    foreach (var e in entities)
+                    {
+                        if (e.TargetnameId != 0 && names.Classname(e.TargetnameId) == "ent_metal_door") { m_EggDoor = e; break; }
+                    }
+                }
                 TrackElectrified(entities, now, round);
                 changed |= DecideBlueMaxByKills();
             }
@@ -408,6 +424,15 @@ namespace BoxAverageTracker
                 Math.Abs((p.Spawned - seen.Spawned).TotalSeconds) <= GeorgePairSeconds && Dist(p, seen) <= GeorgePairDistance))
             {
                 LastEvent = mapId == CotdMapId ? "George's weapon drop (not from the cycle)" : Pretty(seen.Powerup) + " reward (not from the cycle)";
+                return true;
+            }
+
+            // The Easter egg Wunderwaffe, by the egg's door (once a game).
+            if (mapId == CotdMapId && seen.Powerup == "minigun" && !m_EggRewardSeen && m_EggDoor != null
+                && Dist(m_EggDoor.Value.X, m_EggDoor.Value.Y, m_EggDoor.Value.Z, seen.X, seen.Y, seen.Z) <= EggDoorDistance)
+            {
+                m_EggRewardSeen = true;
+                LastEvent = "Wunderwaffe by the Easter egg door (not from the cycle)";
                 return true;
             }
 
