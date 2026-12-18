@@ -20,7 +20,6 @@ namespace BoxAverageTracker
         public static DependencyProperty OptPapProperty = SavedOption("OptPap", true);
         public static DependencyProperty OptLastDropProperty = SavedOption("OptLastDrop", true);
         public static DependencyProperty OptSpecialProperty = SavedOption("OptSpecial", true);
-        public static DependencyProperty OptShockKillsProperty = SavedOption("OptShockKills", true);
         public static DependencyProperty OptMoonRoundProperty = SavedOption("OptMoonRound", true);
         public static DependencyProperty OptMoonTeleporterProperty = SavedOption("OptMoonTeleporter", true);
         public static DependencyProperty OptLegendProperty = SavedOption("OptLegend", true);
@@ -37,7 +36,6 @@ namespace BoxAverageTracker
             (OptPapProperty, "OptPap"),
             (OptLastDropProperty, "OptLastDrop"),
             (OptSpecialProperty, "OptSpecial"),
-            (OptShockKillsProperty, "OptShockKills"),
             (OptMoonRoundProperty, "OptMoonRound"),
             (OptMoonTeleporterProperty, "OptMoonTeleporter"),
             (OptLegendProperty, "OptLegend"),

@@ -40,10 +40,7 @@ namespace BoxAverageTracker
         public static DependencyProperty ShowSpecialProperty = Prop("ShowSpecial", false);
         public static DependencyProperty SpecialTitleProperty = Prop("SpecialTitle", "");
         public static DependencyProperty SpecialRowsProperty = Prop("SpecialRows", new ObservableCollection<StatRow>());
-        public static DependencyProperty ShowSpecialBigProperty = Prop("ShowSpecialBig", false);
         public static DependencyProperty ShowGeorgeButtonProperty = Prop("ShowGeorgeButton", false);
-        public static DependencyProperty SpecialBigLabelProperty = Prop("SpecialBigLabel", "");
-        public static DependencyProperty SpecialBigValueProperty = Prop("SpecialBigValue", "");
         public static DependencyProperty SpecialNoteProperty = Prop("SpecialNote", "");
 
         // Moon
@@ -65,7 +62,7 @@ namespace BoxAverageTracker
         private void PublishSpecial(string mapId)
         {
             var s = m_Drops.BuildSpecial(mapId, m_Round);
-            string sig = s == null ? "" : s.Title + "|" + string.Join(";", s.Rows.Select(r => r.Key + "=" + r.Value)) + "|" + s.BigLabel + s.BigValue + "|" + s.Note;
+            string sig = s == null ? "" : s.Title + "|" + string.Join(";", s.Rows.Select(r => r.Key + "=" + r.Value)) + "|" + s.Note;
             if (sig == m_SpecialShown) return;
             m_SpecialShown = sig;
             Dispatcher.Invoke(() =>
@@ -75,9 +72,6 @@ namespace BoxAverageTracker
                 SetValue(SpecialTitleProperty, s?.Title ?? "");
                 SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>((s?.Rows ?? new List<KeyValuePair<string, string>>())
                     .Select(r => new StatRow { Label = r.Key, Value = r.Value, Color = RowValueBrush })));
-                SetValue(ShowSpecialBigProperty, s != null && s.BigValue.Length > 0);
-                SetValue(SpecialBigLabelProperty, s?.BigLabel ?? "");
-                SetValue(SpecialBigValueProperty, s?.BigValue ?? "");
                 SetValue(SpecialNoteProperty, s?.Note ?? "");
             });
         }
@@ -153,8 +147,6 @@ namespace BoxAverageTracker
             add("ui.special_show", (bool)GetValue(ShowSpecialProperty) ? "1" : "0");
             add("ui.special_title", (string)GetValue(SpecialTitleProperty));
             add("ui.special_rows", EncodeRows((ObservableCollection<StatRow>)GetValue(SpecialRowsProperty)));
-            add("ui.special_big_label", (string)GetValue(SpecialBigLabelProperty));
-            add("ui.special_big", (string)GetValue(SpecialBigValueProperty));
             add("ui.special_note", (string)GetValue(SpecialNoteProperty));
             add("ui.moon_left", (string)GetValue(MoonDropsLeftProperty));
             add("ui.moon_limit", (string)GetValue(MoonDropsLimitProperty));
@@ -174,9 +166,6 @@ namespace BoxAverageTracker
             SetValue(ShowSpecialProperty, V("ui.special_show") == "1");
             SetValue(SpecialTitleProperty, V("ui.special_title"));
             SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>(DecodeRows(V("ui.special_rows"), RowValueBrush)));
-            SetValue(SpecialBigLabelProperty, V("ui.special_big_label"));
-            SetValue(SpecialBigValueProperty, V("ui.special_big"));
-            SetValue(ShowSpecialBigProperty, V("ui.special_big").Length > 0);
             SetValue(SpecialNoteProperty, V("ui.special_note"));
             SetValue(MoonDropsLeftProperty, V("ui.moon_left"));
             SetValue(MoonDropsLimitProperty, V("ui.moon_limit"));
