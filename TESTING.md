@@ -139,3 +139,4 @@ Especially useful notes to write down during a game:
 
 - [ ] **Pack-a-Punch colours (Call of the Dead):** the spot it's at shows red "(here)"; while it's moving or gone, that spot shows orange.
 - [ ] **Double drop:** the same powerup twice in a row means a new cycle started with it. A second Max Ammo from a blue zombie is George's instead.
+- [ ] **Strat tester:** with the power on from the start, a Fire Sale before the box has moved switches the tracker to strat tester rules for that game: Fire Sale counts as allowed from then on (except during a Fire Sale). "Last:" says so and the log shows `STRAT-TESTER`. A restart goes back to normal rules. The tracker must be open before the map loads for this.
