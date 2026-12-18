@@ -1585,6 +1585,12 @@ namespace BoxAverageTracker
             if (sender is MenuItem menuItem) SetupFinished = menuItem.IsChecked;
         }
 
+        // The "Finish setup" button at the top of the panel: flips the same setting.
+        private void SetupButtonClick(object sender, RoutedEventArgs e)
+        {
+            SetupFinished = !SetupFinished;
+        }
+
         private void AutoDisplayClick(object sender, RoutedEventArgs e)
         {
             if (sender is MenuItem menuItem) AutoDisplay = menuItem.IsChecked;
