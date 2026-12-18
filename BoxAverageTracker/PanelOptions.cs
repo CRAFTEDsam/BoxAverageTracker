@@ -27,10 +27,6 @@ namespace BoxAverageTracker
         // Evelyn's original layout (her fonts per stat) instead of the panel design.
         public static DependencyProperty ClassicLayoutProperty = SavedOption("ClassicLayout", false);
 
-        // How close a player must be to a drop for it to count as noticed.
-        public static DependencyProperty NoticeDistanceProperty = DependencyProperty.Register("NoticeDistance", typeof(double), typeof(MainWindow),
-            new PropertyMetadata(50.0, (d, e) => { DropWatcher.NoticeDistance = (float)(double)e.NewValue; SaveApplicationConfig(d, e); }));
-
         // Width the cycle sections wrap at (grows with the cycle font).
         public static DependencyProperty CyclePanelWidthProperty = DependencyProperty.Register("CyclePanelWidth", typeof(double), typeof(MainWindow), new PropertyMetadata(450.0));
 
@@ -66,8 +62,6 @@ namespace BoxAverageTracker
 
         private void LoadPanelOptions(string[] fileText)
         {
-            if (double.TryParse(GetConfigValue(fileText, "NoticeDistance", "50"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double notice))
-                SetValue(NoticeDistanceProperty, Math.Max(25.0, Math.Min(2000.0, notice)));
             foreach (var (prop, key) in PanelOptions)
             {
                 string fallback = prop == ClassicLayoutProperty ? "False" : "True";
@@ -81,7 +75,6 @@ namespace BoxAverageTracker
             {
                 toWrite.WriteLine(key + "=" + (bool)GetValue(prop));
             }
-            toWrite.WriteLine("NoticeDistance=" + ((double)GetValue(NoticeDistanceProperty)).ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         // ------------------------------------------------------------------
