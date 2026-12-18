@@ -156,10 +156,21 @@ namespace BoxAverageTracker
         {
             if (seen.Applied || !seen.Classified || !seen.Noticed) return false;
             seen.Applied = true;
+            // A Fire Sale before the box has ever moved can't happen in a normal
+            // game (get_valid_powerup needs chest_moves >= 1). With the power on
+            // from the start, that's the strat tester mod: from now on, Fire
+            // Sale is allowed whenever one isn't already on.
+            if (seen.Powerup == "fire_sale" && !StratTester && PowerAtStart && m_LastBox != null
+                && m_LastBox.MovesSeen == 0 && m_LastBox.WatchedFromStart)
+            {
+                StratTester = true;
+                ShockLog?.Invoke("STRAT-TESTER fire sale before the box moved, power on at start");
+            }
             foreach (var effect in seen.Pending) effect();
             seen.Pending.Clear();
             ShockLog?.Invoke("DROP-COUNTED " + seen.Powerup + " -> " + LastEvent);
             if (seen.Powerup == "carpenter" && seen.FromCycle) CarpenterListed = true;
+            if (seen.Powerup == "fire_sale" && StratTester && LastEvent == "Fire Sale") LastEvent = "Fire Sale (strat tester: Fire Sale allowed before the box moves this game)";
             return true;
         }
 
@@ -342,6 +353,8 @@ namespace BoxAverageTracker
             m_PerkRoundPending = false;
             m_QuickReviveBought = false;
             CarpenterListed = false;
+            PowerAtStart = false;
+            StratTester = false;
             m_PerkSeen = false;
             m_PerkChecked = false;
             m_Scanned = false;
@@ -365,7 +378,7 @@ namespace BoxAverageTracker
                 {
                     case "fire_sale":
                         if (box.FireSale) a[i] = DropCycleTracker.NotAllowed;
-                        else if (box.MovesSeen > 0) a[i] = DropCycleTracker.Allowed;
+                        else if (box.MovesSeen > 0 || StratTester) a[i] = DropCycleTracker.Allowed;
                         else a[i] = m_KnowsFromStart && box.WatchedFromStart ? DropCycleTracker.NotAllowed : DropCycleTracker.Unknown;
                         break;
 
@@ -414,6 +427,9 @@ namespace BoxAverageTracker
             if (!PowerOn && entities.Any(e => { string m = names.Model(e.ModelIndex); return m.StartsWith("zombie_vending_") && m.EndsWith("_on") && !m.StartsWith("zombie_vending_packapunch") && !m.StartsWith("zombie_vending_revive"); }))
             {
                 PowerOn = true;
+                // On at the very start (round 1 or before the round is read):
+                // the strat tester mod turns it on at launch.
+                if (round <= 1 && m_KnowsFromStart) PowerAtStart = true;
                 // The round power went on is only known if we saw it happen;
                 // at the very start the round may not be readable yet.
                 if (m_Scanned || m_KnowsFromStart) m_PowerRoundPending = true;
@@ -704,6 +720,8 @@ namespace BoxAverageTracker
         // its icon goes when it is used, the purchase still counts).
         private bool m_QuickReviveBought;
         public bool CarpenterListed { get; private set; }
+        public bool PowerAtStart { get; private set; }   // power was on from the first round
+        public bool StratTester { get; private set; }    // strat tester mod: Fire Sale before any box move
 
         // Double-click on a drop chip: the newest counted drop of that kind
         // was not from the cycle.
