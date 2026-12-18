@@ -81,7 +81,6 @@ namespace BoxAverageTracker
         private const int FlungBit = 1 << 0;
         private const int MaxPlayers = 4;
         private const float FlungDistance = 400f; // ragdolls fly: allow more room
-        private const int ActorClientFlagsOffset = 0xE4;
 
         private const double ClassifyDelaySeconds = 0.4;
         private const double GeorgePairSeconds = 1.5;
@@ -442,7 +441,7 @@ namespace BoxAverageTracker
 
             if (mapId == CotdMapId)
             {
-                TrackElectrified(entities, now, round);
+                TrackElectrified(entities, names, now, round);
                 changed |= DecideBlueMaxByKills();
             }
 
@@ -1140,17 +1139,18 @@ namespace BoxAverageTracker
             m_QedBursts.RemoveAll(q => (now - q.Item4).TotalSeconds > 10);
         }
 
-        private void TrackElectrified(List<T5Entity> entities, DateTime now, int round)
+        private void TrackElectrified(List<T5Entity> entities, T5NameCache names, DateTime now, int round)
         {
             var live = new Dictionary<int, T5Entity>();
             foreach (var ent in entities)
             {
-                if (ent.ActorPointer == 0 || ent.Number < MaxPlayers) continue; // zombies only, never a player
+                if (ent.Number < MaxPlayers) continue; // never a player
                 live[ent.Number] = ent;
-                int flags = BoxTracker.ReadInt(ent.ActorPointer + ActorClientFlagsOffset);
+                // Client flags are in the entity (+0xB4), not the AI data.
+                int flags = ent.ClientFlags;
                 if ((flags & ElectrifiedBit) == 0) continue;
 
-                if (!m_Electrified.TryGetValue(ent.Number, out Electrified z) || z.Done || z.Actor != ent.ActorPointer)
+                if (!m_Electrified.TryGetValue(ent.Number, out Electrified z) || z.Done)
                 {
                     z = new Electrified();
                     m_Electrified[ent.Number] = z;
@@ -1163,7 +1163,6 @@ namespace BoxAverageTracker
                     z.Flung = true;
                     ShockLog?.Invoke("SHOCK-FLUNG ent=" + ent.Number);
                 }
-                z.Actor = ent.ActorPointer;
                 z.ClearedAt = null;
             }
 
@@ -1172,18 +1171,22 @@ namespace BoxAverageTracker
                 var z = kv.Value;
                 if (z.Done) continue;
 
-                bool present = live.TryGetValue(kv.Key, out T5Entity e) && e.ActorPointer == z.Actor;
+                bool present = live.TryGetValue(kv.Key, out T5Entity e);
                 bool stillShocked = z.LastSeen == now;
-                if (present && e.Health > 0 && stillShocked) continue; // alive and shocked
+                if (present && stillShocked) continue; // still shocked
 
-                if (present && e.Health > 0)
+                // The Human Gun turns the zombie into a human (a human body
+                // model): no death, no roll.
+                string model = present ? names.Model(e.ModelIndex) : "";
+                if (present && (model.Contains("ciaagent") || model.Contains("head_human")))
                 {
-                    z.Done = true; // flag gone but alive: Human Gun, no roll
+                    z.Done = true;
                     ShockLog?.Invoke("SHOCK-HUMANGUN ent=" + kv.Key);
                     continue;
                 }
 
-                // Dead (health 0 or less) or gone: a shocked kill.
+                // The flag is cleared when it dies (zombie_clear_electric_buff,
+                // its actor_killed_override), or it's gone: a shocked kill.
                 z.Done = true;
                 // The Wunderwaffe kills with DoDamage(health + 666), leaving
                 // exactly -666 (tesla_damage in _zombiemode_weap_tesla.gsc),
