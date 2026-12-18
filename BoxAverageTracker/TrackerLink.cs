@@ -344,6 +344,8 @@ namespace BoxAverageTracker
                 {
                     Add(sb, "avg." + kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture));
                 }
+
+                AddBoxCycleToSnapshot((key, value) => Add(sb, key, value));
             });
             return sb.ToString();
         }
@@ -494,6 +496,7 @@ namespace BoxAverageTracker
             // Our tracking loop paused while linked; make it re-read the game
             // before counting again so the gap is not counted as box hits.
             m_LinkResyncTracking = true;
+            m_BoxCycleShown = null; // redraw our own box cycle
 
             Dispatcher.Invoke(() =>
             {
@@ -530,6 +533,7 @@ namespace BoxAverageTracker
                 SetValue(BestTradesStringProperty, Str("best_trades"));
                 SetValue(WorstTradesStringProperty, Str("worst_trades"));
                 SetValue(WeaponAveragesProperty, new ObservableCollection<KeyValuePair<string, float>>(averages));
+                ApplyBoxCycleFromSnapshot(values);
             });
         }
 
