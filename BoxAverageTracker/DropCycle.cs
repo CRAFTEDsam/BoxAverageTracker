@@ -74,6 +74,25 @@ namespace BoxAverageTracker
         private readonly Stack<State> m_History = new Stack<State>();
         private readonly Stack<string> m_HistoryNames = new Stack<string>();
 
+        // Everything that changed the cycle, in order, so it can be rebuilt
+        // without one drop (the player says it was not from the cycle).
+        private enum EventKind { Drop, Possible, George, Decide }
+        private class Event
+        {
+            public EventKind Kind;
+            public string Powerup;
+            public int[] Allowed;
+            public int Round;
+            public bool GeorgeAnswer;
+        }
+        private readonly List<Event> m_Events = new List<Event>();
+        private State m_Start = NewState();
+        private int m_StartPoolSize;
+        private bool m_Replaying;
+
+        // The round now (set by the scan), stored with each drop.
+        public int CurrentRound { get; set; }
+
         private static State NewState() => new State
         {
             Cases = new HashSet<int> { 0 },
@@ -99,6 +118,7 @@ namespace BoxAverageTracker
         // or the answer contradicts every case.
         public bool DecideMaybe(int round, bool george)
         {
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.Decide, Round = round, GeorgeAnswer = george });
             int j = m_State.OpenRounds.IndexOf(round);
             if (j < 0) return false;
             int tag = 1 << (TagShift + j);
@@ -116,6 +136,9 @@ namespace BoxAverageTracker
             m_State = NewState();
             m_History.Clear();
             m_HistoryNames.Clear();
+            m_Events.Clear();
+            m_Start = m_State.Clone();
+            m_StartPoolSize = m_Pool.Count;
         }
 
         // Tracker opened mid-game: nothing is known about the current cycle.
@@ -129,6 +152,7 @@ namespace BoxAverageTracker
                 m_State.Cases.Add(sub == all ? 0 : sub);
                 if (sub == 0) break;
             }
+            m_Start = m_State.Clone();
         }
 
         public int IndexOf(string powerup) => m_Pool.IndexOf(powerup);
@@ -137,6 +161,7 @@ namespace BoxAverageTracker
         // each pool entry at that moment (Allowed / NotAllowed / Unknown).
         public void OnDrop(string powerup, int[] allowed)
         {
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = (int[])allowed.Clone(), Round = CurrentRound });
             Save(powerup);
             int d = EnsureInPool(powerup, ref allowed);
             var next = Step(m_State.Cases, d, allowed);
@@ -171,6 +196,7 @@ namespace BoxAverageTracker
         // tagged, so it can be confirmed later once the drops prove which.
         public void OnPossibleDrop(string powerup, int[] allowed, int round)
         {
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.Possible, Powerup = powerup, Allowed = (int[])allowed.Clone(), Round = round });
             Save(powerup);
             int d = EnsureInPool(powerup, ref allowed);
             int tag = 1 << (TagShift + m_State.OpenRounds.Count);
@@ -195,6 +221,7 @@ namespace BoxAverageTracker
         // the flinger launched, which never drops cycle powerups).
         public void ConfirmGeorgeMax(int round)
         {
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = round });
             Save("full_ammo");
             m_State.George.Add(new GeorgeMax { Round = round });
         }
@@ -204,7 +231,68 @@ namespace BoxAverageTracker
             if (m_History.Count == 0) return false;
             m_State = m_History.Pop();
             m_HistoryNames.Pop();
+            if (m_Events.Count > 0) m_Events.RemoveAt(m_Events.Count - 1);
             return true;
+        }
+
+        private static bool IsCycleCount(Event e) => e.Kind == EventKind.Drop || e.Kind == EventKind.Possible;
+
+        // "That drop was not from the cycle" (double-click on its chip): take
+        // the most recent counted drop of this kind out and rebuild the cycle
+        // from the rest, as if it had never been seen. False if none counted.
+        public bool RemoveLast(string powerup)
+        {
+            int i = m_Events.FindLastIndex(e => IsCycleCount(e) && e.Powerup == powerup);
+            if (i < 0) return false;
+            m_Events.RemoveAt(i);
+            Rebuild();
+            return true;
+        }
+
+        // The player knows a Max Ammo was George's: it comes out of the cycle
+        // and counts as a confirmed George max. Takes this round's counted
+        // Max Ammo, or else the newest undecided blue-zombie one; if none was
+        // counted (nobody near it), just records the George max.
+        // Returns the round it was put on.
+        public int MarkGeorgeMax(int round)
+        {
+            int i = m_Events.FindLastIndex(e => IsCycleCount(e) && e.Powerup == "full_ammo" && e.Round == round && round > 0);
+            if (i < 0) i = m_Events.FindLastIndex(e => e.Kind == EventKind.Possible && e.Powerup == "full_ammo");
+            if (i >= 0)
+            {
+                int r = m_Events[i].Round > 0 ? m_Events[i].Round : round;
+                m_Events[i] = new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = r };
+                Rebuild();
+                return r;
+            }
+            ConfirmGeorgeMax(round);
+            return round;
+        }
+
+        public bool HasCounted(string powerup) => m_Events.Any(e => IsCycleCount(e) && e.Powerup == powerup);
+
+        private void Rebuild()
+        {
+            m_State = m_Start.Clone();
+            m_History.Clear();
+            m_HistoryNames.Clear();
+            if (m_Pool.Count > m_StartPoolSize) m_Pool.RemoveRange(m_StartPoolSize, m_Pool.Count - m_StartPoolSize);
+            var events = m_Events.ToList();
+            m_Replaying = true;
+            try
+            {
+                foreach (var e in events)
+                {
+                    switch (e.Kind)
+                    {
+                        case EventKind.Drop: OnDrop(e.Powerup, e.Allowed); break;
+                        case EventKind.Possible: OnPossibleDrop(e.Powerup, e.Allowed, e.Round); break;
+                        case EventKind.George: ConfirmGeorgeMax(e.Round); break;
+                        case EventKind.Decide: DecideMaybe(e.Round, e.GeorgeAnswer); break;
+                    }
+                }
+            }
+            finally { m_Replaying = false; }
         }
 
         private void Save(string powerup)

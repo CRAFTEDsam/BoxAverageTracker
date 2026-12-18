@@ -34,7 +34,6 @@
 			<MenuItem Header="Show worst trades..." Click="ToggleShowWorstTrades" IsChecked="{Binding ShowWorstTrades}" IsCheckable="True"/>
 			<MenuItem Header="Show box cycle (BO1)..." Click="ToggleShowBoxCycle" IsChecked="{Binding ShowBoxCycle}" IsCheckable="True"/>
 			<MenuItem Header="Show drop cycle (BO1)..." Click="ToggleShowDropCycle" IsChecked="{Binding ShowDropCycle}" IsCheckable="True"/>
-			<MenuItem Header="Undo last drop (it was not from the cycle)" Click="UndoLastDropClick" IsCheckable="False"/>
 			<MenuItem Header="Cycle panel options (BO1)">
 				<MenuItem Header="Auto-fit window height" IsCheckable="True" IsChecked="{Binding AutoFitHeight, Mode=TwoWay}"/>
 				<MenuItem Header="Reset window size" Click="ResetWindowSizeClick" IsCheckable="False"/>
@@ -104,7 +103,19 @@
 					</Style.Triggers>
 				</Style>
 			</Border.Style>
-				<TextBlock Text="{Binding Name}" Foreground="{Binding Color}" TextDecorations="{Binding Decorations}" FontSize="14" FontWeight="SemiBold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
+				<Grid>
+					<TextBlock Text="{Binding Name}" Foreground="{Binding Color}" TextDecorations="{Binding Decorations}" FontSize="14" FontWeight="SemiBold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"
+						Visibility="{Binding HasIcon, Converter={StaticResource InverseBoolToVis}}"/>
+					<Grid Width="24" Height="24" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}">
+						<Path Data="{Binding Icon}" Fill="{Binding Color}" Stretch="Uniform" Margin="1"
+							Visibility="{Binding IsIconGeometry, Converter={StaticResource BoolToVis}}"/>
+						<TextBlock Text="{Binding IconText}" Foreground="{Binding Color}" FontSize="16" FontWeight="Bold" FontFamily="{StaticResource NumFont}"
+							HorizontalAlignment="Center" VerticalAlignment="Center"
+							Visibility="{Binding IsIconGeometry, Converter={StaticResource InverseBoolToVis}}"/>
+						<Line X1="1" Y1="23" X2="23" Y2="1" Stroke="{Binding Color}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+							Visibility="{Binding IsUsed, Converter={StaticResource BoolToVis}}"/>
+					</Grid>
+				</Grid>
 			</Border>
 		</DataTemplate>
 		<DataTemplate x:Key="RowTemplate">
@@ -475,6 +486,20 @@
 			<Border Height="1" Background="#23282A" Margin="0,22,0,22"/>
 			<TextBlock Text="{Binding SpecialTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Margin="0,0,0,10"/>
 			<ItemsControl ItemsSource="{Binding SpecialRows}" ItemTemplate="{StaticResource RowTemplate}"/>
+			<Button Click="MarkGeorgeMaxClick" HorizontalAlignment="Left" Margin="0,6,0,4" Cursor="Hand"
+				ToolTip="Takes the Max Ammo out of the drop cycle"
+				Visibility="{Binding ShowGeorgeButton, Converter={StaticResource BoolToVis}}">
+				<Button.Template>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="Bd" Background="#1E3A4C" CornerRadius="6" Padding="10,6">
+							<TextBlock Text="Mark George max" FontSize="13" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#6FB7E8" FontWeight="SemiBold"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#27506A"/></Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Button.Template>
+			</Button>
 			<StackPanel Orientation="Vertical" Visibility="{Binding OptShockKills, Converter={StaticResource BoolToVis}}">
 				<Border CornerRadius="8" Padding="12,10" Background="#14191B" Margin="0,4,0,0" Visibility="{Binding ShowSpecialBig, Converter={StaticResource BoolToVis}}">
 					<Grid>

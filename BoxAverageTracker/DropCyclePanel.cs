@@ -398,6 +398,7 @@ namespace BoxAverageTracker
         // Returns true when the cycle changed.
         public bool Scan(List<T5Entity> entities, T5NameCache names, string mapId, BoxCycleTracker box, int round)
         {
+            if (round > 0) Cycle.CurrentRound = round;
             var now = DateTime.UtcNow;
             bool changed = false;
 
@@ -683,7 +684,24 @@ namespace BoxAverageTracker
         // Solo: Quick Revive bought at least once (level.solo_lives_given > 0;
         // its icon goes when it is used, the purchase still counts).
         private bool m_QuickReviveBought;
-        public bool CarpenterListed { get; private set; }  // a Carpenter drop was noticed
+        public bool CarpenterListed { get; private set; }
+
+        // Double-click on a drop chip: the newest counted drop of that kind
+        // was not from the cycle.
+        public bool RemoveDrop(string powerup)
+        {
+            if (!Cycle.RemoveLast(powerup)) return false;
+            if (powerup == "carpenter") CarpenterListed = Cycle.HasCounted("carpenter");
+            LastEvent = Pretty(powerup) + " removed (not from the cycle)";
+            return true;
+        }
+
+        // "George max" button: the player knows a Max Ammo was George's.
+        public void MarkGeorgeMax(int round)
+        {
+            int r = Cycle.MarkGeorgeMax(round);
+            LastEvent = "George max marked" + (r > 0 ? " (round " + r + ")" : "");
+        }  // a Carpenter drop was noticed
         public void NoteQuickRevive(bool icon) { if (icon) m_QuickReviveBought = true; }
 
         // From the HUD reader: whether someone has a perk icon now.
@@ -1268,12 +1286,49 @@ namespace BoxAverageTracker
         }
 
         // Clicking a drop chip: "I saw this drop, too far away to count".
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetDoubleClickTime();
+        private System.Windows.Threading.DispatcherTimer m_ChipClickTimer;
+
+        // Click: a drop nobody was near (waits out the double-click time).
+        // Double-click: the newest counted drop of that kind was not from the cycle.
         private void DropChipClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            if (sender is FrameworkElement el && el.DataContext is CycleEntry chip && chip.Clickable && chip.Key != null)
+            if (!(sender is FrameworkElement el && el.DataContext is CycleEntry chip && chip.Clickable && chip.Key != null)) return;
+            e.Handled = true; // not a window drag
+            string key = chip.Key;
+            m_ChipClickTimer?.Stop();
+            m_ChipClickTimer = null;
+            if (e.ClickCount >= 2)
             {
-                MarkDropSeen(chip.Key);
-                e.Handled = true; // not a window drag
+                RemoveDropClicked(key);
+                return;
+            }
+            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(GetDoubleClickTime()) };
+            t.Tick += (s, a) => { t.Stop(); if (m_ChipClickTimer == t) { m_ChipClickTimer = null; MarkDropSeen(key); } };
+            m_ChipClickTimer = t;
+            t.Start();
+        }
+
+        private void RemoveDropClicked(string powerup)
+        {
+            lock (m_DropsLock)
+            {
+                if (!m_Drops.RemoveDrop(powerup)) return;
+                m_DropCycleShown = null;
+                m_SpecialShown = null;
+                PublishDropCycle(m_CycleMapId);
+            }
+        }
+
+        private void MarkGeorgeMaxClick(object sender, RoutedEventArgs e)
+        {
+            lock (m_DropsLock)
+            {
+                m_Drops.MarkGeorgeMax(m_Round);
+                m_DropCycleShown = null;
+                m_SpecialShown = null;
+                PublishDropCycle(m_CycleMapId);
             }
         }
 
@@ -1434,6 +1489,8 @@ namespace BoxAverageTracker
             var chip = CycleEntry.Chip(DropWatcher.Pretty(powerup), kind);
             chip.Key = powerup;
             chip.Clickable = true;
+            if (CycleEntry.DropIcons.TryGetValue(powerup, out var icon)) chip.Icon = icon;
+            else chip.IconText = powerup == "double_points" ? "x2" : null;
             return chip;
         }
 
