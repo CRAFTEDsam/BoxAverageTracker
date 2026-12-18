@@ -46,6 +46,8 @@ namespace BoxAverageTracker
         private const int TagShift = 16;
         private const int UsedMask = 0xFFFF;
         private const int MaxOpenMaybes = 4;
+        // Powerups _zombiemode_powerups.gsc get_valid_powerup never skips.
+        private static readonly HashSet<string> NeverSkipped = new HashSet<string> { "insta_kill", "double_points", "full_ammo", "nuke" };
 
         public class GeorgeMax
         {
@@ -261,8 +263,12 @@ namespace BoxAverageTracker
             {
                 // Impossible with the drops seen so far: a drop must have been
                 // missed (nobody was near it). Allow for one unseen drop of any
-                // kind before this one, as a player would.
-                var unknown = Enumerable.Repeat(Unknown, m_Pool.Count).ToArray();
+                // kind before this one, as a player would. At that unseen drop
+                // the game could only have skipped what get_valid_powerup ever
+                // skips (carpenter, fire_sale, minigun): the others were
+                // allowed. Treating them as maybe-skipped too would let it
+                // explain anything and leave every chip green for good.
+                var unknown = m_Pool.Select(p => NeverSkipped.Contains(p) ? Allowed : Unknown).ToArray();
                 var widened = new HashSet<int>();
                 for (int x = 0; x < m_Pool.Count; x++)
                 {
