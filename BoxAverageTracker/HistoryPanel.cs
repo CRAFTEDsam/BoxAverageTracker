@@ -80,11 +80,10 @@ namespace BoxAverageTracker
         private void PublishBoxHistory()
         {
             var history = m_BoxCycle.History;
-            string sig = string.Join(",", history.Select(h => h.Spot + ":" + h.Revealed + ":" + h.Round));
+            string sig = string.Join(",", history.Select(h => h.Spot + ":" + h.Revealed));
             if (sig == m_BoxHistoryShown) return;
             m_BoxHistoryShown = sig;
-            m_BoxHistoryText = history.Select((h, i) => (i + 1) + ". " + (h.Revealed ? m_BoxCycle.SpotName(h.Spot) : "? (not hit there)")
-                + (h.Round > 0 ? "  - round " + h.Round : "")).ToList();
+            m_BoxHistoryText = history.Select((h, i) => (i + 1) + ". " + (h.Revealed ? m_BoxCycle.SpotName(h.Spot) : "? (not hit there)")).ToList();
             WriteHistoryFile();
 
             var chips = new List<CycleEntry>();
@@ -93,9 +92,7 @@ namespace BoxAverageTracker
                 var h = history[i];
                 string name = h.Revealed ? m_BoxCycle.SpotName(h.Spot) : "?";
                 var chip = CycleEntry.Chip((i + 1) + ". " + name, "current");
-                chip.HistoryTip = h.Revealed
-                    ? name + (h.Round > 0 ? ", round " + h.Round : "")
-                    : "Not hit there, so not known" + (h.Round > 0 ? " (moved in round " + h.Round + ")" : "");
+                chip.HistoryTip = h.Revealed ? name : "Not hit there, so not known";
                 if (!h.Revealed) chip.Opacity = 0.6;
                 chips.Add(chip);
             }
