@@ -140,6 +140,7 @@
     <Compile Include="PackAPunch.cs" />
     <Compile Include="CyclePanelsUi.cs" />
     <Compile Include="PanelOptions.cs" />
+    <Compile Include="Converters.cs" />
     <Compile Include="TradeWeapons.xaml.cs">
       <DependentUpon>TradeWeapons.xaml</DependentUpon>
     </Compile>

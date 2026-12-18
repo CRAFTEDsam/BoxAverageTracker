@@ -23,6 +23,9 @@ namespace BoxAverageTracker
         public static DependencyProperty OptShockKillsProperty = SavedOption("OptShockKills", true);
         public static DependencyProperty OptMoonRoundProperty = SavedOption("OptMoonRound", true);
         public static DependencyProperty OptMoonTeleporterProperty = SavedOption("OptMoonTeleporter", true);
+        public static DependencyProperty OptLegendProperty = SavedOption("OptLegend", true);
+        // Evelyn's original layout (her fonts per stat) instead of the panel design.
+        public static DependencyProperty ClassicLayoutProperty = SavedOption("ClassicLayout", false);
 
         // Width the cycle sections wrap at (grows with the cycle font).
         public static DependencyProperty CyclePanelWidthProperty = DependencyProperty.Register("CyclePanelWidth", typeof(double), typeof(MainWindow), new PropertyMetadata(450.0));
@@ -37,12 +40,18 @@ namespace BoxAverageTracker
             (OptShockKillsProperty, "OptShockKills"),
             (OptMoonRoundProperty, "OptMoonRound"),
             (OptMoonTeleporterProperty, "OptMoonTeleporter"),
+            (OptLegendProperty, "OptLegend"),
+            (ClassicLayoutProperty, "ClassicLayout"),
         };
 
         private static void OptionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             SaveApplicationConfig(d, e);
-            if (d is MainWindow w && e.Property == AutoFitHeightProperty && (bool)e.NewValue) w.FitWindowHeight();
+            if (d is MainWindow w)
+            {
+                if (e.Property == AutoFitHeightProperty && (bool)e.NewValue) w.FitWindowHeight();
+                if (e.Property == ClassicLayoutProperty) w.ApplyLayoutWidth();
+            }
         }
 
         public bool AutoFitHeight
@@ -55,7 +64,8 @@ namespace BoxAverageTracker
         {
             foreach (var (prop, key) in PanelOptions)
             {
-                if (bool.TryParse(GetConfigValue(fileText, key, "True"), out bool value)) SetValue(prop, value);
+                string fallback = prop == ClassicLayoutProperty ? "False" : "True";
+                if (bool.TryParse(GetConfigValue(fileText, key, fallback), out bool value)) SetValue(prop, value);
             }
         }
 
@@ -74,7 +84,7 @@ namespace BoxAverageTracker
         // Default size: legible in the panel style; the height then fits the
         // sections showing. The window still resizes from its edges: dragging
         // the height turns auto-fit off (back on from the menu).
-        public const int DefaultWindowWidth = 460;
+        public const int DefaultWindowWidth = 440;
         public const int DefaultWindowHeight = 800;
 
         private bool m_Fitting;
@@ -96,9 +106,18 @@ namespace BoxAverageTracker
                 if (e.WidthChanged) FitWindowHeight();
             };
 
-            var size = DependencyPropertyDescriptor.FromProperty(CycleSizeProperty, typeof(MainWindow));
-            size.AddValueChanged(this, (s, e) => SetValue(CyclePanelWidthProperty, Math.Max(300.0, CycleSize * 18.0)));
-            SetValue(CyclePanelWidthProperty, Math.Max(300.0, CycleSize * 18.0));
+            // The design is laid out at a fixed size (384 wide inside its
+            // padding); the window's width zooms it.
+            SetValue(CyclePanelWidthProperty, 384.0);
+            ApplyLayoutWidth();
+        }
+
+        // The panel design is laid out 440 wide; the classic layout takes the
+        // width its text needs, as before.
+        private void ApplyLayoutWidth()
+        {
+            if (ListMaps == null) return;
+            ListMaps.Width = (bool)GetValue(ClassicLayoutProperty) ? double.NaN : 440.0;
         }
 
         private void FitWindowHeight()
@@ -107,7 +126,7 @@ namespace BoxAverageTracker
             double naturalWidth = ListMaps.ActualWidth, naturalHeight = ListMaps.ActualHeight;
             if (naturalWidth < 1 || naturalHeight < 1 || ActualWidth < 20) return;
 
-            const double margin = 10; // the Viewbox's margin, both sides
+            const double margin = 0;
             double scale = (ActualWidth - margin) / naturalWidth;
             int height = (int)Math.Ceiling(naturalHeight * scale + margin);
             if (Math.Abs(TotalHeight - height) <= 1) return;
