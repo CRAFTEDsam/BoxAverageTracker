@@ -825,27 +825,8 @@ namespace BoxAverageTracker
                 int undecided = Cycle.UndecidedMaxes;
                 s.Rows.Add(new KeyValuePair<string, string>("George maxes", count + (undecided > 0 ? " · " + undecided + " not known yet" : "")));
 
-                // The counter is always shown on Call of the Dead: a number while
-                // a George max can be due, otherwise a dash or ? and why.
-                string shock = GeorgeShockLine(lastRound, round);
-                const string prefix = "Shocked kills left: ";
-                s.BigLabel = "Shocked kills left";
-                if (shock.StartsWith(prefix))
-                {
-                    s.BigValue = shock.Substring(prefix.Length).Split(' ')[0];
-                    s.Note = "A George max is certain within 19 shocked kills once one is due";
-                }
-                else if (shock.Length > 0)
-                {
-                    s.BigValue = shock.Contains("not known") ? "?" : "—";
-                    string why = shock.Replace("Shocked kills: ", "");
-                    s.Note = why.Length > 0 ? char.ToUpper(why[0]) + why.Substring(1) : why;
-                }
-                else
-                {
-                    s.BigValue = "?";
-                    s.Note = round <= 0 ? "Waiting for the round number" : "Not known: the app missed when power came on (opened mid-game)";
-                }
+                // No shocked-kill counter (players don't need the number), just the rule.
+                s.Note = "A George max is certain within 19 shocked kills once one is due";
                 return s;
             }
 
@@ -891,8 +872,7 @@ namespace BoxAverageTracker
                 text += "  ·  next: " + NextGeorgeMax(lastRound, round) + "  ·  maxes: " + count;
                 int undecided = Cycle.UndecidedMaxes;
                 if (undecided > 0) text += " (" + undecided + " not known yet)";
-                string shock = GeorgeShockLine(lastRound, round);
-                return shock.Length > 0 ? text + "\n" + shock : text;
+                return text;
             }
 
             if (mapId == MoonMapId)

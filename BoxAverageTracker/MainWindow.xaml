@@ -46,7 +46,6 @@
 				<MenuItem Header="Drop history" IsCheckable="True" IsChecked="{Binding OptDropHistory, Mode=TwoWay}"/>
 				<MenuItem Header="Box order" IsCheckable="True" IsChecked="{Binding OptBoxHistory, Mode=TwoWay}"/>
 				<MenuItem Header="Special rounds (dogs, monkeys, thief, George)" IsCheckable="True" IsChecked="{Binding OptSpecial, Mode=TwoWay}"/>
-				<MenuItem Header="Shocked kills counter (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptShockKills, Mode=TwoWay}"/>
 				<MenuItem Header="Teleported and drops left (Moon)" IsCheckable="True" IsChecked="{Binding OptMoonRound, Mode=TwoWay}"/>
 				<MenuItem Header="Teleporter timer (Moon)" IsCheckable="True" IsChecked="{Binding OptMoonTeleporter, Mode=TwoWay}"/>
 			</MenuItem>
@@ -598,7 +597,7 @@
 					</ControlTemplate>
 				</Button.Template>
 			</Button>
-			<StackPanel Orientation="Vertical" Visibility="{Binding OptShockKills, Converter={StaticResource BoolToVis}}">
+			<StackPanel Orientation="Vertical">
 				<Border CornerRadius="8" Padding="12,10" Background="#14191B" Margin="0,4,0,0" Visibility="{Binding ShowSpecialBig, Converter={StaticResource BoolToVis}}">
 					<Grid>
 						<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
