@@ -105,6 +105,9 @@ namespace BoxAverageTracker
         private readonly HashSet<int> m_NormalEnemyRounds = new HashSet<int>();
         private int m_SpecialMaxes;
         private int m_PowerRound;
+        private int m_PerkRound;    // round the first perk was seen (0: not yet / unknown)
+        private bool m_PerkSeen;
+        private bool m_PerkChecked;
         private bool m_Scanned;
 
         private DateTime m_DeathMachineUntil = DateTime.MinValue;
@@ -128,6 +131,9 @@ namespace BoxAverageTracker
             m_NormalEnemyRounds.Clear();
             m_SpecialMaxes = 0;
             m_PowerRound = 0;
+            m_PerkRound = 0;
+            m_PerkSeen = false;
+            m_PerkChecked = false;
             m_Scanned = false;
             PowerOn = false;
             LastEvent = "";
@@ -336,6 +342,18 @@ namespace BoxAverageTracker
             }
         }
 
+        // From the HUD reader: whether someone has a perk icon now.
+        public void NotePerk(bool perkIcon, int round)
+        {
+            if (perkIcon && !m_PerkSeen)
+            {
+                m_PerkSeen = true;
+                // The round is only known if we saw it happen.
+                if ((m_PerkChecked || m_KnowsFromStart) && round > 0) m_PerkRound = round;
+            }
+            m_PerkChecked = true;
+        }
+
         private int LastSpecialRound()
         {
             int last = 0;
@@ -372,10 +390,11 @@ namespace BoxAverageTracker
         }
 
         // _zombiemode_ai_director.gsc director_max_ammo_watcher: George's Max
-        // Ammo unlocks 1-3 rounds after power (shown as "round N+", N moving
-        // up as rounds pass), then 4 or 5 rounds after the
-        // round of his last one, and stays unlocked until it drops (a chance
-        // on each electrified kill), so it can come later than that.
+        // Ammo unlocks 1-3 rounds after power, then 4 or 5 rounds after the
+        // round of his last one, and stays unlocked until it drops. Each
+        // electrified kill while unlocked rolls 10%, +5% per miss, so it
+        // always drops within 19 such kills (zombie_drop_max_ammo); it comes
+        // later only if not enough electrified zombies die that round.
         private string NextGeorgeMax(int lastConfirmed, int round)
         {
             var options = new List<int>();
@@ -385,8 +404,10 @@ namespace BoxAverageTracker
             }
             else
             {
-                // First one: the rule, not a round.
-                return "1, 2, 3+ rounds after power";
+                // First one: the rule until power is on, then the rounds.
+                if (!PowerOn) return "1, 2, 3+ rounds after power";
+                if (m_PowerRound == 0) return "unknown until the first one";
+                options.Add(m_PowerRound + 1); options.Add(m_PowerRound + 2); options.Add(m_PowerRound + 3);
             }
 
             if (round > 0)
@@ -419,8 +440,22 @@ namespace BoxAverageTracker
             }
             else
             {
-                // First monkey / thief round: the rule, not a round.
-                return kind == "monkey" ? "1-3 rounds after power is on and a perk is bought" : "1-3 rounds after power";
+                // First monkey / thief round: the rule until it is met, then
+                // the rounds (monkeys: counted from power and the first perk).
+                if (kind == "monkey")
+                {
+                    if (!PowerOn || !m_PerkSeen) return "1-3 rounds after power is on and a perk is bought";
+                    if (m_PowerRound == 0 || m_PerkRound == 0) return "unknown until the first one";
+                    int from = Math.Max(m_PowerRound, m_PerkRound);
+                    options.Add(from + 1); options.Add(from + 2); options.Add(from + 3);
+                    note = " (later if nobody has a perk then)";
+                }
+                else
+                {
+                    if (!PowerOn) return "1-3 rounds after power";
+                    if (m_PowerRound == 0) return "unknown until the first one";
+                    options.Add(m_PowerRound + 1); options.Add(m_PowerRound + 2); options.Add(m_PowerRound + 3);
+                }
             }
 
             // Rounds already played without one are out.
@@ -551,6 +586,14 @@ namespace BoxAverageTracker
                 m_Drops.Scan(entities, m_CycleNames, mapId, m_BoxCycle, round);
                 PublishDropCycle(mapId);
                 UpdatePap(entities, mapId, m_Drops.PowerOn);
+            }
+        }
+
+        private void NotePerkIcon(bool perkIcon, int round)
+        {
+            lock (m_DropsLock)
+            {
+                m_Drops.NotePerk(perkIcon, round);
             }
         }
 

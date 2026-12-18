@@ -182,9 +182,14 @@ namespace BoxAverageTracker
         private const int MaterialConfigStringBase = 0x9E7;
         private const int ConfigStringTable = 0x027F7EB6;
 
+        // Whether the last Read saw a perk icon (_zombiemode_perks.gsc
+        // perk_hud_create: "specialty_<perk>_zombies"), i.e. someone has a perk.
+        public static bool PerkIconSeen { get; private set; }
+
         // 0 when the round can't be read.
         public static int Read(T5NameCache names)
         {
+            bool perk = false;
             byte[] block = T5Entities.ReadBytes(HudElemAddress, HudElemSize * HudElemCount);
             if (block == null)
             {
@@ -203,13 +208,19 @@ namespace BoxAverageTracker
                     float value = BitConverter.ToSingle(block, o + OffsetValue);
                     if (Math.Abs(scale - 32f) < 0.5f && value >= 1 && value < 100000)
                     {
-                        return (int)Math.Round(value);
+                        // Keep looking for perk icons, then return this.
+                        chalkSum = (int)Math.Round(value);
+                        chalkCount = -1;
                     }
                 }
                 else if (type == TypeMaterial)
                 {
                     string name = names.Material(block[o + OffsetMaterial]);
-                    if (name.StartsWith("hud_chalk_") && int.TryParse(name.Substring(10), out int n) && n >= 1 && n <= 5)
+                    if (name.StartsWith("specialty_") && name.Contains("_zombies"))
+                    {
+                        perk = true;
+                    }
+                    if (chalkCount >= 0 && name.StartsWith("hud_chalk_") && int.TryParse(name.Substring(10), out int n) && n >= 1 && n <= 5)
                     {
                         chalkSum += n;
                         chalkCount++;
@@ -217,6 +228,8 @@ namespace BoxAverageTracker
                 }
             }
 
+            PerkIconSeen = perk;
+            if (chalkCount == -1) return chalkSum;
             return chalkCount >= 1 && chalkCount <= 2 ? chalkSum : 0;
         }
 
