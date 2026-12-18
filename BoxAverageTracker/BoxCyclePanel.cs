@@ -342,9 +342,9 @@ namespace BoxAverageTracker
 
                 string cycleText = newCycle == "YES" ? " (new cycle)" : newCycle == "MAYBE" ? " (may be a new cycle)" : "";
                 subtitle = !m_BoxCycle.EverUsed ? "Hit the box to start tracking"
-                    : pending ? "It went to one of the green spots" + cycleText + ": hit it there to update"
+                    : pending ? ""
                     : "Next move can go to" + cycleText;
-                status = title + ": " + subtitle;
+                status = subtitle.Length > 0 ? title + ": " + subtitle : title;
 
                 foreach (var kv in view)
                 {

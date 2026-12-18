@@ -49,7 +49,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] Every spot is always listed. Spot names are correct for the map (write down where the box actually is).
 - [ ] The box's location is **only shown after it has been hit there**: at the start it says "Box location unknown / Hit the box to start tracking".
 - [ ] Once hit, the title says "Box at …" and that spot shows as a grey **(here)** chip, not red.
-- [ ] After a teddy bear: the title says "Box moved", the spot it left turns red, and nothing shows where it went until someone hits the box at its new spot. **If the new location shows before anyone has hit the box there, report it.**
+- [ ] After a teddy bear: the section just says "Box moved", the spot it left turns red, and nothing shows where it went until someone hits the box at its new spot. **If the new location shows before anyone has hit the box there, report it.**
 - [ ] The first cycle can start anywhere, so early on many spots stay green. That is expected. It should narrow down as the box moves.
 - [ ] "Next move may start a new cycle" appears when it should.
 - [ ] Fire Sale does not count as a box move.
