@@ -1180,20 +1180,20 @@ namespace BoxAverageTracker
             if (sender is MenuItem menuItem) ShowDropCycle = menuItem.IsChecked;
         }
 
-        // Right-click > I saw a drop: one item per powerup this map can drop.
-        private void MarkDropMenuOpened(object sender, RoutedEventArgs e)
+        // "+ Saw a drop" button: a menu with one item per powerup this map can drop.
+        private void MarkDropButtonClick(object sender, RoutedEventArgs e)
         {
-            if (!(sender is MenuItem menu) || e.OriginalSource != menu) return;
-            menu.Items.Clear();
+            if (!(sender is Button button)) return;
+            var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
             List<string> pool;
             lock (m_DropsLock)
             {
                 pool = m_Drops.Cycle.Pool.ToList();
             }
+            menu.Items.Add(new MenuItem { Header = "I saw this drop (too far to count):", IsEnabled = false });
             if (pool.Count == 0)
             {
                 menu.Items.Add(new MenuItem { Header = "(no Black Ops 1 map loaded)", IsEnabled = false });
-                return;
             }
             foreach (string powerup in pool)
             {
@@ -1202,6 +1202,9 @@ namespace BoxAverageTracker
                 item.Click += (s, a) => MarkDropSeen(p);
                 menu.Items.Add(item);
             }
+            button.ContextMenu = menu;
+            menu.IsOpen = true;
+            e.Handled = true;
         }
 
         private void MarkDropSeen(string powerup)
