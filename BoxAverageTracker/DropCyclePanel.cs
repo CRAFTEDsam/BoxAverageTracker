@@ -1152,9 +1152,15 @@ namespace BoxAverageTracker
 
                 if (!m_Electrified.TryGetValue(ent.Number, out Electrified z) || z.Done)
                 {
+                    // A zombie (not George, not a perk machine or other prop
+                    // whose field happens to have this bit), seen shocked
+                    // while alive. Flung bodies show the bit too once they're
+                    // dead, but those were never George's blue zombies.
+                    string body = names.Model(ent.ModelIndex);
+                    if (!body.StartsWith("c_zom_") || body.Contains("george") || ent.Health <= 0) continue;
                     z = new Electrified();
                     m_Electrified[ent.Number] = z;
-                    ShockLog?.Invoke("SHOCK-ON ent=" + ent.Number + " health=" + ent.Health);
+                    ShockLog?.Invoke("SHOCK-ON ent=" + ent.Number + " health=" + ent.Health + " model=" + body);
                 }
                 z.X = ent.X; z.Y = ent.Y; z.Z = ent.Z;
                 z.LastSeen = now;
