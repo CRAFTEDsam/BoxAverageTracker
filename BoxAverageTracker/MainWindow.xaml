@@ -89,30 +89,32 @@
 
 	<Viewbox Margin="0" Stretch="Uniform" VerticalAlignment="Top">
 		<!-- Laid out at the design's size (440 wide); the window's width zooms it. -->
-		<StackPanel x:Name="ListMaps" Width="440" HorizontalAlignment="Left">
-			<StackPanel Orientation="Vertical" Margin="28,28,28,22">
-	<StackPanel.Resources>
+		<StackPanel x:Name="ListMaps" HorizontalAlignment="Left">
+			<local:FlowColumns x:Name="Flow" Margin="28,28,28,22" ColumnWidth="384" Gap="48">
+	<local:FlowColumns.Resources>
 		<ItemsPanelTemplate x:Key="ChipPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
 		<DataTemplate x:Key="ChipTemplate">
-			<Border Background="{Binding Background}" CornerRadius="6" Padding="10,6" Margin="0,0,8,8"
+			<Border Background="{Binding Background}" CornerRadius="6" Margin="0,0,8,8"
 				MouseLeftButtonDown="DropChipClick" ToolTip="{Binding Tip}" Opacity="{Binding Opacity}">
 			<Border.Style>
 				<Style TargetType="Border">
+					<Setter Property="Padding" Value="10,6"/>
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding Clickable}" Value="True"><Setter Property="Cursor" Value="Hand"/></DataTrigger>
+						<DataTrigger Binding="{Binding HasIcon}" Value="True">
+							<Setter Property="BorderBrush" Value="{Binding Color}"/>
+							<Setter Property="BorderThickness" Value="1.5"/>
+							<Setter Property="Padding" Value="8,5"/>
+						</DataTrigger>
 					</Style.Triggers>
 				</Style>
 			</Border.Style>
 				<Grid>
 					<TextBlock Text="{Binding Name}" Foreground="{Binding Color}" TextDecorations="{Binding Decorations}" FontSize="14" FontWeight="SemiBold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"
 						Visibility="{Binding HasIcon, Converter={StaticResource InverseBoolToVis}}"/>
-					<Grid Width="24" Height="24" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}">
-						<Path Data="{Binding Icon}" Fill="{Binding Color}" Stretch="Uniform" Margin="1"
-							Visibility="{Binding IsIconGeometry, Converter={StaticResource BoolToVis}}"/>
-						<TextBlock Text="{Binding IconText}" Foreground="{Binding Color}" FontSize="16" FontWeight="Bold" FontFamily="{StaticResource NumFont}"
-							HorizontalAlignment="Center" VerticalAlignment="Center"
-							Visibility="{Binding IsIconGeometry, Converter={StaticResource InverseBoolToVis}}"/>
-						<Line X1="1" Y1="23" X2="23" Y2="1" Stroke="{Binding Color}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+					<Grid Width="28" Height="28" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}">
+						<Image Source="{Binding Icon}" Opacity="{Binding IconOpacity}" Stretch="Uniform" Margin="1"/>
+						<Line X1="2" Y1="26" X2="26" Y2="2" Stroke="{Binding Color}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
 							Visibility="{Binding IsUsed, Converter={StaticResource BoolToVis}}"/>
 					</Grid>
 				</Grid>
@@ -134,7 +136,7 @@
 				<TextBlock Text="{Binding Value}" FontSize="13" Foreground="{Binding Color}" Margin="14,1,0,0" TextWrapping="Wrap" FontFamily="{StaticResource NumFont}"/>
 			</StackPanel>
 		</DataTemplate>
-	</StackPanel.Resources>
+	</local:FlowColumns.Resources>
 	<!-- Evelyn's original layout (Classic layout option) -->
 	<StackPanel Orientation="Vertical" Visibility="{Binding ClassicLayout, Converter={StaticResource BoolToVis}}">
 						<StackPanel Orientation="Horizontal">
@@ -406,6 +408,8 @@
 			<TextBlock Text="{Binding DropCycleLast}" FontSize="12" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="{Binding DropCycleLast, Converter={StaticResource TextToVis}}"/>
 		</Border>
 	</StackPanel>
+	</StackPanel>
+	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowMoon, Converter={StaticResource BoolToVis}}">
 		<StackPanel Orientation="Vertical" Visibility="{Binding OptMoonRound, Converter={StaticResource BoolToVis}}">
 			<Border Height="1" Background="#23282A" Margin="0,22,0,22"/>
@@ -505,6 +509,8 @@
 			</Grid>
 		</Border>
 	</StackPanel>
+	</StackPanel>
+	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" Visibility="{Binding OptSpecial, Converter={StaticResource BoolToVis}}">
 		<StackPanel Orientation="Vertical" Visibility="{Binding ShowSpecial, Converter={StaticResource BoolToVis}}">
 			<Border Height="1" Background="#23282A" Margin="0,22,0,22"/>
@@ -555,7 +561,7 @@
 		<TextBlock Text="locked by a hack" FontSize="11" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" />
 	</StackPanel>
 	</WrapPanel>
-			</StackPanel>
+			</local:FlowColumns>
 		</StackPanel>
 	</Viewbox>
 </Window>

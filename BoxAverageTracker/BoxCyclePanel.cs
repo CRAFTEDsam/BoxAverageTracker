@@ -24,32 +24,95 @@ namespace BoxAverageTracker
         // Drop chips: clicking one marks that drop as seen (too far to count).
         public string Key { get; set; }
         public bool Clickable { get; set; }
-        // Drop chips are drawn as an icon (our own simple drawings, not the
-        // game's artwork); the name shows on hover.
-        public Geometry Icon { get; set; }
-        public string IconText { get; set; }
-        public bool HasIcon => Icon != null || IconText != null;
-        public bool IsIconGeometry => Icon != null;
+        // Drop chips are drawn as a coloured icon (our own drawings, not
+        // the game's artwork); the chip's tint and outline give its state,
+        // and the name shows on hover.
+        public ImageSource Icon { get; set; }
+        public bool HasIcon => Icon != null;
         public bool IsUsed => Kind == "used";
+        public double IconOpacity => IsUsed ? 0.45 : 1.0;
         public string Tip => Clickable ? Name + "\nClick: missed drop\nDouble-click: not from the cycle" : null;
 
-        private static Geometry G(string data) { var g = Geometry.Parse(data); g.Freeze(); return g; }
-
-        // 24 x 24 drawings, by powerup.
-        public static readonly Dictionary<string, Geometry> DropIcons = new Dictionary<string, Geometry>
+        public class IconLayer
         {
-            // skull
-            { "insta_kill", G("F0 M12,2 A8,8 0 0 1 20,10 V14 L16,16 V21 H8 V16 L4,14 V10 A8,8 0 0 1 12,2 Z M6.5,10.5 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z M13.1,10.5 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z M12,13.5 L10.8,15.8 H13.2 Z M10,18 H11 V21 H10 Z M13,18 H14 V21 H13 Z") },
-            // three bullets
-            { "full_ammo", G("M3.5,10 Q3.5,4.5 5.75,3 Q8,4.5 8,10 V21 H3.5 Z M9.75,10 Q9.75,4.5 12,3 Q14.25,4.5 14.25,10 V21 H9.75 Z M16,10 Q16,4.5 18.25,3 Q20.5,4.5 20.5,10 V21 H16 Z") },
-            // bomb with a lit fuse
-            { "nuke", G("M2.5,14.5 a7.5,7.5 0 1 0 15,0 a7.5,7.5 0 1 0 -15,0 Z M12.5,6.2 L15.3,3.4 L18.6,6.7 L15.8,9.5 Z M17.5,2.5 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 Z") },
-            // hammer
-            { "carpenter", G("M3,3 H17 Q21,3 21,7 V9 H17 V8 H3 Z M9,8 H12.5 V22 H9 Z") },
-            // price tag
-            { "fire_sale", G("F0 M2,12.5 L12.5,2 H22 V11.5 L11.5,22 Z M15.5,6.5 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 Z") },
-            // rotary gun
-            { "minigun", G("M1.5,7.5 H15 V9.5 H1.5 Z M1.5,11 H15 V13 H1.5 Z M1.5,14.5 H15 V16.5 H1.5 Z M15,6 H21.5 V18 H15 Z M17.5,18 H21 V22.5 H17.5 Z") },
+            public readonly string Data, Fill, Stroke; public readonly double Width;
+            public IconLayer(string data, string fill, string stroke, double width) { Data = data; Fill = fill; Stroke = stroke; Width = width; }
+        }
+
+        private static readonly Dictionary<string, ImageSource> s_IconImages = new Dictionary<string, ImageSource>();
+
+        // The icon for a powerup, or null (shown as its name).
+        public static ImageSource DropIcon(string powerup)
+        {
+            if (powerup == null || !DropIcons.TryGetValue(powerup, out var layers)) return null;
+            if (s_IconImages.TryGetValue(powerup, out var done)) return done;
+            var group = new DrawingGroup();
+            // Fix the drawing to its 24 x 24 box.
+            group.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 24, 24))));
+            foreach (var l in layers)
+            {
+                Brush fill = l.Fill != null ? (Brush)new BrushConverter().ConvertFrom(l.Fill) : null;
+                Pen pen = null;
+                if (l.Stroke != null)
+                {
+                    pen = new Pen((Brush)new BrushConverter().ConvertFrom(l.Stroke), l.Width)
+                    { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+                }
+                group.Children.Add(new GeometryDrawing(fill, pen, Geometry.Parse(l.Data)));
+            }
+            var image = new DrawingImage(group);
+            image.Freeze();
+            s_IconImages[powerup] = image;
+            return image;
+        }
+
+        // 24 x 24 drawings, by powerup: layers bottom to top.
+        public static readonly Dictionary<string, IconLayer[]> DropIcons = new Dictionary<string, IconLayer[]>
+        {
+            { "full_ammo", new[] {
+                new IconLayer("M3,11 H21 V21 Q21,22 20,22 H4 Q3,22 3,21 Z", "#6E7B3A", null, 0),
+                new IconLayer("M3,11 H21 V13.5 H3 Z", "#55602B", null, 0),
+                new IconLayer("M9,16 H15 V18 H9 Z", "#3E4720", null, 0),
+                new IconLayer("M5,10 V5.5 Q5,3 6.5,2 Q8,3 8,5.5 V10 Z", "#E2B04A", null, 0),
+                new IconLayer("M10.5,10 V5.5 Q10.5,3 12,2 Q13.5,3 13.5,5.5 V10 Z", "#E2B04A", null, 0),
+                new IconLayer("M16,10 V5.5 Q16,3 17.5,2 Q19,3 19,5.5 V10 Z", "#E2B04A", null, 0),
+                new IconLayer("M5,5.5 Q5,3 6.5,2 Q8,3 8,5.5 Z M10.5,5.5 Q10.5,3 12,2 Q13.5,3 13.5,5.5 Z M16,5.5 Q16,3 17.5,2 Q19,3 19,5.5 Z", "#B8733A", null, 0),
+            } },
+            { "insta_kill", new[] {
+                new IconLayer("M12,2 A8,8 0 0 1 20,10 V14 L16,16 V21 H8 V16 L4,14 V10 A8,8 0 0 1 12,2 Z", "#EDE6D3", null, 0),
+                new IconLayer("M6.5,10.5 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z M13.1,10.5 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z", "#1B1D1E", null, 0),
+                new IconLayer("M7.6,10.5 a1.1,1.1 0 1 0 2.2,0 a1.1,1.1 0 1 0 -2.2,0 Z M14.2,10.5 a1.1,1.1 0 1 0 2.2,0 a1.1,1.1 0 1 0 -2.2,0 Z", "#E5483D", null, 0),
+                new IconLayer("M12,13.5 L10.8,15.8 H13.2 Z M10,18 H11 V21 H10 Z M13,18 H14 V21 H13 Z", "#1B1D1E", null, 0),
+            } },
+            { "double_points", new[] {
+                new IconLayer("M3,10 L10,20 M10,10 L3,20", null, "#F2C14E", 2.8),
+                new IconLayer("M12.5,9 Q12.5,4 16.5,4 Q20.5,4 20.5,8 Q20.5,11 13,20 H21", null, "#F2C14E", 2.8),
+            } },
+            { "nuke", new[] {
+                new IconLayer("M2.5,14.5 a7.5,7.5 0 1 0 15,0 a7.5,7.5 0 1 0 -15,0 Z", "#4A535A", null, 0),
+                new IconLayer("M5.5,12 a3,3 0 0 1 4,-3", null, "#6C7780", 1.6),
+                new IconLayer("M12.5,6.2 L15.3,3.4 L18.6,6.7 L15.8,9.5 Z", "#59626A", null, 0),
+                new IconLayer("M17,4.5 Q18.5,2.5 20,3", null, "#C9A27A", 1.4),
+                new IconLayer("M18.2,2.6 a2.4,2.4 0 1 0 4.8,0 a2.4,2.4 0 1 0 -4.8,0 Z", "#FF8A3D", null, 0),
+                new IconLayer("M19.6,2.6 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z", "#FFE07A", null, 0),
+            } },
+            { "carpenter", new[] {
+                new IconLayer("M9,8 H12.5 V21.5 Q12.5,22.5 11.5,22.5 H10 Q9,22.5 9,21.5 Z", "#A0703F", null, 0),
+                new IconLayer("M3,3 H17 Q21,3 21,7 V9 H17 V8 H3 Z", "#AEB6BD", null, 0),
+                new IconLayer("M3,6.5 H17 V8 H3 Z", "#7F878E", null, 0),
+            } },
+            { "fire_sale", new[] {
+                new IconLayer("F0 M2,12.5 L12.5,2 H22 V11.5 L11.5,22 Z M15.5,6.5 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 Z", "#E0483D", null, 0),
+                new IconLayer("M7.5,14.5 L14.5,7.5", null, "#FFD9D4", 1.6),
+                new IconLayer("M9,9.5 a1.3,1.3 0 1 0 2.6,0 a1.3,1.3 0 1 0 -2.6,0 Z M10.5,12.5 a1.3,1.3 0 1 0 2.6,0 a1.3,1.3 0 1 0 -2.6,0 Z", "#FFD9D4", null, 0),
+            } },
+            { "minigun", new[] {
+                new IconLayer("M1.5,7.5 H15 V9.5 H1.5 Z M1.5,11 H15 V13 H1.5 Z M1.5,14.5 H15 V16.5 H1.5 Z", "#9AA3AB", null, 0),
+                new IconLayer("M11,6.5 H13 V17.5 H11 Z", "#6A737B", null, 0),
+                new IconLayer("M15,6 H21.5 V18 H15 Z", "#4E565D", null, 0),
+                new IconLayer("M17.5,18 H21 V22.5 H17.5 Z", "#7A5A3A", null, 0),
+                new IconLayer("M16.5,8 H20 V10 H16.5 Z", "#D9A441", null, 0),
+            } },
         };
 
         public static CycleEntry Chip(string name, string kind)

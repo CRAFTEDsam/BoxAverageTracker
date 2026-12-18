@@ -49,6 +49,7 @@ namespace BoxAverageTracker
             SaveApplicationConfig(d, e);
             if (d is MainWindow w)
             {
+                if (e.Property == AutoFitHeightProperty) w.ApplyLayoutWidth();
                 if (e.Property == AutoFitHeightProperty && (bool)e.NewValue) w.FitWindowHeight();
                 if (e.Property == ClassicLayoutProperty) w.ApplyLayoutWidth();
             }
@@ -104,6 +105,7 @@ namespace BoxAverageTracker
                     AutoFitHeight = false; // the player is sizing it by hand
                 }
                 if (e.WidthChanged) FitWindowHeight();
+                if (Flow != null) Flow.TargetSize = new Size(ActualWidth, ActualHeight);
             };
 
             // The design is laid out at a fixed size (384 wide inside its
@@ -112,12 +114,19 @@ namespace BoxAverageTracker
             ApplyLayoutWidth();
         }
 
-        // The panel design is laid out 440 wide; the classic layout takes the
-        // width its text needs, as before.
+        // The panel design is laid out in 384-wide columns (440 with the
+        // padding): one column while the height fits itself, and when the
+        // window is sized by hand as many columns as suit its shape (up to
+        // one per section: a short wide window is a one-row banner). The
+        // classic layout takes the width its text needs, as before.
         private void ApplyLayoutWidth()
         {
-            if (ListMaps == null) return;
-            ListMaps.Width = (bool)GetValue(ClassicLayoutProperty) ? double.NaN : 440.0;
+            if (ListMaps == null || Flow == null) return;
+            ListMaps.Width = double.NaN;
+            bool classic = (bool)GetValue(ClassicLayoutProperty);
+            Flow.ColumnWidth = classic ? double.NaN : 384.0;
+            Flow.MaxColumns = classic || AutoFitHeight ? 1 : 6;
+            Flow.TargetSize = new Size(Math.Max(1, ActualWidth), Math.Max(1, ActualHeight));
         }
 
         private void FitWindowHeight()

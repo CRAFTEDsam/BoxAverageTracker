@@ -167,6 +167,7 @@ namespace BoxAverageTracker
             public DateTime LastSeen;
             public int Actor;
             public bool Flung;           // launched by the flinger: can't drop cycle powerups
+            public bool Wunderwaffe;     // killed by the Wunderwaffe: can't drop cycle powerups
             public DateTime? ClearedAt;  // flag gone but still alive (dying, or hit by the Human Gun)
             public bool Done;
         }
@@ -294,6 +295,8 @@ namespace BoxAverageTracker
         private DateTime m_ResetAt;
 
         private DateTime m_DeathMachineUntil = DateTime.MinValue;
+        private DateTime m_NukeKillsUntil = DateTime.MinValue;
+        private const double NukeKillSeconds = 20.0;
         private DateTime m_DeathMachineUnsureUntil = DateTime.MinValue;
         private bool m_KnowsFromStart;
 
@@ -323,6 +326,7 @@ namespace BoxAverageTracker
             m_LastTeleport = DateTime.MinValue;
             m_QedBursts.Clear();
             m_DeathMachineUntil = DateTime.MinValue;
+            m_NukeKillsUntil = DateTime.MinValue;
             m_DeathMachineUnsureUntil = DateTime.MinValue;
             m_KnowsFromStart = fromStartOfGame;
             m_SpecialLastSeen = DateTime.MinValue;
@@ -507,6 +511,10 @@ namespace BoxAverageTracker
                 var gone = m_Powerups[number];
                 m_Powerups.Remove(number);
 
+                // A Nuke picked up kills zombies one by one for a while
+                // (nuke_powerup: 0.1-0.7 s apart), also with health + 666.
+                if (gone.Current == "nuke" && (now - gone.Spawned).TotalSeconds < PickedUpBeforeSeconds)
+                    m_NukeKillsUntil = now.AddSeconds(NukeKillSeconds);
                 if (gone.Current == "minigun")
                 {
                     double life = (now - gone.Spawned).TotalSeconds;
@@ -622,14 +630,16 @@ namespace BoxAverageTracker
                 return true;
             }
 
-            // From a shocked zombie the flinger launched: flung zombies never
-            // drop cycle powerups (no_powerups), so it can only be George's.
-            if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z => z.Flung &&
-                (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= FlungDistance))
+            // From a shocked zombie the flinger launched or the Wunderwaffe
+            // killed: those never drop cycle powerups, so it can only be George's.
+            var noCycle = m_Electrified.Values.FirstOrDefault(z => (z.Flung || z.Wunderwaffe) &&
+                (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= FlungDistance);
+            if (mapId == CotdMapId && seen.Powerup == "full_ammo" && noCycle != null)
             {
                 int r = seen.Round;
+                string how = noCycle.Wunderwaffe ? "a blue zombie killed by the Wunderwaffe" : "a flung blue zombie";
                 Do(seen, () => Cycle.ConfirmGeorgeMax(r));
-                Do(seen, () => LastEvent = "Max Ammo from a flung blue zombie (George's)");
+                Do(seen, () => LastEvent = "Max Ammo from " + how + " (George's)");
                 return true;
             }
 
@@ -1111,6 +1121,13 @@ namespace BoxAverageTracker
 
                 // Dead (health 0 or less) or gone: a shocked kill.
                 z.Done = true;
+                // The Wunderwaffe kills with DoDamage(health + 666), leaving
+                // exactly -666 (tesla_damage in _zombiemode_weap_tesla.gsc),
+                // and its kills never give cycle drops (zombie_death_animscript
+                // returns before zombie_death_points for enemy_killed_by_tesla).
+                // A Nuke kills the same way but its kills can drop, so not
+                // while a Nuke is still killing zombies.
+                if (present && e.Health == -666 && now >= m_NukeKillsUntil) z.Wunderwaffe = true;
                 if (round > 0)
                 {
                     m_ShockKills.TryGetValue(round, out int n);
@@ -1512,8 +1529,7 @@ namespace BoxAverageTracker
             var chip = CycleEntry.Chip(DropWatcher.Pretty(powerup), kind);
             chip.Key = powerup;
             chip.Clickable = true;
-            if (CycleEntry.DropIcons.TryGetValue(powerup, out var icon)) chip.Icon = icon;
-            else chip.IconText = powerup == "double_points" ? "x2" : null;
+            chip.Icon = CycleEntry.DropIcon(powerup);
             return chip;
         }
 
