@@ -122,6 +122,7 @@
     </Compile>
     <Compile Include="BoxTracker.cs" />
     <Compile Include="CommandHandler.cs" />
+    <Compile Include="DropCycle.cs" />
     <Compile Include="CountWeapons.xaml.cs">
       <DependentUpon>CountWeapons.xaml</DependentUpon>
     </Compile>
