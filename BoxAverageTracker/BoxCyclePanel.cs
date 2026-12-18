@@ -24,7 +24,33 @@ namespace BoxAverageTracker
         // Drop chips: clicking one marks that drop as seen (too far to count).
         public string Key { get; set; }
         public bool Clickable { get; set; }
-        public string Tip => Clickable ? "Click missed drop" : null;
+        // Drop chips are drawn as an icon (our own simple drawings, not the
+        // game's artwork); the name shows on hover.
+        public Geometry Icon { get; set; }
+        public string IconText { get; set; }
+        public bool HasIcon => Icon != null || IconText != null;
+        public bool IsIconGeometry => Icon != null;
+        public bool IsUsed => Kind == "used";
+        public string Tip => Clickable ? Name + "\nClick: missed drop\nDouble-click: not from the cycle" : null;
+
+        private static Geometry G(string data) { var g = Geometry.Parse(data); g.Freeze(); return g; }
+
+        // 24 x 24 drawings, by powerup.
+        public static readonly Dictionary<string, Geometry> DropIcons = new Dictionary<string, Geometry>
+        {
+            // skull
+            { "insta_kill", G("F0 M12,2 A8,8 0 0 1 20,10 V14 L16,16 V21 H8 V16 L4,14 V10 A8,8 0 0 1 12,2 Z M6.5,10.5 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z M13.1,10.5 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z M12,13.5 L10.8,15.8 H13.2 Z M10,18 H11 V21 H10 Z M13,18 H14 V21 H13 Z") },
+            // three bullets
+            { "full_ammo", G("M3.5,10 Q3.5,4.5 5.75,3 Q8,4.5 8,10 V21 H3.5 Z M9.75,10 Q9.75,4.5 12,3 Q14.25,4.5 14.25,10 V21 H9.75 Z M16,10 Q16,4.5 18.25,3 Q20.5,4.5 20.5,10 V21 H16 Z") },
+            // bomb with a lit fuse
+            { "nuke", G("M2.5,14.5 a7.5,7.5 0 1 0 15,0 a7.5,7.5 0 1 0 -15,0 Z M12.5,6.2 L15.3,3.4 L18.6,6.7 L15.8,9.5 Z M17.5,2.5 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 Z") },
+            // hammer
+            { "carpenter", G("M3,3 H17 Q21,3 21,7 V9 H17 V8 H3 Z M9,8 H12.5 V22 H9 Z") },
+            // price tag
+            { "fire_sale", G("F0 M2,12.5 L12.5,2 H22 V11.5 L11.5,22 Z M15.5,6.5 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 Z") },
+            // rotary gun
+            { "minigun", G("M1.5,7.5 H15 V9.5 H1.5 Z M1.5,11 H15 V13 H1.5 Z M1.5,14.5 H15 V16.5 H1.5 Z M15,6 H21.5 V18 H15 Z M17.5,18 H21 V22.5 H17.5 Z") },
+        };
 
         public static CycleEntry Chip(string name, string kind)
         {

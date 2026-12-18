@@ -16,7 +16,6 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
    - **Show box cycle (BO1)** / **Show drop cycle (BO1)**: both on by default.
    - **Cycle panel options (BO1)**: toggles for each part, auto-fit window height, reset window size, colour legend, classic layout.
    - **Debug: log entities (BO1)**: writes an `EntityLog_<date>.txt` next to the exe. **Please turn this on for every test** and send the log with your report.
-   - **Undo last drop (it was not from the cycle)**: for a drop the tracker wrongly counted.
 4. Open the tracker **before** loading into the map if you can. Some things (the first box cycle, power round, Quick Revive bought) can only be known if the app saw them happen.
 
 ### Colours
@@ -61,9 +60,10 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
 - [ ] **Unseen drops stay hidden.** A drop only appears on the tracker once a player has been near it (roughly the same area) or picked it up. Test: get a Nuke far from other zombies, or let a drop spawn on the other side of the map and despawn without anyone going near it. The tracker must **not** show it (no chip change, no "Last:" line). "Near" means within 192 game units (1 unit ≈ 1 inch, so about 4.9 m), measured from your feet to the drop's centre.
-- [ ] **Marking a drop you saw from far away:** **click that powerup's chip** in the drop list (the cursor turns into a hand over drop chips). Carpenter is always a faded chip; click it to mark a Carpenter you saw. It counts as a cycle drop ("Last: … (marked by you)"). Only mark drops from the cycle. If you mark the wrong thing, use *Undo last drop*. Check the drop isn't counted twice if someone then walks up to it.
+- [ ] **Drops are icons** (skull = Insta-Kill, x2 = Double Points, bullets = Max Ammo, bomb = Nuke, hammer = Carpenter, tag = Fire Sale, gun = Death Machine). Hover one to see its name. Used ones are crossed out.
+- [ ] **Marking a drop you saw from far away:** **single-click that powerup's icon** (the cursor turns into a hand). It is counted a moment after the click (the app waits to see if it's a double-click). Carpenter is always faded; click it to mark a Carpenter you saw. It counts as a cycle drop ("Last: … (marked by you)"). Only mark drops from the cycle. Check the drop isn't counted twice if someone then walks up to it.
+- [ ] **Removing a drop:** **double-click a powerup's icon** to take its most recent counted drop out of the cycle ("Last: … removed (not from the cycle)"). Works even if other drops came after it: the cycle is rebuilt as if it was never seen. Use it for a drop the tracker wrongly counted or a mark you got wrong.
 - [ ] After a drop nobody saw, the tracker may become less certain (more green chips) when a later drop doesn't fit. That is expected: it allows for one missed drop, like a player would.
-- [ ] *Undo last drop* takes back the last counted drop.
 - [ ] The "Next drop: new cycle / this cycle" title is right.
 
 **Co-op link** (if you have a partner)
@@ -77,6 +77,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
   - Last George max, next George max (shown as rounds like "12, 13+"), George max count.
   - A blue-zombie Max Ammo is marked "George's or the cycle's" until later drops (or 19 shocked kills) prove which it was. **Write down every blue-zombie Max Ammo and its round.**
   - **Shocked kills left** counts electrified zombie kills on rounds where a George max could be due; otherwise shows "—" with a reason ("No George max this round", etc.). Count blue kills yourself and compare. With the entity log on, each shocked zombie is logged (`SHOCK-ON`, then `SHOCK-KILL` or `SHOCK-HUMANGUN`), so please send the log.
+  - **Mark George max** button (Call of the Dead): press it when you know for sure a Max Ammo was George's. It takes that Max Ammo out of the drop cycle (this round's counted Max Ammo, or else the newest "George's or the cycle's" one) and counts it as a confirmed George max. If the max wasn't counted (nobody went near it), it just records the George max for this round.
   - George's own Wunderwaffe / Death Machine drop (with a perk bottle) is left out.
   - **Flinger:** a shocked zombie launched by the flinger still counts as a shocked kill, and a Max Ammo it drops is recorded straight away as George's (flung zombies never drop cycle powerups). The log shows `SHOCK-FLUNG`.
 - [ ] **Easter egg Wunderwaffe**: if you finish the egg, its reward (at its fixed spot by the metal door) should be left out: "Last: Easter egg Wunderwaffe (not from the cycle)".
