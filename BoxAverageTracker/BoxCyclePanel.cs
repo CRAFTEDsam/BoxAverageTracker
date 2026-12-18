@@ -195,17 +195,41 @@ namespace BoxAverageTracker
 
         private void CycleWatcherLoop()
         {
+            // Powerups are looked for every 25 ms: one picked up the moment it
+            // spawns (inside a player) is only there for a server frame or two.
+            // Everything else updates every 100 ms.
+            int tick = 0;
             while (true)
             {
-                Thread.Sleep(100);
+                Thread.Sleep(25);
                 try
                 {
-                    UpdateCycles();
+                    bool full = ++tick >= 4;
+                    if (full) tick = 0;
+                    if (full) UpdateCycles();
+                    else ScanDropsOnly();
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine(ex);
                 }
+            }
+        }
+
+        // Quick pass between full updates: read the entities and look for new
+        // or picked-up powerups only (the screen updates on the next full pass).
+        private void ScanDropsOnly()
+        {
+            if (m_CycleMapId == null || IsShowingHostData || !(ShowDropCycle || m_LinkMode == LinkMode.Host)) return;
+            var process = BoxTracker.m_BlackOpsProcess;
+            if (process == null || process.HasExited || !(BoxTracker.currentGame is T5)) return;
+            if (BoxTracker.currentGame.MapId != m_CycleMapId) return;
+
+            var entities = T5Entities.ReadEntities();
+            if (entities == null) return;
+            lock (m_DropsLock)
+            {
+                m_Drops.Scan(entities, m_CycleNames, m_CycleMapId, m_BoxCycle, m_Round);
             }
         }
 

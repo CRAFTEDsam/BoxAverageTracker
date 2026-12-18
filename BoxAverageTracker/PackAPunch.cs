@@ -35,6 +35,11 @@ namespace BoxAverageTracker
         private float m_X, m_Y, m_Z;
         private bool m_HavePosition;
         private DateTime m_StillSince;
+        // Seen rising out of the ground since its last landing. Its spot before
+        // power (where it sits at the start, not one of the 3) never rises, so
+        // it is never taken as a landing.
+        private bool m_SawRise;
+        private bool m_SeenBeforePower; // watched it at its start spot before power
 
         public void Reset()
         {
@@ -42,6 +47,8 @@ namespace BoxAverageTracker
             m_Current = null;
             m_LastLanded = null;
             m_HavePosition = false;
+            m_SawRise = false;
+            m_SeenBeforePower = false;
         }
 
         // Returns the line to show ("" when not on Call of the Dead).
@@ -94,8 +101,11 @@ namespace BoxAverageTracker
             else
             {
                 var m = machine.Value;
+                if (!powerOn) m_SeenBeforePower = true;
                 if (!m_HavePosition || Dist(m.X, m.Y, m.Z, m_X, m_Y, m_Z) > StillDistance)
                 {
+                    // Rising: same spot, higher than before.
+                    if (m_HavePosition && powerOn && m.Z > m_Z + 1f && Math.Abs(m.X - m_X) < 64f && Math.Abs(m.Y - m_Y) < 64f) m_SawRise = true;
                     m_X = m.X; m_Y = m.Y; m_Z = m.Z;
                     m_HavePosition = true;
                     m_StillSince = now;
@@ -104,7 +114,7 @@ namespace BoxAverageTracker
                         m_Current = null; // it started sinking
                     }
                 }
-                else if (powerOn && m_Current == null && (now - m_StillSince).TotalSeconds >= LandedAfterSeconds)
+                else if (powerOn && (m_SawRise || !m_SeenBeforePower) && m_Current == null && (now - m_StillSince).TotalSeconds >= LandedAfterSeconds)
                 {
                     // Landed (before power it only shows at its start spot).
                     var spot = m_Spots.FirstOrDefault(s => Dist(s.X, s.Y, s.Z, m_X, m_Y, m_Z) <= SameSpotDistance);
@@ -115,6 +125,7 @@ namespace BoxAverageTracker
                     }
                     m_Current = spot;
                     m_LastLanded = spot;
+                    m_SawRise = false;
                 }
             }
 
