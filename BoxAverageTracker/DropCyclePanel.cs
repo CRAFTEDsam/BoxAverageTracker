@@ -20,8 +20,21 @@ namespace BoxAverageTracker
     //  - Call of the Dead: a Max Ammo from a zombie George electrified (the
     //    blue ones). It can be George's Max Ammo or a normal cycle drop, and
     //    the player cannot tell which, so the tracker must not either.
-    // Anything else out of the cycle (dog round Max Ammo, Easter egg
-    // Wunderwaffe...) can be taken back with "Undo last drop".
+    //
+    // Special rounds (left out, and counted as special maxes):
+    //  - dog rounds (Shi No Numa, Der Riese, Kino), monkey rounds (Ascension),
+    //    thief rounds (Five). These rounds spawn only their special enemy,
+    //    and special enemies never drop cycle powerups, so every powerup
+    //    seen in one (the end-of-round Max Ammo, the thief's Fire Sale /
+    //    Bonfire Sale, the monkeys' perk bottle) is out of the cycle.
+    //    A round counts as special when its enemy is seen and no normal
+    //    zombie is (Der Riese teleporter dogs come in normal rounds).
+    //  - The next special round is shown as the range the game's rules allow
+    //    (_zombiemode_ai_dogs / _monkey / _thief), never the real value:
+    //    dogs first on 5-7, monkeys 1-3 rounds after power and a perk, the
+    //    thief 1-3 rounds after power, then every 4 or 5 rounds.
+    // Anything else out of the cycle (Easter egg Wunderwaffe...) can be
+    // taken back with "Undo last drop".
     public class DropWatcher
     {
         private static readonly Dictionary<string, string> PowerupModels = new Dictionary<string, string>
@@ -76,6 +89,24 @@ namespace BoxAverageTracker
         private readonly List<Seen> m_RecentPerkBottles = new List<Seen>();
         private readonly Dictionary<int, Electrified> m_Electrified = new Dictionary<int, Electrified>();
 
+        // Special round enemy models, by map.
+        private static readonly Dictionary<string, string[]> SpecialEnemy = new Dictionary<string, string[]>
+        {
+            { "zombie_cod5_sumpf", new[] { "zombie_wolf", "dog" } },
+            { "zombie_cod5_factory", new[] { "zombie_wolf", "dog" } },
+            { "zombie_theater", new[] { "zombie_wolf", "dog" } },
+            { "zombie_cosmodrome", new[] { "c_zom_monkey_0", "monkey" } },
+            { "zombie_pentagon", new[] { "c_zom_electrician_body", "thief" } },
+        };
+        private const double SpecialAfterSeconds = 10.0;
+
+        private DateTime m_SpecialLastSeen = DateTime.MinValue;
+        private readonly HashSet<int> m_SpecialEnemyRounds = new HashSet<int>();
+        private readonly HashSet<int> m_NormalEnemyRounds = new HashSet<int>();
+        private int m_SpecialMaxes;
+        private int m_PowerRound;
+        private bool m_Scanned;
+
         private DateTime m_DeathMachineUntil = DateTime.MinValue;
         private DateTime m_DeathMachineUnsureUntil = DateTime.MinValue;
         private bool m_KnowsFromStart;
@@ -92,6 +123,12 @@ namespace BoxAverageTracker
             m_DeathMachineUntil = DateTime.MinValue;
             m_DeathMachineUnsureUntil = DateTime.MinValue;
             m_KnowsFromStart = fromStartOfGame;
+            m_SpecialLastSeen = DateTime.MinValue;
+            m_SpecialEnemyRounds.Clear();
+            m_NormalEnemyRounds.Clear();
+            m_SpecialMaxes = 0;
+            m_PowerRound = 0;
+            m_Scanned = false;
             PowerOn = false;
             LastEvent = "";
 
@@ -146,7 +183,12 @@ namespace BoxAverageTracker
             if (!PowerOn && entities.Any(e => { string m = names.Model(e.ModelIndex); return m.StartsWith("zombie_vending_") && m.EndsWith("_on"); }))
             {
                 PowerOn = true;
+                // The round power went on is only known if we saw it happen.
+                if ((m_Scanned || m_KnowsFromStart) && round > 0) m_PowerRound = round;
             }
+            m_Scanned = true;
+
+            TrackSpecialEnemies(entities, names, mapId, round, now);
 
             if (mapId == CotdMapId)
             {
@@ -228,6 +270,24 @@ namespace BoxAverageTracker
                     return true;
             }
 
+            // Anything that appears during a special round (or just after its
+            // last enemy died) is a special drop.
+            if (SpecialEnemy.TryGetValue(mapId ?? "", out string[] special) && seen.Round > 0
+                && !m_NormalEnemyRounds.Contains(seen.Round)
+                && m_SpecialLastSeen >= seen.Spawned.AddSeconds(-SpecialAfterSeconds))
+            {
+                if (seen.Powerup == "full_ammo")
+                {
+                    m_SpecialMaxes++;
+                    LastEvent = "Max Ammo from the " + special[1] + " round (not from the cycle)";
+                }
+                else
+                {
+                    LastEvent = Pretty(seen.Powerup) + " from the " + special[1] + " round (not from the cycle)";
+                }
+                return true;
+            }
+
             // A reward that comes with a perk bottle next to it: George's death
             // drop on Call of the Dead (Death Machine / Wunderwaffe), the end of
             // a monkey round on Ascension (Max Ammo).
@@ -251,6 +311,105 @@ namespace BoxAverageTracker
             Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn);
             LastEvent = Pretty(seen.Powerup);
             return true;
+        }
+
+        private void TrackSpecialEnemies(List<T5Entity> entities, T5NameCache names, string mapId, int round, DateTime now)
+        {
+            if (!SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
+            {
+                return;
+            }
+
+            foreach (var ent in entities)
+            {
+                if (ent.ActorPointer == 0 || ent.Hidden) continue; // living AI only, not corpses
+                if (names.Model(ent.ModelIndex).StartsWith(special[0]))
+                {
+                    m_SpecialLastSeen = now;
+                    if (round > 0) m_SpecialEnemyRounds.Add(round);
+                }
+                else if (round > 0)
+                {
+                    m_NormalEnemyRounds.Add(round);
+                }
+            }
+        }
+
+        private int LastSpecialRound()
+        {
+            int last = 0;
+            foreach (int r in m_SpecialEnemyRounds)
+            {
+                if (!m_NormalEnemyRounds.Contains(r) && r > last) last = r;
+            }
+            return last;
+        }
+
+        // "Special rounds" line: what a player counting by hand would know.
+        public string SpecialSummary(string mapId, int round)
+        {
+            if (mapId == CotdMapId)
+            {
+                var confirmed = Cycle.ConfirmedGeorgeMaxes;
+                string text = "Special rounds (George)  ·  last: ";
+                text += confirmed.Count == 0 ? "none" : confirmed[confirmed.Count - 1].Round > 0 ? "round " + confirmed[confirmed.Count - 1].Round : "unknown";
+                text += "  ·  next: any round  ·  maxes: " + confirmed.Count;
+                int undecided = Cycle.UndecidedMaxes;
+                if (undecided > 0) text += " (" + undecided + " not known yet)";
+                return text;
+            }
+
+            if (!SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
+            {
+                return "";
+            }
+
+            int last = LastSpecialRound();
+            return "Special rounds (" + special[1] + "s)  ·  last: " + (last > 0 ? "round " + last : m_KnowsFromStart ? "none" : "unknown")
+                + "  ·  next: " + NextSpecial(special[1], last, round)
+                + "  ·  maxes: " + m_SpecialMaxes;
+        }
+
+        private string NextSpecial(string kind, int last, int round)
+        {
+            if (round > 0 && last == round && !m_NormalEnemyRounds.Contains(round) && (DateTime.UtcNow - m_SpecialLastSeen).TotalSeconds < SpecialAfterSeconds)
+            {
+                return "now";
+            }
+
+            var options = new List<int>();
+            string note = "";
+            if (last > 0)
+            {
+                options.Add(last + 4); options.Add(last + 5);
+                if (kind == "monkey") note = " (later if nobody has a perk)";
+            }
+            else if (kind == "dog")
+            {
+                if (!m_KnowsFromStart) return "unknown until the first one";
+                options.Add(5); options.Add(6); options.Add(7);
+            }
+            else
+            {
+                if (!PowerOn) return kind == "monkey" ? "1-3 rounds after power and a perk" : "1-3 rounds after power";
+                if (m_PowerRound == 0) return "unknown until the first one";
+                options.Add(m_PowerRound + 1); options.Add(m_PowerRound + 2); options.Add(m_PowerRound + 3);
+                if (kind == "monkey") note = " (counted from power; later if nobody had a perk yet)";
+            }
+
+            // Rounds already played without one are out.
+            if (round > 0)
+            {
+                int floor = m_NormalEnemyRounds.Contains(round) ? round + 1 : round;
+                options.RemoveAll(o => o < floor);
+                if (options.Count == 0)
+                {
+                    return kind == "monkey" ? "round " + floor + " or later" : "unknown";
+                }
+            }
+
+            if (options.Count == 1) return "round " + options[0] + note;
+            return "round " + string.Join(", ", options.Take(options.Count - 1)) + " or " + options[options.Count - 1] + note;
         }
 
         private void TrackElectrified(List<T5Entity> entities, DateTime now)
@@ -415,23 +574,9 @@ namespace BoxAverageTracker
 
             string last = m_Drops.LastEvent.Length > 0 ? "last: " + m_Drops.LastEvent : "";
 
-            // Call of the Dead: George Max Ammos the drops have proven, never guessed.
-            string george = "";
-            if (mapId == "zombie_coast")
-            {
-                var confirmed = m_Drops.Cycle.ConfirmedGeorgeMaxes;
-                george = "George maxes: " + confirmed.Count;
-                if (confirmed.Count > 0)
-                {
-                    int lastRound = confirmed[confirmed.Count - 1].Round;
-                    george += lastRound > 0 ? "  ·  last on round " + lastRound : "  ·  last round unknown";
-                }
-                int undecided = m_Drops.Cycle.UndecidedMaxes;
-                if (undecided > 0)
-                {
-                    george += "  ·  " + undecided + " not known yet";
-                }
-            }
+            // Special rounds and their Max Ammos (George's on Call of the Dead
+            // only once the drops have proven them, never guessed).
+            string george = m_Drops.SpecialSummary(mapId, m_Round);
 
             string signature = status + "|" + last + "|" + george + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)
