@@ -80,7 +80,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] **George section:**
   - Last George max, next George max (shown as rounds like "12, 13+"), George max count.
   - A blue-zombie Max Ammo is marked "George's or the cycle's" until later drops (or 19 shocked kills) prove which it was. **Write down every blue-zombie Max Ammo and its round.**
-  - **Shocked kills left** counts electrified zombie kills on rounds where a George max could be due; otherwise shows "—" with a reason ("No George max this round", etc.). Count blue kills yourself and compare. With the entity log on, each shocked zombie is logged (`SHOCK-ON`, then `SHOCK-KILL` or `SHOCK-HUMANGUN`), so please send the log.
+  - No shocked-kill counter (removed): the George section just notes that a George max is certain within 19 shocked kills once one is due. With the entity log on, each blue zombie is logged (`SHOCK-ON`, then `SHOCK-KILL`).
   - **George max rules the tracker uses on its own:** (1) a blue Max Ammo when Max Ammo is already used this cycle (and the cycle isn't finished) is George's; (2) only 4 cycle drops per round, so a blue Max Ammo past that is George's (George's Max Ammo, his Wunderwaffe/perk bottle and the Easter egg Wunderwaffe don't count toward the 4); (3) George gives at most one max per round, and none in the 3 rounds after one. Examples to test: *Nuke, Max (blue), Fire Sale, Insta, Max (blue)* in one round → George maxes goes up by 1 (it can't tell which Max was his, but the cycle stays right); *three blue Maxes in one round across a reshuffle* → 1 George max.
   - **Mark George max** button (Call of the Dead): press it when you know for sure a Max Ammo was George's. It takes that Max Ammo out of the drop cycle (this round's counted Max Ammo, or else the newest "George's or the cycle's" one) and counts it as a confirmed George max. If the max wasn't counted (nobody went near it), it just records the George max for this round. Pressing it again (or within 3 rounds of a George max already marked or proven) changes nothing and says "George max already marked", since George can't give two maxes that close together.
   - George's own Wunderwaffe / Death Machine drop (with a perk bottle) is left out. Picking up a Wunderwaffe (George's or the Easter egg's) must **not** make Death Machine show as not allowed: the game uses the Death Machine model for the Wunderwaffe powerup, so watch for this.
@@ -151,6 +151,6 @@ Especially useful notes to write down during a game:
 ### Shocked zombies (Call of the Dead)
 The tracker now reads the shocked flag from the place the probe found. With the entity log on, each blue zombie should give a `SHOCK-ON` line, then `SHOCK-KILL` (with its health) when it dies. Please check:
 - [ ] `SHOCK-ON` appears when George shocks zombies (roughly one per blue zombie).
-- [ ] Killing a blue zombie gives `SHOCK-KILL`, and *Shocked kills left* goes down when a George max can be due.
+- [ ] Killing a blue zombie gives `SHOCK-KILL` in the log.
 - [ ] A Max Ammo from a blue zombie shows "George's or the cycle's" (or George's, by the rules).
 - [ ] Note the `health=` on `SHOCK-KILL` lines for Wunderwaffe kills (should be -666).
