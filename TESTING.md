@@ -1,0 +1,124 @@
+# Box Average Tracker — BO1 cycle tracking: tester guide
+
+Thanks for testing. This build adds live **box cycle**, **drop cycle** and map-specific tracking for **Black Ops 1 Zombies** on top of Evelyn's Box Average Tracker.
+
+**The one rule everything follows:** the tracker only ever shows what a player could work out by hand from what they see in game plus the game's own rules. It never shows hidden information. If you ever see it tell you something you could **not** have worked out yourself, that is the most important bug to report.
+
+The app only reads game memory (like Evelyn's tracker). It does not change any game files or scripts.
+
+---
+
+## Setup
+
+1. Download the latest build: GitHub → CRAFTEDsam/BoxAverageTracker → **Actions** → newest **build-exe** run → **Artifacts** → *BoxAverageTracker*. Unzip it anywhere.
+2. Start Black Ops 1 (Steam or the competitive launcher), then start `BoxAverageTracker.exe`.
+3. Right-click the window for every option. Useful ones:
+   - **Show box cycle (BO1)** / **Show drop cycle (BO1)**: both on by default.
+   - **Cycle panel options (BO1)**: toggles for each part, auto-fit window height, reset window size, colour legend, classic layout.
+   - **Debug: log entities (BO1)**: writes an `EntityLog_<date>.txt` next to the exe. **Please turn this on for every test** and send the log with your report.
+   - **Undo last drop (it was not from the cycle)**: for a drop the tracker wrongly counted.
+4. Open the tracker **before** loading into the map if you can. Some things (the first box cycle, power round, Quick Revive bought) can only be known if the app saw them happen.
+
+### Colours
+
+| Colour | Means |
+|---|---|
+| Green | Can be next |
+| Orange | Still to come this cycle, but not allowed right now (e.g. Death Machine before power) |
+| Red, struck through | Already used this cycle |
+| Purple (Moon only) | Box spot locked by a Hacker summon |
+
+---
+
+## What to test
+
+### All maps
+
+**Window / UI**
+- [ ] Opens at a readable default size; height fits the sections shown.
+- [ ] Dragging the width zooms everything; dragging the height turns auto-fit off; *Reset window size* brings it back.
+- [ ] Each toggle in *Cycle panel options* hides/shows its part and is remembered after restarting the app.
+- [ ] *Classic layout* brings back Evelyn's original stats with her per-stat fonts.
+
+**Weapons per map**
+- [ ] Change weapons in *Counting...* / *Trading...*, restart the app, load the same map: your choices are kept (`MapWeapons.txt`).
+- [ ] *Reset this map's weapons to default* restores the built-in list.
+
+**Box cycle**
+- [ ] Box spot names are correct for the map (write down where the box actually is).
+- [ ] After each teddy bear, the panel shows the box at its new spot, and the green chips match what is still possible.
+- [ ] The first cycle can start anywhere, so early on many spots stay green. That is expected. It should narrow down as the box moves.
+- [ ] "Next move may start a new cycle" appears when it should.
+- [ ] Fire Sale does not count as a box move.
+
+**Drop cycle**
+- [ ] Every cycle drop appears, including one you pick up the instant it spawns (e.g. a drop spawning inside you).
+- [ ] Drops that are **not** from the cycle are left out (the "Last:" line says why): special round Max Ammos, perk bottles, etc.
+- [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
+- [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
+- [ ] *Undo last drop* takes back the last counted drop.
+- [ ] The "Next drop: new cycle / this cycle" title is right.
+
+**Co-op link** (if you have a partner)
+- [ ] *Link with co-op partner → Host* on one PC, *Connect to host...* (host's VPN IP) on the other. The partner sees the host's panels.
+- [ ] *Disconnect* returns the partner to their own tracking.
+
+### Call of the Dead
+- [ ] **Box names:** Power, Lighthouse, Mule Kick, PHD, Stamin-Up, Spawn.
+- [ ] **Pack-a-Punch** shows *Stamin-Up*, *Juggernog* or *Spawn*, and only **after** it has fully risen and stopped (not while it is underground or rising). It never lists the same spot twice. "Next spot can be" shows the other two.
+- [ ] **George section:**
+  - Last George max, next George max (shown as rounds like "12, 13+"), George max count.
+  - A blue-zombie Max Ammo is marked "George's or the cycle's" until later drops (or 19 shocked kills) prove which it was. **Write down every blue-zombie Max Ammo and its round.**
+  - **Shocked kills left** counts electrified zombie kills on rounds where a George max could be due; otherwise shows "—" with a reason ("No George max this round", etc.). Count blue kills yourself and compare.
+  - George's own Wunderwaffe / Death Machine drop (with a perk bottle) is left out.
+- [ ] **Easter egg Wunderwaffe**: if you finish the egg, its reward by the metal door should be left out (please log this one).
+
+### Shi No Numa, Der Riese, Kino — dog rounds
+- [ ] Dog round Max Ammo is left out and counted as a special max.
+- [ ] Last dog round and next dog round ("round 5, 6 or 7", then "every 4 or 5") are right.
+- [ ] **Der Riese:** teleporter dogs in a normal round do **not** make it a dog round. The mainframe drop after a teleport counts as a cycle drop on rounds 1–10 only, and is left out from round 11.
+- [ ] **Kino:** the powerup that can appear around a teleport to the secret rooms is left out.
+
+### Ascension — monkey rounds
+- [ ] Monkey round Max Ammo and perk bottles are left out.
+- [ ] Next monkey round shows "1-3 rounds after power is on and a perk is bought" until both happen, then real rounds.
+- [ ] The Double Points from the rocket is left out.
+
+### Five — thief rounds
+- [ ] Thief round Max Ammo and the thief's Fire Sale / Bonfire Sale are left out.
+- [ ] Next thief round: "1-3 rounds after power" until power, then real rounds; afterwards every 4 or 5.
+
+### Shangri-La
+- [ ] A drop the monkeys flip still counts as what it **first** dropped as.
+
+### Moon
+- [ ] **Hacker on drops:** a hacked powerup counts as what it first dropped as; a hacked red powerup's replacement is not a new drop.
+- [ ] **QED** powerups (good or bad) are left out.
+- [ ] **Box summons (Hacker):**
+  - The summoned box is not mistaken for a Fire Sale.
+  - The summoned spot shows **purple (locked)** with the round it was hacked and "again round X, Y or Z" (the lock is a hidden 2, 3 or 4 rounds; the tracker keeps all three until moves or a Fire Sale prove which).
+  - While a spot is locked, box moves still match the panel.
+- [ ] **This round:** *TELEPORTED* lights up green after a teleport (either direction); *Drops left* resets to 4 after each teleport and each new round.
+- [ ] **Teleporter to No Man's Land:** after you come back to the Moon it says it opens 2:00 after the next round starts; the countdown matches the 4 lights on the pad.
+- [ ] **Astronaut:** last astronaut round and next ("round X, Y+").
+
+---
+
+## How to report
+
+For each issue, please send:
+1. Map, solo or co-op, Steam or competitive launcher.
+2. What the tracker showed (a screenshot is best) and what actually happened in game.
+3. The round, and roughly when (or what you had just done).
+4. The `EntityLog_<date>.txt` from that game.
+
+Especially useful notes to write down during a game:
+- The order the box went to each spot.
+- Every drop in order, and which ones came from a blue zombie, George, a special round, a teleporter, a QED or the Hacker.
+- Where Pack-a-Punch landed each time (CotD).
+
+## Known limits
+
+- Carpenter is always shown as possible (the tracker can't see broken windows); it gets ruled out if the cycle proves it was skipped.
+- If the app is opened mid-game, some things are shown as unknown until they happen again (power round, first special round, Quick Revive bought).
+- The Easter egg Wunderwaffe check uses an estimated area around the egg door until we have a log of it.
