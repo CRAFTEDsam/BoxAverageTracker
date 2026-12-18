@@ -101,6 +101,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 ### Moon
 - [ ] **Hacker on drops:** a hacked powerup counts as what it first dropped as; a hacked red powerup's replacement is not a new drop.
 - [ ] **QED** powerups (good or bad) are left out.
+- [ ] The **floating Biodome jump pad powerup** (it switches between Fire Sale, Insta-Kill, Nuke, Double Points and Carpenter while floating around a pad) is left out: "Last: Biodome jump pad powerup (not from the cycle)", and it does not use up one of the 4 drops.
 - [ ] **Box summons (Hacker):**
   - The summoned box is not mistaken for a Fire Sale.
   - The summoned spot shows **purple (locked)** with the round it was hacked and "again round X, Y or Z" (the lock is a hidden 2, 3 or 4 rounds; the tracker keeps all three until moves or a Fire Sale prove which).
