@@ -135,6 +135,8 @@
     <Compile Include="EntityLogging.cs" />
     <Compile Include="BoxCycle.cs" />
     <Compile Include="BoxCyclePanel.cs" />
+    <Compile Include="DropCycle.cs" />
+    <Compile Include="DropCyclePanel.cs" />
     <Compile Include="TradeWeapons.xaml.cs">
       <DependentUpon>TradeWeapons.xaml</DependentUpon>
     </Compile>

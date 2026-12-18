@@ -84,6 +84,8 @@ namespace BoxAverageTracker
         public string CurrentName => m_Current >= 0 ? m_Spots[m_Current].Name : null;
         public bool Moving { get; private set; }
         public bool FireSale { get; private set; }
+        public int MovesSeen { get; private set; }
+        public bool WatchedFromStart { get; set; }
 
         public void Reset()
         {
@@ -93,6 +95,8 @@ namespace BoxAverageTracker
             m_PreviousCount = 0;
             Moving = false;
             FireSale = false;
+            MovesSeen = 0;
+            WatchedFromStart = false;
         }
 
         // Returns true when anything shown changed.
@@ -213,6 +217,7 @@ namespace BoxAverageTracker
 
         private void Move(int next)
         {
+            MovesSeen++;
             var cases = new HashSet<long>();
             int bit = 1 << next;
 
