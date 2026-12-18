@@ -598,13 +598,6 @@
 				</Button.Template>
 			</Button>
 			<StackPanel Orientation="Vertical">
-				<Border CornerRadius="8" Padding="12,10" Background="#14191B" Margin="0,4,0,0" Visibility="{Binding ShowSpecialBig, Converter={StaticResource BoolToVis}}">
-					<Grid>
-						<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-						<TextBlock Text="{Binding SpecialBigLabel}" FontSize="14" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" VerticalAlignment="Center"/>
-						<TextBlock Text="{Binding SpecialBigValue}" FontSize="22" FontFamily="{StaticResource NumFont}" Foreground="#6FB7E8" FontWeight="Bold" Grid.Column="1"/>
-					</Grid>
-				</Border>
 				<TextBlock FontWeight="SemiBold" Text="{Binding SpecialNote}" FontSize="12.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding SpecialNote, Converter={StaticResource TextToVis}}"/>
 			</StackPanel>
 		</StackPanel>

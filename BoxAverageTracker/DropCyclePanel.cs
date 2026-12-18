@@ -806,8 +806,6 @@ namespace BoxAverageTracker
         {
             public string Title = "";
             public List<KeyValuePair<string, string>> Rows = new List<KeyValuePair<string, string>>();
-            public string BigLabel = "";
-            public string BigValue = "";
             public string Note = "";
         }
 
@@ -824,9 +822,6 @@ namespace BoxAverageTracker
                 s.Rows.Add(new KeyValuePair<string, string>("Next George max", NextGeorgeMax(lastRound, round)));
                 int undecided = Cycle.UndecidedMaxes;
                 s.Rows.Add(new KeyValuePair<string, string>("George maxes", count + (undecided > 0 ? " · " + undecided + " not known yet" : "")));
-
-                // No shocked-kill counter (players don't need the number), just the rule.
-                s.Note = "A George max is certain within 19 shocked kills once one is due";
                 return s;
             }
 
@@ -1263,27 +1258,6 @@ namespace BoxAverageTracker
                 return true;
             }
             return false;
-        }
-
-        // "Shocked kills" line for Call of the Dead.
-        private string GeorgeShockLine(int lastConfirmed, int round)
-        {
-            if (round <= 0) return "";
-            var left = GeorgeUnlockRoundsLeft(lastConfirmed, out bool blueMaxOpen);
-            if (left == null)
-            {
-                return PowerOn ? "" : "Shocked kills: no George max before power";
-            }
-            if (blueMaxOpen)
-            {
-                return "Shocked kills: a blue Max Ammo may have been George's, not known yet";
-            }
-            if (left.Count == 0 || left[0] > round)
-            {
-                return "Shocked kills: no George max this round";
-            }
-            int remaining = GeorgeCertainKills - ShockKillsSince(left[0]);
-            return "Shocked kills left: " + remaining + " (a George max is certain by then if one is due)";
         }
 
         private static float Dist(Seen a, Seen b) => Dist(a.X, a.Y, a.Z, b.X, b.Y, b.Z);
