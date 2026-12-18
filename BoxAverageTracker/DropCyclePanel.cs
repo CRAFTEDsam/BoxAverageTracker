@@ -347,6 +347,7 @@ namespace BoxAverageTracker
             m_SpecialMaxes = 0;
             m_PowerRound = 0;
             m_ShockKills.Clear();
+            m_UnseenKillRounds.Clear();
             m_PerkRound = 0;
             m_PowerRoundPending = false;
             m_PerkRoundPending = false;
@@ -1180,8 +1181,13 @@ namespace BoxAverageTracker
                 {
                     m_ShockKills.TryGetValue(round, out int n);
                     m_ShockKills[round] = n + 1;
+                    // No player near where it died: a George max from it
+                    // could have gone unseen, so the 19-kill rule is off
+                    // from this round on (until a George max resets it).
+                    if (!PlayerWithin(z.X, z.Y, z.Z, NoticeDistance)) m_UnseenKillRounds.Add(round);
                 }
-                ShockLog?.Invoke("SHOCK-KILL ent=" + kv.Key + " round=" + round + " health=" + (present ? e.Health.ToString() : "gone"));
+                ShockLog?.Invoke("SHOCK-KILL ent=" + kv.Key + " round=" + round + " health=" + (present ? e.Health.ToString() : "gone")
+                    + (PlayerWithin(z.X, z.Y, z.Z, NoticeDistance) ? "" : " unseen"));
             }
 
             foreach (int key in m_Electrified.Where(kv => kv.Value.Done && (now - kv.Value.LastSeen).TotalSeconds > 5).Select(kv => kv.Key).ToList())
@@ -1198,6 +1204,12 @@ namespace BoxAverageTracker
         private readonly Dictionary<int, int> m_ShockKills = new Dictionary<int, int>();
 
         private int ShockKillsSince(int fromRound) => m_ShockKills.Where(kv => kv.Key >= fromRound).Sum(kv => kv.Value);
+
+        // Rounds with a shocked kill no player was near. Any such kill since
+        // George's max could unlock turns the 19-kill rule off: his max may
+        // have dropped there unseen, and then the count proves nothing.
+        private readonly HashSet<int> m_UnseenKillRounds = new HashSet<int>();
+        private bool KillRuleUsable(int fromRound) => !m_UnseenKillRounds.Any(r => r >= fromRound);
 
         // Rounds George's Max Ammo can unlock on, from the rules; null if not known.
         private List<int> GeorgeUnlockRounds(int lastConfirmed)
@@ -1217,7 +1229,7 @@ namespace BoxAverageTracker
 
             int earliest = rounds[0];
             blueMaxOpen = Cycle.UncertainMaxRounds.Any(r => r >= earliest) || Cycle.UnknowableMaxRounds.Any(r => r >= earliest);
-            if (blueMaxOpen) return rounds;
+            if (blueMaxOpen || !KillRuleUsable(earliest)) return rounds;
             return rounds.Where(u => ShockKillsSince(u) - leaveOut < GeorgeCertainKills).ToList();
         }
 
@@ -1250,6 +1262,7 @@ namespace BoxAverageTracker
             int r = open[0];
             var unlock = GeorgeUnlockRounds(LastGeorgeRound());
             if (unlock == null || r < unlock[0] || Cycle.UnknowableMaxRounds.Any(u => u >= unlock[0])) return false;
+            if (!KillRuleUsable(unlock[0])) return false;
             if (!unlock.All(u => ShockKillsSince(u) >= GeorgeCertainKills)) return false;
 
             if (Cycle.DecideMaybe(r, george: true))
