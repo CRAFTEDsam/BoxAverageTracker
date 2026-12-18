@@ -292,6 +292,14 @@
 							</ItemsControl.ItemTemplate>
 						</ItemsControl>
 
+						<TextBlock Text="{Binding DropCycleGeorge}"
+								   Margin="20,0,0,0"
+								   FontFamily="{Binding CycleFontFamily}"
+								   FontSize="{Binding CycleSize}"
+								   Foreground="{Binding CycleForeground}"
+								   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
+								   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+
 						<TextBlock Text="{Binding DropCycleLast}"
 								   Margin="20,0,0,0"
 								   Opacity="0.7"

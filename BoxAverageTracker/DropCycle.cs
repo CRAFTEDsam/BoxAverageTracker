@@ -40,24 +40,62 @@ namespace BoxAverageTracker
 
         private static readonly string[] DefaultPool = { "insta_kill", "double_points", "full_ammo", "nuke", "carpenter" };
 
+        // A case is a key: bits 0-15 = pool entries used up this cycle,
+        // bits 16+ = for each open "maybe" drop, 1 if this case counted it
+        // as a cycle drop.
+        private const int TagShift = 16;
+        private const int UsedMask = 0xFFFF;
+        private const int MaxOpenMaybes = 4;
+
+        public class GeorgeMax
+        {
+            public int Round;       // round it dropped (0 = not known)
+        }
+
+        private class State
+        {
+            public HashSet<int> Cases;
+            public List<int> OpenRounds;        // round of each open "maybe" drop, by tag bit
+            public List<GeorgeMax> George;      // confirmed George Max Ammos
+            public int DropsSeen;
+            public State Clone() => new State
+            {
+                Cases = new HashSet<int>(Cases),
+                OpenRounds = new List<int>(OpenRounds),
+                George = new List<GeorgeMax>(George),
+                DropsSeen = DropsSeen,
+            };
+        }
+
         private readonly List<string> m_Pool = new List<string>();
-        private HashSet<int> m_Cases = new HashSet<int>();
-        private readonly Stack<HashSet<int>> m_History = new Stack<HashSet<int>>();
+        private State m_State = NewState();
+        private readonly Stack<State> m_History = new Stack<State>();
         private readonly Stack<string> m_HistoryNames = new Stack<string>();
 
+        private static State NewState() => new State
+        {
+            Cases = new HashSet<int> { 0 },
+            OpenRounds = new List<int>(),
+            George = new List<GeorgeMax>(),
+        };
+
         public IReadOnlyList<string> Pool => m_Pool;
-        public int DropsSeen { get; private set; }
+        public int DropsSeen => m_State.DropsSeen;
         public bool CanUndo => m_History.Count > 0;
         public string LastDrop => m_HistoryNames.Count > 0 ? m_HistoryNames.Peek() : null;
+
+        // George Max Ammos the drops have proven (never guessed).
+        public IReadOnlyList<GeorgeMax> ConfirmedGeorgeMaxes => m_State.George;
+        // Blue-zombie Max Ammos not yet known to be George's or the cycle's.
+        public int UndecidedMaxes => m_State.OpenRounds.Count;
 
         public void Reset(string mapId)
         {
             m_Pool.Clear();
             m_Pool.AddRange(MapPools.TryGetValue(mapId ?? "", out string[] pool) ? pool : DefaultPool);
-            m_Cases = new HashSet<int> { 0 }; // start of game: fresh cycle
+            m_State = NewState();
             m_History.Clear();
             m_HistoryNames.Clear();
-            DropsSeen = 0;
         }
 
         // Tracker opened mid-game: nothing is known about the current cycle.
@@ -65,10 +103,10 @@ namespace BoxAverageTracker
         {
             Reset(mapId);
             int all = (1 << m_Pool.Count) - 1;
-            m_Cases = new HashSet<int>();
+            m_State.Cases = new HashSet<int>();
             for (int sub = all; ; sub = (sub - 1) & all)
             {
-                m_Cases.Add(sub == all ? 0 : sub);
+                m_State.Cases.Add(sub == all ? 0 : sub);
                 if (sub == 0) break;
             }
         }
@@ -79,6 +117,62 @@ namespace BoxAverageTracker
         // each pool entry at that moment (Allowed / NotAllowed / Unknown).
         public void OnDrop(string powerup, int[] allowed)
         {
+            Save(powerup);
+            int d = EnsureInPool(powerup, ref allowed);
+            var next = Step(m_State.Cases, d, allowed);
+            if (next.Count == 0)
+            {
+                // Should not happen; start over from this drop.
+                int bit = 1 << d;
+                next.Add(bit == (1 << m_Pool.Count) - 1 ? 0 : bit);
+                m_State.OpenRounds.Clear();
+            }
+            m_State.Cases = next;
+            m_State.DropsSeen++;
+            Resolve();
+        }
+
+        // A powerup that may or may not have come from the cycle, and the
+        // player cannot tell which (Call of the Dead: a Max Ammo from a zombie
+        // George electrified can be his or a normal cycle drop). Keep both,
+        // tagged, so it can be confirmed later once the drops prove which.
+        public void OnPossibleDrop(string powerup, int[] allowed, int round)
+        {
+            Save(powerup);
+            int d = EnsureInPool(powerup, ref allowed);
+            int tag = 1 << (TagShift + m_State.OpenRounds.Count);
+            m_State.OpenRounds.Add(round);
+
+            var both = new HashSet<int>(m_State.Cases);                // not from the cycle
+            foreach (int c in Step(m_State.Cases, d, allowed)) both.Add(c | tag); // from the cycle
+            m_State.Cases = both;
+            Resolve();
+
+            // Keep the work small: past a few undecided ones, stop tracking
+            // the oldest (this only forgets, it never adds information).
+            while (m_State.OpenRounds.Count > MaxOpenMaybes)
+            {
+                RemoveTag(0);
+            }
+        }
+
+        // "That drop was not from the cycle": put things back as before it.
+        public bool Undo()
+        {
+            if (m_History.Count == 0) return false;
+            m_State = m_History.Pop();
+            m_HistoryNames.Pop();
+            return true;
+        }
+
+        private void Save(string powerup)
+        {
+            m_History.Push(m_State.Clone());
+            m_HistoryNames.Push(powerup);
+        }
+
+        private int EnsureInPool(string powerup, ref int[] allowed)
+        {
             int d = m_Pool.IndexOf(powerup);
             if (d < 0)
             {
@@ -86,10 +180,19 @@ namespace BoxAverageTracker
                 // in the list. Add it as still ahead in every case.
                 m_Pool.Add(powerup);
                 d = m_Pool.Count - 1;
-                Array.Resize(ref allowed, m_Pool.Count);
-                allowed[d] = Allowed;
             }
+            if (allowed.Length < m_Pool.Count)
+            {
+                var grown = new int[m_Pool.Count];
+                for (int i = 0; i < grown.Length; i++) grown[i] = i < allowed.Length ? allowed[i] : Allowed;
+                allowed = grown;
+            }
+            return d;
+        }
 
+        // Every case after a drop of pool entry d from the cycle. Tags are kept.
+        private HashSet<int> Step(HashSet<int> cases, int d, int[] allowed)
+        {
             int n = m_Pool.Count;
             int all = (1 << n) - 1;
             int bit = 1 << d;
@@ -97,8 +200,11 @@ namespace BoxAverageTracker
             e[d] = Allowed; // it dropped, so it was allowed
 
             var next = new HashSet<int>();
-            foreach (int used in m_Cases)
+            foreach (int key in cases)
             {
+                int used = key & UsedMask;
+                int tags = key & ~UsedMask;
+
                 bool allowedAhead = false;
                 for (int i = 0; i < n; i++)
                 {
@@ -114,7 +220,7 @@ namespace BoxAverageTracker
                     {
                         if (i != d && (used & (1 << i)) == 0 && e[i] != Allowed) maybe |= 1 << i;
                     }
-                    AddSubsets(next, used | bit, maybe, all);
+                    AddSubsets(next, used | bit, maybe, all, tags);
                 }
 
                 // Nothing ahead was surely allowed: the game may have skipped
@@ -126,51 +232,70 @@ namespace BoxAverageTracker
                     {
                         if (i != d && e[i] != Allowed) maybe |= 1 << i;
                     }
-                    AddSubsets(next, bit, maybe, all);
+                    AddSubsets(next, bit, maybe, all, tags);
                 }
             }
+            return next;
+        }
 
-            if (next.Count == 0)
+        // Settle "maybe" drops the cases now agree on.
+        private void Resolve()
+        {
+            bool changed = true;
+            while (changed)
             {
-                next.Add(bit == all ? 0 : bit); // should not happen; start over
+                changed = false;
+                for (int j = 0; j < m_State.OpenRounds.Count; j++)
+                {
+                    int tag = 1 << (TagShift + j);
+                    bool anyCycle = false, anyNot = false;
+                    var asCycle = new HashSet<int>();
+                    var asNot = new HashSet<int>();
+                    foreach (int key in m_State.Cases)
+                    {
+                        if ((key & tag) != 0) { anyCycle = true; asCycle.Add(key & ~tag); }
+                        else { anyNot = true; asNot.Add(key); }
+                    }
+
+                    if (!anyCycle)
+                    {
+                        // Every case says it was not from the cycle: George's.
+                        m_State.George.Add(new GeorgeMax { Round = m_State.OpenRounds[j] });
+                    }
+                    else if (anyNot && !asCycle.SetEquals(asNot))
+                    {
+                        continue; // still open
+                    }
+                    // else: proven a cycle drop, or both versions now have the
+                    // same future (can never be known): stop tracking it.
+
+                    RemoveTag(j);
+                    changed = true;
+                    break;
+                }
             }
-
-            m_History.Push(m_Cases);
-            m_HistoryNames.Push(powerup);
-            m_Cases = next;
-            DropsSeen++;
         }
 
-        // A powerup that may or may not have come from the cycle, and the
-        // player cannot tell which (Call of the Dead: a Max Ammo from a zombie
-        // George electrified can be his or a normal cycle drop). Keep both:
-        // every case where it used up the cycle's entry, and every case where
-        // the cycle did not move. Later drops narrow it down the same way
-        // they would for a player tracking by hand.
-        public void OnPossibleDrop(string powerup, int[] allowed)
+        // Forget open "maybe" j: drop its tag bit and close the gap.
+        private void RemoveTag(int j)
         {
-            var before = new HashSet<int>(m_Cases);
-            OnDrop(powerup, allowed);           // pushes history, counts the drop
-            m_Cases.UnionWith(before);
-            DropsSeen--;                        // not a sure cycle drop
+            int low = (1 << (TagShift + j)) - 1;
+            var cases = new HashSet<int>();
+            foreach (int key in m_State.Cases)
+            {
+                int high = (int)((uint)key >> (TagShift + j + 1)) << (TagShift + j);
+                cases.Add((key & low) | high);
+            }
+            m_State.Cases = cases;
+            m_State.OpenRounds.RemoveAt(j);
         }
 
-        // "That drop was not from the cycle": put things back as before it.
-        public bool Undo()
-        {
-            if (m_History.Count == 0) return false;
-            m_Cases = m_History.Pop();
-            m_HistoryNames.Pop();
-            DropsSeen--;
-            return true;
-        }
-
-        private static void AddSubsets(HashSet<int> into, int baseUsed, int maybe, int all)
+        private static void AddSubsets(HashSet<int> into, int baseUsed, int maybe, int all, int tags)
         {
             for (int sub = maybe; ; sub = (sub - 1) & maybe)
             {
                 int used = baseUsed | sub;
-                into.Add(used == all ? 0 : used); // all used = reshuffled
+                into.Add((used == all ? 0 : used) | tags); // all used = reshuffled
                 if (sub == 0) break;
             }
         }
@@ -183,7 +308,10 @@ namespace BoxAverageTracker
             var state = new DropState[n];
             int freshSure = 0, freshMaybe = 0;
 
-            foreach (int used in m_Cases)
+            var usedSets = new HashSet<int>();
+            foreach (int key in m_State.Cases) usedSets.Add(key & UsedMask);
+
+            foreach (int used in usedSets)
             {
                 bool definiteAhead = false, possibleAhead = false;
                 for (int i = 0; i < n; i++)
@@ -213,7 +341,7 @@ namespace BoxAverageTracker
                 }
             }
 
-            newCycle = freshSure == m_Cases.Count ? "YES" : freshMaybe > 0 ? "MAYBE" : "NO";
+            newCycle = freshSure == usedSets.Count ? "YES" : freshMaybe > 0 ? "MAYBE" : "NO";
             return m_Pool.Select((p, i) => new KeyValuePair<string, DropState>(p, state[i])).ToList();
         }
     }

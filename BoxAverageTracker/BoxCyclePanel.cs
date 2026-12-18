@@ -221,8 +221,19 @@ namespace BoxAverageTracker
 
             m_BoxCycle.Update(entities, m_CycleNames, mapId);
             PublishBoxCycle();
-            UpdateDropCycle(entities, mapId);
+
+            // The round only matters when a drop happens; read it a few times a second.
+            if (++m_RoundReadTick >= 3)
+            {
+                m_RoundReadTick = 0;
+                int round = T5Round.Read(m_CycleNames);
+                if (round > 0) m_Round = round;
+            }
+            UpdateDropCycle(entities, mapId, m_Round);
         }
+
+        private int m_Round = 0;
+        private int m_RoundReadTick = 0;
 
         // Game time (as read by T5.TimeCount) below which the tracker counts
         // as having watched the game from its start.
@@ -230,6 +241,7 @@ namespace BoxAverageTracker
 
         private void ResetCycles(string status)
         {
+            m_Round = 0;
             m_BoxCycle.Reset();
             m_CycleNames.Clear();
             ClearDropCycleDisplay(status);

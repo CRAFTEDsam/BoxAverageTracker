@@ -153,16 +153,102 @@ namespace BoxAverageTracker
         }
     }
 
+    // Reads the round number from the chalk counter on screen (server hud
+    // elements), from outside the game.
+    //   HudElem_Alloc 0x504390 : 1024 elements at 0x1A565A8, 0x84 bytes each,
+    //                            type byte +0x6E (0 = free, 2 = value, 4 = material)
+    //   SetValue      0x7DE390 : value (float) +0x3C
+    //   SetShader     0x7DE580 : material index (byte) +0x72
+    //   hudelem fields table   : fontScale (float) +0x0C
+    //   G_MaterialIndex 0x519180 : material names in configstrings 0x9E8+
+    // _zombiemode.gsc chalk_one_up(): rounds 1-5 show "hud_chalk_<round>",
+    // 6-10 "hud_chalk_5" plus "hud_chalk_<round-5>", 11+ SetValue(round)
+    // with fontScale 32.
+    public static class T5Round
+    {
+        private const int HudElemAddress = 0x01A565A8;
+        private const int HudElemSize = 0x84;
+        private const int HudElemCount = 1024;
+        private const int OffsetType = 0x6E;
+        private const int OffsetFontScale = 0x0C;
+        private const int OffsetValue = 0x3C;
+        private const int OffsetMaterial = 0x72;
+        private const int TypeValue = 2;
+        private const int TypeMaterial = 4;
+        private const int MaterialConfigStringBase = 0x9E7;
+        private const int ConfigStringTable = 0x027F7EB6;
+
+        // 0 when the round can't be read.
+        public static int Read(T5NameCache names)
+        {
+            byte[] block = T5Entities.ReadBytes(HudElemAddress, HudElemSize * HudElemCount);
+            if (block == null)
+            {
+                return 0;
+            }
+
+            int chalkSum = 0, chalkCount = 0;
+            for (int i = 0; i < HudElemCount; i++)
+            {
+                int o = i * HudElemSize;
+                byte type = block[o + OffsetType];
+
+                if (type == TypeValue)
+                {
+                    float scale = BitConverter.ToSingle(block, o + OffsetFontScale);
+                    float value = BitConverter.ToSingle(block, o + OffsetValue);
+                    if (Math.Abs(scale - 32f) < 0.5f && value >= 1 && value < 100000)
+                    {
+                        return (int)Math.Round(value);
+                    }
+                }
+                else if (type == TypeMaterial)
+                {
+                    string name = names.Material(block[o + OffsetMaterial]);
+                    if (name.StartsWith("hud_chalk_") && int.TryParse(name.Substring(10), out int n) && n >= 1 && n <= 5)
+                    {
+                        chalkSum += n;
+                        chalkCount++;
+                    }
+                }
+            }
+
+            return chalkCount >= 1 && chalkCount <= 2 ? chalkSum : 0;
+        }
+
+        public static string MaterialName(int index)
+        {
+            if (index <= 0 || index >= 0x90)
+            {
+                return "";
+            }
+            byte[] id = T5Entities.ReadBytes(ConfigStringTable + (MaterialConfigStringBase + index) * 2, 2);
+            return id == null ? "" : T5Entities.ScriptString(BitConverter.ToUInt16(id, 0));
+        }
+    }
+
     // Caches model and class names for the current map.
     public class T5NameCache
     {
         private readonly Dictionary<int, string> m_Models = new Dictionary<int, string>();
         private readonly Dictionary<int, string> m_Classnames = new Dictionary<int, string>();
+        private readonly Dictionary<int, string> m_Materials = new Dictionary<int, string>();
 
         public void Clear()
         {
             m_Models.Clear();
             m_Classnames.Clear();
+            m_Materials.Clear();
+        }
+
+        public string Material(int index)
+        {
+            if (!m_Materials.TryGetValue(index, out string name) || name.Length == 0)
+            {
+                name = T5Round.MaterialName(index);
+                m_Materials[index] = name;
+            }
+            return name;
         }
 
         public string Model(int index)
