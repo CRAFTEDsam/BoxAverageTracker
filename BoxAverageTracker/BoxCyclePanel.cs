@@ -31,6 +31,7 @@ namespace BoxAverageTracker
                 case "used": e.Color = MainWindow.ChipUsedText; e.Background = MainWindow.ChipUsedBack; e.Decorations = TextDecorations.Strikethrough; break;
                 case "locked": e.Color = MainWindow.ChipLockedText; e.Background = MainWindow.ChipLockedBack; break;
                 case "maybe": e.Color = MainWindow.ChipMaybeText; e.Background = MainWindow.ChipMaybeBack; break;
+                case "current": e.Color = MainWindow.ChipCurrentText; e.Background = MainWindow.ChipCurrentBack; break;
                 default: e.Kind = "next"; e.Color = MainWindow.ChipNextText; e.Background = MainWindow.ChipNextBack; break;
             }
             return e;
@@ -51,6 +52,7 @@ namespace BoxAverageTracker
         public static readonly Brush ChipUsedText = FrozenBrush(240, 138, 138), ChipUsedBack = FrozenBrush(58, 21, 23);
         public static readonly Brush ChipLockedText = FrozenBrush(197, 155, 255), ChipLockedBack = FrozenBrush(42, 26, 63);
         public static readonly Brush ChipMaybeText = FrozenBrush(214, 190, 255), ChipMaybeBack = FrozenBrush(32, 24, 46);
+        public static readonly Brush ChipCurrentText = FrozenBrush(232, 236, 235), ChipCurrentBack = FrozenBrush(44, 50, 53);
 
         private static Brush FrozenBrush(byte r, byte g, byte b)
         {
@@ -331,17 +333,26 @@ namespace BoxAverageTracker
                 // Never where the box is: players find it themselves. The cycle
                 // only moves on once the box has been used at its new spot.
                 var view = m_BoxCycle.PlayerView(out string newCycle, out bool pending);
-                title = m_BoxCycle.FireSale ? "Box cycle  ·  Fire Sale" : "Box cycle";
+                string here = m_BoxCycle.RevealedName;
+                title = m_BoxCycle.FireSale ? "Fire Sale"
+                    : here != null ? "Box at " + here
+                    : m_BoxCycle.EverUsed ? "Box moved"
+                    : "Box location unknown";
                 if (m_BoxCycle.SummonedAt != null) title += "  ·  summoned at " + m_BoxCycle.SummonedAt;
 
                 string cycleText = newCycle == "YES" ? " (new cycle)" : newCycle == "MAYBE" ? " (may be a new cycle)" : "";
-                subtitle = !m_BoxCycle.EverUsed ? "Use the box to start tracking"
-                    : pending ? "Box moved: updates once it is used at its new spot. Next move could go to" + cycleText
+                subtitle = !m_BoxCycle.EverUsed ? "Hit the box to start tracking"
+                    : pending ? "It went to one of the green spots" + cycleText + ": hit it there to update"
                     : "Next move can go to" + cycleText;
-                status = subtitle;
+                status = title + ": " + subtitle;
 
                 foreach (var kv in view)
                 {
+                    if (kv.Value == BoxCycleTracker.SpotState.Current)
+                    {
+                        entries.Add(CycleEntry.Chip(kv.Key + " (here)", "current"));
+                        continue;
+                    }
                     bool next = kv.Value == BoxCycleTracker.SpotState.CanBeNext;
                     int lockState = m_BoxCycle.LockStateOf(kv.Key);
                     string kind = lockState == 2 ? "locked" : lockState == 1 && !next ? "maybe" : next ? "next" : "used";

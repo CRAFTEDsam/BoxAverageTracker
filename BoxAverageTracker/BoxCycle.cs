@@ -176,6 +176,7 @@ namespace BoxAverageTracker
         private HashSet<int> m_SpinEntities = new HashSet<int>();
 
         public bool EverUsed => m_RevealedSpot >= 0;
+        public string RevealedName => m_RevealedSpot >= 0 && !MovedSinceUsed ? m_Spots[m_RevealedSpot].Name : null;
         public bool MovedSinceUsed => m_RevealedSpot >= 0 && (Moving || m_Current != m_RevealedSpot);
 
         private static bool IsSpinModel(string model) =>
@@ -221,17 +222,16 @@ namespace BoxAverageTracker
             }
             if (MovedSinceUsed && m_ShownView != null)
             {
-                view = m_ShownView;
+                // Moved, not hit yet at its new spot: the cycle as it was, with
+                // the spot it left now used (red). The new spot stays unknown.
                 newCycle = m_ShownNewCycle;
                 pending = true;
+                return m_ShownView.Select(kv => new KeyValuePair<string, SpotState>(kv.Key, kv.Value == SpotState.Current ? SpotState.NotNext : kv.Value)).ToList();
             }
-            else
-            {
-                view = View(out newCycle);
-                pending = false;
-            }
-            // The spot it was last used at is simply used this cycle.
-            return view.Select(kv => new KeyValuePair<string, SpotState>(kv.Key, kv.Value == SpotState.Current ? SpotState.NotNext : kv.Value)).ToList();
+            // Hit at its spot: the live cycle, the box's spot shown as current.
+            view = View(out newCycle);
+            pending = false;
+            return view;
         }
 
         public void Reset()
