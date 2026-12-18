@@ -4,11 +4,60 @@ using System.Linq;
 
 namespace BoxAverageTracker
 {
-    // Readable names for box spots, matched by position (x, y). Positions
-    // come from entity logs with the box order noted by the player.
-    // Maps that are not listed still work: their spots get numbered names.
+    // Readable names for box spots.
+    //  1. By position (x, y), from entity logs with the box order noted by a
+    //     player (Call of the Dead).
+    //  2. By the spot's script_noteworthy, read from memory (the box trigger
+    //     carries "<spot>", its rubble "<spot>_rubble"), with display names
+    //     from BO1 Strat Tester (5and5; names from JBleezy's Reimagined).
+    //  3. Otherwise "Spot N".
     public static class BoxSpotNames
     {
+        private static readonly Dictionary<string, Dictionary<string, string>> ByNoteworthy = new Dictionary<string, Dictionary<string, string>>
+        {
+            { "zombie_theater", new Dictionary<string, string> {
+                { "crematorium_chest", "Crematorium" }, { "start_chest", "VIP Lounge" }, { "alleyway_chest", "Alley" },
+                { "dining_chest", "Dining Room" }, { "control_chest", "Boiler Room" }, { "dressing_chest", "Dressing Room" },
+                { "stage_chest", "Stage" }, { "theater_chest", "Theater" }, { "foyer_chest", "Spawn Room" } } },
+            { "zombie_pentagon", new Dictionary<string, string> {
+                { "start_chest3", "Weapon Testing" }, { "start_chest2", "Pig Research" }, { "start_chest", "Morgue" },
+                { "level1_chest", "Hallway" }, { "level1_chest2", "Conference Room" } } },
+            { "zombie_cosmodrome", new Dictionary<string, string> {
+                { "start_chest", "Power" }, { "base_entry_chest", "PHD Lander" }, { "chest1", "Mule Kick" },
+                { "chest2", "Centrifuge" }, { "chest5", "Speed Cola Lander" }, { "chest6", "Pack-a-Punch" },
+                { "storage_area_chest", "Storage" }, { "warehouse_lander_chest", "Junkyard" } } },
+            { "zombie_coast", new Dictionary<string, string> {
+                { "residence_chest", "Lighthouse Station Roof" }, { "shiphouse_chest", "Ship Sun Deck" }, { "start_chest", "Mule Kick" },
+                { "beach_chest", "Spawn" }, { "lagoon_chest", "Boathouse" }, { "lighthouse_chest", "Lighthouse Level 4" } } },
+            { "zombie_temple", new Dictionary<string, string> {
+                { "caves1_chest", "Waterslide Exit" }, { "bridge_chest", "Waterfall" }, { "power_chest", "Water Wheels" },
+                { "blender_chest", "Spawn" } } },
+            { "zombie_moon", new Dictionary<string, string> {
+                { "start_chest", "Power" }, { "forest_chest", "Biodome" }, { "tower_east_chest", "Teleporter Area" },
+                { "bridge_chest", "Spawn" } } },
+            { "zombie_cod5_asylum", new Dictionary<string, string> {
+                { "start_chest", "Power" }, { "magic_box_bathroom", "Double Tap" }, { "magic_box_south", "STG-44" },
+                { "magic_box_hallway", "Thompson" }, { "opened_chest", "Jug Side" } } },
+            { "zombie_cod5_sumpf", new Dictionary<string, string> {
+                { "start_chest", "Downstairs" }, { "attic_chest", "Upstairs" }, { "nw_chest", "Fishing Hut" },
+                { "se_chest", "Storage" }, { "sw_chest", "Comm Center" }, { "ne_chest", "Doctor's Quarters" } } },
+            { "zombie_cod5_factory", new Dictionary<string, string> {
+                { "start_chest", "Power" }, { "chest4", "Hallway" }, { "chest5", "Thompson" },
+                { "chest3", "Catwalk" }, { "chest2", "Type 100" }, { "chest1", "MP40" } } },
+        };
+
+        // Name from a script_noteworthy seen near the spot, or null.
+        public static string NameForNoteworthy(string mapId, string noteworthy)
+        {
+            if (string.IsNullOrEmpty(noteworthy)) return null;
+            string key = noteworthy.EndsWith("_rubble") ? noteworthy.Substring(0, noteworthy.Length - 7) : noteworthy;
+            if (ByNoteworthy.TryGetValue(mapId ?? "", out var names) && names.TryGetValue(key, out string name))
+            {
+                return name;
+            }
+            return null;
+        }
+
         private class Named
         {
             public string Name;
@@ -32,6 +81,8 @@ namespace BoxAverageTracker
         };
 
         private const float MatchDistance = 150f;
+
+        public static bool HasPositionNames(string mapId) => Maps.ContainsKey(mapId ?? "");
 
         public static string NameFor(string mapId, float x, float y, int fallbackNumber)
         {
@@ -64,6 +115,7 @@ namespace BoxAverageTracker
     {
         private const string BoxModel = "zombie_treasure_box";
         private const float SameSpotDistance = 64f;
+        private const float NoteworthyDistance = 150f;
 
         public class Spot
         {
@@ -185,7 +237,22 @@ namespace BoxAverageTracker
 
             for (int i = 0; i < found.Count; i++)
             {
-                found[i].Name = BoxSpotNames.NameFor(mapId, found[i].X, found[i].Y, i + 1);
+                var spot = found[i];
+                string name = null;
+
+                // Prefer names checked by position; else the spot's own
+                // script_noteworthy (box trigger or rubble right next to it).
+                if (!BoxSpotNames.HasPositionNames(mapId))
+                {
+                    foreach (var e in entities)
+                    {
+                        if (e.NoteworthyId == 0 || Dist2(spot, e) > NoteworthyDistance * NoteworthyDistance) continue;
+                        name = BoxSpotNames.NameForNoteworthy(mapId, names.Classname(e.NoteworthyId));
+                        if (name != null) break;
+                    }
+                }
+
+                spot.Name = name ?? BoxSpotNames.NameFor(mapId, spot.X, spot.Y, i + 1);
             }
             m_Spots.AddRange(found);
         }

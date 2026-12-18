@@ -16,6 +16,7 @@ namespace BoxAverageTracker
         public bool Hidden;
         public float X, Y, Z;
         public int ActorPointer; // non-zero for AI (zombies, dogs, George)
+        public ushort NoteworthyId; // script_noteworthy (map-placed entities)
     }
 
     // Reads the server entity list of Black Ops 1 (the build detected by
@@ -31,6 +32,7 @@ namespace BoxAverageTracker
     //   G_SetOrigin             : current origin (3 floats) +0x11C
     //   hide / show methods     : bit 0x20 of the dword at +0x4
     //   setclientflag  0x8063C0 : actor pointer +0x13C (actor client flags at actor +0xE4)
+    //   entity field table 0xA556CC : script_noteworthy +0x160, targetname +0x164 (script strings)
     //   G_ModelIndex   0x4294B0 : model names in configstrings 0x5F4+, stored
     //                             as script string ids (ushort table at 0x27F7EB6)
     //   SL_ConvertToString 0x43CF90 : text at [0x3067C00] + id * 16 + 4
@@ -51,6 +53,7 @@ namespace BoxAverageTracker
         private const int OffsetModelIndex = 0x154;
         private const int OffsetClassname = 0x15C;
         private const int OffsetActor = 0x13C;
+        private const int OffsetNoteworthy = 0x160;
         private const int HiddenFlag = 0x20;
 
         private const int ConfigStringTable = 0x027F7EB6;
@@ -110,6 +113,7 @@ namespace BoxAverageTracker
                     Y = BitConverter.ToSingle(block, o + OffsetOrigin + 4),
                     Z = BitConverter.ToSingle(block, o + OffsetOrigin + 8),
                     ActorPointer = BitConverter.ToInt32(block, o + OffsetActor),
+                    NoteworthyId = BitConverter.ToUInt16(block, o + OffsetNoteworthy),
                 });
             }
             return list;
@@ -370,9 +374,14 @@ namespace BoxAverageTracker
 
         private string Describe(T5Entity ent)
         {
-            return string.Format(CultureInfo.InvariantCulture,
+            string text = string.Format(CultureInfo.InvariantCulture,
                 "ent={0} model={1} hidden={2} at=({3:0},{4:0},{5:0})",
                 ent.Number, m_Names.Model(ent.ModelIndex), ent.Hidden ? 1 : 0, ent.X, ent.Y, ent.Z);
+            if (ent.NoteworthyId != 0)
+            {
+                text += " noteworthy=" + m_Names.Classname(ent.NoteworthyId);
+            }
+            return text;
         }
 
         private void Write(int gameTime, string text)
