@@ -328,23 +328,20 @@ namespace BoxAverageTracker
             }
             else
             {
-                var view = m_BoxCycle.View(out string newCycle);
-                string where = m_BoxCycle.FireSale ? "fire sale"
-                    : m_BoxCycle.Moving ? "moving from " + m_BoxCycle.CurrentName
-                    : m_BoxCycle.CurrentName != null ? "at " + m_BoxCycle.CurrentName
-                    : "looking for the box";
-                title = m_BoxCycle.FireSale ? "Fire Sale" : "Box " + where;
+                // Never where the box is: players find it themselves. The cycle
+                // only moves on once the box has been used at its new spot.
+                var view = m_BoxCycle.PlayerView(out string newCycle, out bool pending);
+                title = m_BoxCycle.FireSale ? "Box cycle  ·  Fire Sale" : "Box cycle";
                 if (m_BoxCycle.SummonedAt != null) title += "  ·  summoned at " + m_BoxCycle.SummonedAt;
 
-                string cycleText = newCycle == "YES" ? "  (next move starts a new cycle)"
-                    : newCycle == "MAYBE" ? "  (next move may start a new cycle)"
-                    : "";
-                status = where + cycleText;
-                subtitle = "Next move can go to" + (newCycle == "YES" ? " (new cycle)" : newCycle == "MAYBE" ? " (may be a new cycle)" : "");
+                string cycleText = newCycle == "YES" ? " (new cycle)" : newCycle == "MAYBE" ? " (may be a new cycle)" : "";
+                subtitle = !m_BoxCycle.EverUsed ? "Use the box to start tracking"
+                    : pending ? "Box moved: updates once it is used at its new spot. Next move could go to" + cycleText
+                    : "Next move can go to" + cycleText;
+                status = subtitle;
 
                 foreach (var kv in view)
                 {
-                    if (kv.Value == BoxCycleTracker.SpotState.Current) continue;
                     bool next = kv.Value == BoxCycleTracker.SpotState.CanBeNext;
                     int lockState = m_BoxCycle.LockStateOf(kv.Key);
                     string kind = lockState == 2 ? "locked" : lockState == 1 && !next ? "maybe" : next ? "next" : "used";
