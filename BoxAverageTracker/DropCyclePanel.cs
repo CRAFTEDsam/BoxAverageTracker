@@ -1274,7 +1274,18 @@ namespace BoxAverageTracker
             foreach (var kv in view)
             {
                 // No Carpenter on the list until one has dropped.
-                if (kv.Key == "carpenter" && !m_Drops.CarpenterListed) continue;
+                // Carpenter: always a faded chip that can be clicked to mark one
+                // seen. Before one has dropped it isn't part of the cycle shown
+                // (grey); after, it keeps its cycle colour, still faded.
+                if (kv.Key == "carpenter")
+                {
+                    var carp = DropChip("carpenter", !m_Drops.CarpenterListed ? "current"
+                        : kv.Value == DropCycleTracker.DropState.CanBeNext ? "next"
+                        : kv.Value == DropCycleTracker.DropState.Later ? "later" : "used");
+                    carp.Opacity = 0.4;
+                    entries.Add(carp);
+                    continue;
+                }
                 switch (kv.Value)
                 {
                     case DropCycleTracker.DropState.CanBeNext:

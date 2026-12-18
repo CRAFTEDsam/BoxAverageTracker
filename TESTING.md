@@ -57,11 +57,11 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 **Drop cycle**
 - [ ] Every cycle drop appears, including one you pick up the instant it spawns (e.g. a drop spawning inside you).
 - [ ] Drops that are **not** from the cycle are left out (the "Last:" line says why): special round Max Ammos, perk bottles, etc.
-- [ ] **Carpenter is not on the list** until a Carpenter has dropped in that game; then it appears.
+- [ ] **Carpenter** is always a faded chip. It stays grey (not part of the cycle shown) until a Carpenter has dropped or been marked; after that it shows its cycle colour, still faded.
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
 - [ ] **Unseen drops stay hidden.** A drop only appears on the tracker once a player has been near it (roughly the same area) or picked it up. Test: get a Nuke far from other zombies, or let a drop spawn on the other side of the map and despawn without anyone going near it. The tracker must **not** show it (no chip change, no "Last:" line). "Near" means within 192 game units (1 unit ≈ 1 inch, so about 4.9 m), measured from your feet to the drop's centre.
-- [ ] **Marking a drop you saw from far away:** **click that powerup's chip** in the drop list (the cursor turns into a hand over drop chips). Carpenter can only be clicked once one has dropped. It counts as a cycle drop ("Last: … (marked by you)"). Only mark drops from the cycle. If you mark the wrong thing, use *Undo last drop*. Check the drop isn't counted twice if someone then walks up to it.
+- [ ] **Marking a drop you saw from far away:** **click that powerup's chip** in the drop list (the cursor turns into a hand over drop chips). Carpenter is always a faded chip; click it to mark a Carpenter you saw. It counts as a cycle drop ("Last: … (marked by you)"). Only mark drops from the cycle. If you mark the wrong thing, use *Undo last drop*. Check the drop isn't counted twice if someone then walks up to it.
 - [ ] After a drop nobody saw, the tracker may become less certain (more green chips) when a later drop doesn't fit. That is expected: it allows for one missed drop, like a player would.
 - [ ] *Undo last drop* takes back the last counted drop.
 - [ ] The "Next drop: new cycle / this cycle" title is right.

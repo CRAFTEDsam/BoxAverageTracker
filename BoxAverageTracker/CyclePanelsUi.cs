@@ -121,7 +121,9 @@ namespace BoxAverageTracker
             {
                 int colon = part.LastIndexOf(':');
                 if (colon <= 0) continue;
-                list.Add(CycleEntry.Chip(part.Substring(0, colon), part.Substring(colon + 1)));
+                var chip = CycleEntry.Chip(part.Substring(0, colon), part.Substring(colon + 1));
+                if (chip.Name == "Carpenter") chip.Opacity = 0.4; // always faded
+                list.Add(chip);
             }
             return list;
         }
