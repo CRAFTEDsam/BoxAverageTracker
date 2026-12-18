@@ -43,8 +43,8 @@
 						<StackPanel Orientation="Horizontal" Width="280">
 							<TextBlock Text="Drop noticed within : " VerticalAlignment="Center"/>
 							<TextBlock Text="{Binding NoticeDistance, StringFormat=N0}" VerticalAlignment="Center" MinWidth="34"/>
-							<Slider Minimum="100" Maximum="2000" Width="110" VerticalAlignment="Center" Margin="5,0,0,0"
-									Value="{Binding NoticeDistance, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="50"/>
+							<Slider Minimum="25" Maximum="2000" Width="110" VerticalAlignment="Center" Margin="5,0,0,0"
+									Value="{Binding NoticeDistance, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="25"/>
 						</StackPanel>
 					</MenuItem.Header>
 				</MenuItem>
