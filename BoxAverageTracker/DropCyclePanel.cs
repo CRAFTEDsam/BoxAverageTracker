@@ -429,12 +429,14 @@ namespace BoxAverageTracker
             {
                 m_LimitRound = round;
                 m_DropsSinceReset = 0;
+                Cycle.OnDropCountReset();
                 TeleportedThisRound = false;
             }
             bool teleportedNow = TrackTeleports(entities, now);
             if (teleportedNow && mapId == MoonMapId)
             {
                 m_DropsSinceReset = 0;      // the round loop restarts: 4 more drops
+                Cycle.OnDropCountReset();
                 TeleportedThisRound = true;
             }
             if (mapId == MoonMapId)
@@ -690,7 +692,8 @@ namespace BoxAverageTracker
         // was not from the cycle.
         public bool RemoveDrop(string powerup)
         {
-            if (!Cycle.RemoveLast(powerup)) return false;
+            if (!Cycle.RemoveLast(powerup, out bool used)) return false;
+            if (used && m_DropsSinceReset > 0) m_DropsSinceReset--;
             if (powerup == "carpenter") CarpenterListed = Cycle.HasCounted("carpenter");
             LastEvent = Pretty(powerup) + " removed (not from the cycle)";
             return true;
@@ -699,7 +702,8 @@ namespace BoxAverageTracker
         // "George max" button: the player knows a Max Ammo was George's.
         public void MarkGeorgeMax(int round)
         {
-            int r = Cycle.MarkGeorgeMax(round);
+            int r = Cycle.MarkGeorgeMax(round, out bool used);
+            if (used && m_DropsSinceReset > 0) m_DropsSinceReset--;
             LastEvent = "George max marked" + (r > 0 ? " (round " + r + ")" : "");
         }  // a Carpenter drop was noticed
         public void NoteQuickRevive(bool icon) { if (icon) m_QuickReviveBought = true; }
@@ -742,13 +746,13 @@ namespace BoxAverageTracker
             var s = new SpecialSection();
             if (mapId == CotdMapId)
             {
-                var confirmed = Cycle.ConfirmedGeorgeMaxes;
-                int lastRound = confirmed.Count > 0 ? confirmed[confirmed.Count - 1].Round : 0;
+                int count = Cycle.GeorgeMaxCount;
+                int lastRound = Math.Max(0, Cycle.LastGeorgeRound);
                 s.Title = "George";
-                s.Rows.Add(new KeyValuePair<string, string>("Last George max", confirmed.Count == 0 ? "none" : lastRound > 0 ? "round " + lastRound : "unknown"));
+                s.Rows.Add(new KeyValuePair<string, string>("Last George max", count == 0 ? "none" : lastRound > 0 ? "round " + lastRound : "unknown"));
                 s.Rows.Add(new KeyValuePair<string, string>("Next George max", NextGeorgeMax(lastRound, round)));
                 int undecided = Cycle.UndecidedMaxes;
-                s.Rows.Add(new KeyValuePair<string, string>("George maxes", confirmed.Count + (undecided > 0 ? " · " + undecided + " not known yet" : "")));
+                s.Rows.Add(new KeyValuePair<string, string>("George maxes", count + (undecided > 0 ? " · " + undecided + " not known yet" : "")));
 
                 // The counter is always shown on Call of the Dead: a number while
                 // a George max can be due, otherwise a dash or ? and why.
@@ -797,6 +801,11 @@ namespace BoxAverageTracker
         public int MoonLightsGreen => Math.Max(0, m_LightsGreen);
         public bool? MoonGateOpen => m_GateOpen;
         public double? MoonSecondsLeft => m_GateTimerStart == null ? (double?)null : Math.Max(0, MoonGateSeconds - (DateTime.UtcNow - m_GateTimerStart.Value).TotalSeconds);
+        // Moon "Drops left" − / + buttons: a drop the player saw or heard but
+        // can't mark (or one counted that wasn't from the cycle).
+        public void AdjustDropsLeft(string mapId, int change) =>
+            m_DropsSinceReset = Math.Max(0, Math.Min(DropLimit(mapId), m_DropsSinceReset - change));
+
         public int DropsLeft(string mapId) => Math.Max(0, DropLimit(mapId) - m_DropsSinceReset);
         public static int DropLimit(string mapId) => mapId == "zombie_cod5_factory" ? 3 : 4;
 
@@ -804,13 +813,14 @@ namespace BoxAverageTracker
         {
             if (mapId == CotdMapId)
             {
-                var confirmed = Cycle.ConfirmedGeorgeMaxes;
+                int count = Cycle.GeorgeMaxCount;
+                int lastRound = Math.Max(0, Cycle.LastGeorgeRound);
                 string text = "Special rounds (George)  ·  last: ";
-                text += confirmed.Count == 0 ? "none" : confirmed[confirmed.Count - 1].Round > 0 ? "round " + confirmed[confirmed.Count - 1].Round : "unknown";
-                text += "  ·  next: " + NextGeorgeMax(confirmed.Count > 0 ? confirmed[confirmed.Count - 1].Round : 0, round) + "  ·  maxes: " + confirmed.Count;
+                text += count == 0 ? "none" : lastRound > 0 ? "round " + lastRound : "unknown";
+                text += "  ·  next: " + NextGeorgeMax(lastRound, round) + "  ·  maxes: " + count;
                 int undecided = Cycle.UndecidedMaxes;
                 if (undecided > 0) text += " (" + undecided + " not known yet)";
-                string shock = GeorgeShockLine(confirmed.Count > 0 ? confirmed[confirmed.Count - 1].Round : 0, round);
+                string shock = GeorgeShockLine(lastRound, round);
                 return shock.Length > 0 ? text + "\n" + shock : text;
             }
 
@@ -1141,15 +1151,14 @@ namespace BoxAverageTracker
             if (rounds == null) return null;
 
             int earliest = rounds[0];
-            blueMaxOpen = Cycle.UndecidedMaxRounds.Any(r => r >= earliest) || Cycle.UnknowableMaxRounds.Any(r => r >= earliest);
+            blueMaxOpen = Cycle.UncertainMaxRounds.Any(r => r >= earliest) || Cycle.UnknowableMaxRounds.Any(r => r >= earliest);
             if (blueMaxOpen) return rounds;
             return rounds.Where(u => ShockKillsSince(u) - leaveOut < GeorgeCertainKills).ToList();
         }
 
         private int LastGeorgeRound()
         {
-            var confirmed = Cycle.ConfirmedGeorgeMaxes;
-            return confirmed.Count > 0 ? confirmed[confirmed.Count - 1].Round : 0;
+            return Math.Max(0, Cycle.LastGeorgeRound);
         }
 
         // A blue Max Ammo on this round cannot be George's: before power, or
@@ -1171,7 +1180,7 @@ namespace BoxAverageTracker
         // Ammo, it can only have been George's. Returns true if it decided one.
         private bool DecideBlueMaxByKills()
         {
-            var open = Cycle.UndecidedMaxRounds;
+            var open = Cycle.UncertainMaxRounds;
             if (open.Count != 1) return false;
             int r = open[0];
             var unlock = GeorgeUnlockRounds(LastGeorgeRound());
@@ -1317,6 +1326,20 @@ namespace BoxAverageTracker
                 if (!m_Drops.RemoveDrop(powerup)) return;
                 m_DropCycleShown = null;
                 m_SpecialShown = null;
+                PublishDropCycle(m_CycleMapId);
+            }
+        }
+
+        private void DropsLeftMinusClick(object sender, RoutedEventArgs e) => AdjustDropsLeft(-1);
+        private void DropsLeftPlusClick(object sender, RoutedEventArgs e) => AdjustDropsLeft(+1);
+
+        private void AdjustDropsLeft(int change)
+        {
+            lock (m_DropsLock)
+            {
+                m_Drops.AdjustDropsLeft(m_CycleMapId, change);
+                m_DropCycleShown = null;
+                m_MoonShown = null;
                 PublishDropCycle(m_CycleMapId);
             }
         }

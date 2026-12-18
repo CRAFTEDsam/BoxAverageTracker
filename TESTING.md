@@ -77,6 +77,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
   - Last George max, next George max (shown as rounds like "12, 13+"), George max count.
   - A blue-zombie Max Ammo is marked "George's or the cycle's" until later drops (or 19 shocked kills) prove which it was. **Write down every blue-zombie Max Ammo and its round.**
   - **Shocked kills left** counts electrified zombie kills on rounds where a George max could be due; otherwise shows "—" with a reason ("No George max this round", etc.). Count blue kills yourself and compare. With the entity log on, each shocked zombie is logged (`SHOCK-ON`, then `SHOCK-KILL` or `SHOCK-HUMANGUN`), so please send the log.
+  - **George max rules the tracker uses on its own:** (1) a blue Max Ammo when Max Ammo is already used this cycle (and the cycle isn't finished) is George's; (2) only 4 cycle drops per round, so a blue Max Ammo past that is George's (George's Max Ammo, his Wunderwaffe/perk bottle and the Easter egg Wunderwaffe don't count toward the 4); (3) George gives at most one max per round, and none in the 3 rounds after one. Examples to test: *Nuke, Max (blue), Fire Sale, Insta, Max (blue)* in one round → George maxes goes up by 1 (it can't tell which Max was his, but the cycle stays right); *three blue Maxes in one round across a reshuffle* → 1 George max.
   - **Mark George max** button (Call of the Dead): press it when you know for sure a Max Ammo was George's. It takes that Max Ammo out of the drop cycle (this round's counted Max Ammo, or else the newest "George's or the cycle's" one) and counts it as a confirmed George max. If the max wasn't counted (nobody went near it), it just records the George max for this round.
   - George's own Wunderwaffe / Death Machine drop (with a perk bottle) is left out.
   - **Flinger:** a shocked zombie launched by the flinger still counts as a shocked kill, and a Max Ammo it drops is recorded straight away as George's (flung zombies never drop cycle powerups). The log shows `SHOCK-FLUNG`.
@@ -108,7 +109,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
   - The summoned box is not mistaken for a Fire Sale.
   - The summoned spot shows **purple (locked)** with the round it was hacked and "again round X, Y or Z" (the lock is a hidden 2, 3 or 4 rounds; the tracker keeps all three until moves or a Fire Sale prove which).
   - While a spot is locked, box moves still match the panel.
-- [ ] **This round:** *TELEPORTED* lights up green after a teleport (either direction); *Drops left* resets to 4 after each teleport and each new round.
+- [ ] **This round:** *TELEPORTED* lights up green after a teleport (either direction); *Drops left* resets to 4 after each teleport and each new round. It only counts drops someone got near (192 units) or marked, like the drop list. Use **−** for a drop you saw or heard but can't mark, **+** to give one back. Double-click-removing a drop from this round, or marking it George's, gives its slot back too.
 - [ ] **Teleporter to No Man's Land:** after you come back to the Moon it says it opens 2:00 after the next round starts; the countdown matches the 4 lights on the pad.
 
 ---
