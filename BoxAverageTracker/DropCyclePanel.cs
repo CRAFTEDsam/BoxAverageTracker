@@ -128,6 +128,7 @@ namespace BoxAverageTracker
         private int m_SpecialMaxes;
         private int m_PowerRound;
         private int m_PerkRound;    // round the first perk was seen (0: not yet / unknown)
+        private bool m_PowerRoundPending, m_PerkRoundPending; // seen, round not read yet
         private bool m_PerkSeen;
         private bool m_PerkChecked;
         private bool m_Scanned;
@@ -221,6 +222,8 @@ namespace BoxAverageTracker
             m_PowerRound = 0;
             m_ShockKills.Clear();
             m_PerkRound = 0;
+            m_PowerRoundPending = false;
+            m_PerkRoundPending = false;
             m_PerkSeen = false;
             m_PerkChecked = false;
             m_Scanned = false;
@@ -274,15 +277,19 @@ namespace BoxAverageTracker
             var now = DateTime.UtcNow;
             bool changed = false;
 
-            // Power: perk machines switch to their "_on" model (Pack-a-Punch
-            // uses an "_on" model from the start, so it does not count).
-            if (!PowerOn && entities.Any(e => { string m = names.Model(e.ModelIndex); return m.StartsWith("zombie_vending_") && m.EndsWith("_on") && !m.StartsWith("zombie_vending_packapunch"); }))
+            // Power: perk machines switch to their "_on" model. Pack-a-Punch uses
+            // an "_on" model from the start, and solo Quick Revive is on
+            // without power, so neither counts.
+            if (!PowerOn && entities.Any(e => { string m = names.Model(e.ModelIndex); return m.StartsWith("zombie_vending_") && m.EndsWith("_on") && !m.StartsWith("zombie_vending_packapunch") && !m.StartsWith("zombie_vending_revive"); }))
             {
                 PowerOn = true;
-                // The round power went on is only known if we saw it happen.
-                if ((m_Scanned || m_KnowsFromStart) && round > 0) m_PowerRound = round;
+                // The round power went on is only known if we saw it happen;
+                // at the very start the round may not be readable yet.
+                if (m_Scanned || m_KnowsFromStart) m_PowerRoundPending = true;
             }
             m_Scanned = true;
+            if (m_PowerRoundPending && round > 0) { m_PowerRound = round; m_PowerRoundPending = false; }
+            if (m_PerkRoundPending && round > 0) { m_PerkRound = round; m_PerkRoundPending = false; }
 
             TrackSpecialEnemies(entities, names, mapId, round, now);
 
@@ -533,7 +540,7 @@ namespace BoxAverageTracker
             {
                 m_PerkSeen = true;
                 // The round is only known if we saw it happen.
-                if ((m_PerkChecked || m_KnowsFromStart) && round > 0) m_PerkRound = round;
+                if (m_PerkChecked || m_KnowsFromStart) m_PerkRoundPending = true;
             }
             m_PerkChecked = true;
         }
@@ -572,17 +579,25 @@ namespace BoxAverageTracker
                 int undecided = Cycle.UndecidedMaxes;
                 s.Rows.Add(new KeyValuePair<string, string>("George maxes", confirmed.Count + (undecided > 0 ? " · " + undecided + " not known yet" : "")));
 
+                // The counter is always shown on Call of the Dead: a number while
+                // a George max can be due, otherwise a dash or ? and why.
                 string shock = GeorgeShockLine(lastRound, round);
                 const string prefix = "Shocked kills left: ";
+                s.BigLabel = "Shocked kills left";
                 if (shock.StartsWith(prefix))
                 {
-                    s.BigLabel = "Shocked kills left";
                     s.BigValue = shock.Substring(prefix.Length).Split(' ')[0];
                     s.Note = "A George max is certain within 19 shocked kills once one is due";
                 }
                 else if (shock.Length > 0)
                 {
+                    s.BigValue = shock.Contains("not known") ? "?" : "—";
                     s.Note = shock.Replace("Shocked kills: ", "");
+                }
+                else
+                {
+                    s.BigValue = "?";
+                    s.Note = round <= 0 ? "waiting for the round number" : "not known: the app missed when power came on (opened mid-game)";
                 }
                 return s;
             }
