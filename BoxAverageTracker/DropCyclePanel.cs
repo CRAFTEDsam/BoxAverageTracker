@@ -1493,6 +1493,7 @@ namespace BoxAverageTracker
             {
                 m_Drops.Reset(mapId, fromStartOfGame);
                 m_DropCycleShown = null;
+                StartHistoryFile(mapId);
                 ResetPap();
             }
         }
