@@ -56,6 +56,8 @@ namespace BoxAverageTracker
         {
             public HashSet<int> Cases;
             public List<int> OpenRounds;        // round of each open "maybe" drop, by tag bit
+            public List<bool> OpenThisPeriod;   // that "maybe" dropped since the drop count last reset
+            public int LimitCount;              // cycle drops for sure since the drop count last reset
             public List<GeorgeMax> George;      // confirmed George Max Ammos
             public List<int> Unknowable;        // rounds of "maybe" drops that can never be decided
             public int DropsSeen;
@@ -63,6 +65,8 @@ namespace BoxAverageTracker
             {
                 Cases = new HashSet<int>(Cases),
                 OpenRounds = new List<int>(OpenRounds),
+                OpenThisPeriod = new List<bool>(OpenThisPeriod),
+                LimitCount = LimitCount,
                 Unknowable = new List<int>(Unknowable),
                 George = new List<GeorgeMax>(George),
                 DropsSeen = DropsSeen,
@@ -76,7 +80,14 @@ namespace BoxAverageTracker
 
         // Everything that changed the cycle, in order, so it can be rebuilt
         // without one drop (the player says it was not from the cycle).
-        private enum EventKind { Drop, Possible, George, Decide }
+        private enum EventKind { Drop, Possible, George, Decide, CountReset }
+
+        // The game gives at most this many cycle drops between drop count
+        // resets (each round, and Moon teleports): powerup_drop() in
+        // _zombiemode_powerups.gsc, zombie_powerup_drop_max_per_round = 4
+        // (3 on Der Riese). George's Max Ammo and special-round drops don't
+        // count. So past the limit a blue-zombie Max Ammo must be George's.
+        public int RoundLimit { get; private set; } = 4;
         private class Event
         {
             public EventKind Kind;
@@ -97,6 +108,7 @@ namespace BoxAverageTracker
         {
             Cases = new HashSet<int> { 0 },
             OpenRounds = new List<int>(),
+            OpenThisPeriod = new List<bool>(),
             Unknowable = new List<int>(),
             George = new List<GeorgeMax>(),
         };
@@ -109,7 +121,46 @@ namespace BoxAverageTracker
         // George Max Ammos the drops have proven (never guessed).
         public IReadOnlyList<GeorgeMax> ConfirmedGeorgeMaxes => m_State.George;
         // Blue-zombie Max Ammos not yet known to be George's or the cycle's.
-        public int UndecidedMaxes => m_State.OpenRounds.Count;
+        public int UndecidedMaxes
+        {
+            get
+            {
+                if (m_State.OpenRounds.Count == 0) return 0;
+                var counts = m_State.Cases.Select(NotCycleCount).ToList();
+                return counts.Max() - counts.Min();
+            }
+        }
+
+        private int NotCycleCount(int key)
+        {
+            int n = 0;
+            for (int j = 0; j < m_State.OpenRounds.Count; j++) if ((key & (1 << (TagShift + j))) == 0) n++;
+            return n;
+        }
+
+        // Rounds of open blue-zombie Max Ammos where one of them was George's
+        // for sure, even though which one isn't known (e.g. 5 drops in a
+        // round with two blue Max Ammos: one is the cycle's, one George's).
+        public List<int> SureGeorgeOpenRounds =>
+            m_State.OpenRounds.Distinct().Where(r => r > 0 && m_State.Cases.All(k =>
+                Enumerable.Range(0, m_State.OpenRounds.Count).Any(j => m_State.OpenRounds[j] == r && (k & (1 << (TagShift + j))) == 0))).ToList();
+
+        // Every round George gave a max on, for sure.
+        public int GeorgeMaxCount => m_State.George.Count + SureGeorgeOpenRounds.Count;
+        public int LastGeorgeRound
+        {
+            get
+            {
+                var all = m_State.George.Where(g => g.Round > 0).Select(g => g.Round).Concat(SureGeorgeOpenRounds).ToList();
+                if (all.Count > 0) return all.Max();
+                return m_State.George.Count > 0 ? -1 : 0; // -1: one dropped, round not known
+            }
+        }
+        // Open blue-zombie Max Ammo rounds that still leave George's timing unknown.
+        public IReadOnlyList<int> UncertainMaxRounds
+        {
+            get { var sure = SureGeorgeOpenRounds; return m_State.OpenRounds.Where(r => !sure.Contains(r)).ToList(); }
+        }
         public IReadOnlyList<int> UndecidedMaxRounds => m_State.OpenRounds;
         public IReadOnlyList<int> UnknowableMaxRounds => m_State.Unknowable;
 
@@ -133,6 +184,7 @@ namespace BoxAverageTracker
         {
             m_Pool.Clear();
             m_Pool.AddRange(MapPools.TryGetValue(mapId ?? "", out string[] pool) ? pool : DefaultPool);
+            RoundLimit = mapId == "zombie_cod5_factory" ? 3 : 4;
             m_State = NewState();
             m_History.Clear();
             m_HistoryNames.Clear();
@@ -159,6 +211,46 @@ namespace BoxAverageTracker
 
         // A powerup from the cycle dropped. allowed[i] is what was allowed for
         // each pool entry at that moment (Allowed / NotAllowed / Unknown).
+        // The game's drop count went back to 0 (new round, Moon teleport).
+        public void OnDropCountReset()
+        {
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.CountReset });
+            m_State.LimitCount = 0;
+            for (int j = 0; j < m_State.OpenThisPeriod.Count; j++) m_State.OpenThisPeriod[j] = false;
+            Resolve();
+        }
+
+        // Drop every case that has more cycle drops since the count reset
+        // than the game allows. Counts only drops seen, so it can only
+        // under-count: it never rules out something that could be true.
+        private void ApplyRoundLimit()
+        {
+            int mask = 0;
+            for (int j = 0; j < m_State.OpenThisPeriod.Count; j++)
+                if (m_State.OpenThisPeriod[j]) mask |= 1 << (TagShift + j);
+            var kept = new HashSet<int>(m_State.Cases.Where(k => m_State.LimitCount + BitCount(k & mask) <= RoundLimit && GeorgeSpacingOk(k)));
+            if (kept.Count > 0) m_State.Cases = kept;
+        }
+
+        // George gives at most one Max Ammo per unlock, and the next unlock
+        // is 4-5 rounds after it dropped (director_max_ammo_watcher in
+        // _zombiemode_ai_director.gsc). So two George maxes are at least 4
+        // rounds apart: never two in one round. Checks the case's "not from
+        // the cycle" maybes against each other and the confirmed ones.
+        private bool GeorgeSpacingOk(int key)
+        {
+            var rounds = new List<int>();
+            foreach (var g in m_State.George) if (g.Round > 0) rounds.Add(g.Round);
+            for (int j = 0; j < m_State.OpenRounds.Count; j++)
+                if ((key & (1 << (TagShift + j))) == 0 && m_State.OpenRounds[j] > 0) rounds.Add(m_State.OpenRounds[j]);
+            rounds.Sort();
+            for (int i = 1; i < rounds.Count; i++)
+                if (rounds[i] - rounds[i - 1] < 4) return false;
+            return true;
+        }
+
+        private static int BitCount(int v) { int n = 0; while (v != 0) { v &= v - 1; n++; } return n; }
+
         public void OnDrop(string powerup, int[] allowed)
         {
             if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = (int[])allowed.Clone(), Round = CurrentRound });
@@ -184,9 +276,12 @@ namespace BoxAverageTracker
                 int bit = 1 << d;
                 next.Add(bit == (1 << m_Pool.Count) - 1 ? 0 : bit);
                 m_State.OpenRounds.Clear();
+                m_State.OpenThisPeriod.Clear();
             }
             m_State.Cases = next;
             m_State.DropsSeen++;
+            m_State.LimitCount++;
+            ApplyRoundLimit();
             Resolve();
         }
 
@@ -201,10 +296,12 @@ namespace BoxAverageTracker
             int d = EnsureInPool(powerup, ref allowed);
             int tag = 1 << (TagShift + m_State.OpenRounds.Count);
             m_State.OpenRounds.Add(round);
+            m_State.OpenThisPeriod.Add(true);
 
             var both = new HashSet<int>(m_State.Cases);                // not from the cycle
             foreach (int c in Step(m_State.Cases, d, allowed)) both.Add(c | tag); // from the cycle
             m_State.Cases = both;
+            ApplyRoundLimit();
             Resolve();
 
             // Keep the work small: past a few undecided ones, stop tracking
@@ -224,6 +321,8 @@ namespace BoxAverageTracker
             if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = round });
             Save("full_ammo");
             m_State.George.Add(new GeorgeMax { Round = round });
+            ApplyRoundLimit();
+            Resolve();
         }
 
         public bool Undo()
@@ -240,10 +339,19 @@ namespace BoxAverageTracker
         // "That drop was not from the cycle" (double-click on its chip): take
         // the most recent counted drop of this kind out and rebuild the cycle
         // from the rest, as if it had never been seen. False if none counted.
-        public bool RemoveLast(string powerup)
+        // True if event i was a sure cycle drop since the drop count last reset
+        // (it used one of this round's drops).
+        private bool CountedThisPeriod(int i) =>
+            m_Events[i].Kind == EventKind.Drop && !m_Events.Skip(i + 1).Any(e => e.Kind == EventKind.CountReset);
+
+        public bool RemoveLast(string powerup) => RemoveLast(powerup, out _);
+
+        public bool RemoveLast(string powerup, out bool usedRoundDrop)
         {
+            usedRoundDrop = false;
             int i = m_Events.FindLastIndex(e => IsCycleCount(e) && e.Powerup == powerup);
             if (i < 0) return false;
+            usedRoundDrop = CountedThisPeriod(i);
             m_Events.RemoveAt(i);
             Rebuild();
             return true;
@@ -254,13 +362,17 @@ namespace BoxAverageTracker
         // Max Ammo, or else the newest undecided blue-zombie one; if none was
         // counted (nobody near it), just records the George max.
         // Returns the round it was put on.
-        public int MarkGeorgeMax(int round)
+        public int MarkGeorgeMax(int round) => MarkGeorgeMax(round, out _);
+
+        public int MarkGeorgeMax(int round, out bool usedRoundDrop)
         {
+            usedRoundDrop = false;
             int i = m_Events.FindLastIndex(e => IsCycleCount(e) && e.Powerup == "full_ammo" && e.Round == round && round > 0);
             if (i < 0) i = m_Events.FindLastIndex(e => e.Kind == EventKind.Possible && e.Powerup == "full_ammo");
             if (i >= 0)
             {
                 int r = m_Events[i].Round > 0 ? m_Events[i].Round : round;
+                usedRoundDrop = CountedThisPeriod(i);
                 m_Events[i] = new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = r };
                 Rebuild();
                 return r;
@@ -289,6 +401,7 @@ namespace BoxAverageTracker
                         case EventKind.Possible: OnPossibleDrop(e.Powerup, e.Allowed, e.Round); break;
                         case EventKind.George: ConfirmGeorgeMax(e.Round); break;
                         case EventKind.Decide: DecideMaybe(e.Round, e.GeorgeAnswer); break;
+                        case EventKind.CountReset: OnDropCountReset(); break;
                     }
                 }
             }
@@ -392,9 +505,9 @@ namespace BoxAverageTracker
                         // Every case says it was not from the cycle: George's.
                         m_State.George.Add(new GeorgeMax { Round = m_State.OpenRounds[j] });
                     }
-                    else if (anyNot && !asCycle.SetEquals(asNot))
+                    else if (anyNot && (!asCycle.SetEquals(asNot) || m_State.OpenThisPeriod[j]))
                     {
-                        continue; // still open
+                        continue; // still open (this round's drop limit may still decide it)
                     }
                     else if (anyNot)
                     {
@@ -403,6 +516,10 @@ namespace BoxAverageTracker
                     }
                     // else: proven a cycle drop, or both versions now have the
                     // same future (can never be known): stop tracking it.
+                    else if (m_State.OpenThisPeriod[j])
+                    {
+                        m_State.LimitCount++; // proven a cycle drop: it used one of the round's drops
+                    }
 
                     RemoveTag(j);
                     changed = true;
@@ -423,6 +540,7 @@ namespace BoxAverageTracker
             }
             m_State.Cases = cases;
             m_State.OpenRounds.RemoveAt(j);
+            m_State.OpenThisPeriod.RemoveAt(j);
         }
 
         private static void AddSubsets(HashSet<int> into, int baseUsed, int maybe, int all, int tags)

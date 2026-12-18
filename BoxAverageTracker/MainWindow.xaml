@@ -457,8 +457,32 @@
 						<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 						<TextBlock Text="Drops left" FontSize="13" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" VerticalAlignment="Center"/>
 						<StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+							<Button Click="DropsLeftMinusClick" Width="22" Height="22" Margin="0,0,6,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="A drop you saw or heard but can't mark">
+								<Button.Template>
+									<ControlTemplate TargetType="Button">
+										<Border x:Name="Bd" Background="#23282A" CornerRadius="5">
+											<TextBlock Text="−" FontSize="14" FontWeight="Bold" Foreground="#C9CFCD" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+										</Border>
+										<ControlTemplate.Triggers>
+											<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#33393C"/></Trigger>
+										</ControlTemplate.Triggers>
+									</ControlTemplate>
+								</Button.Template>
+							</Button>
 							<TextBlock Text="{Binding MoonDropsLeft}" FontSize="22" FontFamily="{StaticResource NumFont}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="Bold" VerticalAlignment="Bottom"/>
 							<TextBlock Text="{Binding MoonDropsLimit}" FontSize="13" FontFamily="{StaticResource NumFont}" Foreground="#8A9290" VerticalAlignment="Bottom" Margin="0,0,0,3"/>
+							<Button Click="DropsLeftPlusClick" Width="22" Height="22" Margin="6,0,0,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="Give back a drop that was counted by mistake">
+								<Button.Template>
+									<ControlTemplate TargetType="Button">
+										<Border x:Name="Bd" Background="#23282A" CornerRadius="5">
+											<TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="#C9CFCD" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+										</Border>
+										<ControlTemplate.Triggers>
+											<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#33393C"/></Trigger>
+										</ControlTemplate.Triggers>
+									</ControlTemplate>
+								</Button.Template>
+							</Button>
 						</StackPanel>
 					</Grid>
 				</Border>
