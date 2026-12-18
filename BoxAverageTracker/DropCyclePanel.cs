@@ -720,6 +720,11 @@ namespace BoxAverageTracker
         public void MarkGeorgeMax(int round)
         {
             int r = Cycle.MarkGeorgeMax(round, out bool used);
+            if (r < 0)
+            {
+                LastEvent = "George max already marked (round " + (-r) + "): nothing changed";
+                return;
+            }
             if (used && m_DropsSinceReset > 0) m_DropsSinceReset--;
             LastEvent = "George max marked" + (r > 0 ? " (round " + r + ")" : "");
         }  // a Carpenter drop was noticed
