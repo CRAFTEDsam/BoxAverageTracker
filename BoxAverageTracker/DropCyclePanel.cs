@@ -204,6 +204,7 @@ namespace BoxAverageTracker
             if (mapId == CotdMapId)
             {
                 TrackElectrified(entities, now, round);
+                changed |= DecideBlueMaxByKills();
             }
 
             int[] allowed = AllowedNow(box);
@@ -306,6 +307,17 @@ namespace BoxAverageTracker
                 Math.Abs((p.Spawned - seen.Spawned).TotalSeconds) <= GeorgePairSeconds && Dist(p, seen) <= GeorgePairDistance))
             {
                 LastEvent = mapId == CotdMapId ? "George's weapon drop (not from the cycle)" : Pretty(seen.Powerup) + " reward (not from the cycle)";
+                return true;
+            }
+
+            if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z =>
+                (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance)
+                && GeorgeMaxImpossible(seen.Round))
+            {
+                // George's Max Ammo cannot be unlocked now, so it is the cycle's.
+                seen.FromCycle = true;
+                Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn);
+                LastEvent = "Max Ammo from a blue zombie (cycle: George's max is not possible this round)";
                 return true;
             }
 
@@ -539,19 +551,59 @@ namespace BoxAverageTracker
 
         // Unlock rounds still possible: one is ruled out once 19 electrified
         // kills since it came with no Max Ammo that could be George's.
-        private List<int> GeorgeUnlockRoundsLeft(int lastConfirmed, out bool blueMaxOpen)
+        private List<int> GeorgeUnlockRoundsLeft(int lastConfirmed, out bool blueMaxOpen, int leaveOut = 0)
         {
             blueMaxOpen = false;
             var rounds = GeorgeUnlockRounds(lastConfirmed);
             if (rounds == null) return null;
 
             int earliest = rounds[0];
-            blueMaxOpen = Cycle.UndecidedMaxRounds.Any(r => r >= earliest);
+            blueMaxOpen = Cycle.UndecidedMaxRounds.Any(r => r >= earliest) || Cycle.UnknowableMaxRounds.Any(r => r >= earliest);
             if (blueMaxOpen) return rounds;
-            return rounds.Where(u => ShockKillsSince(u) < GeorgeCertainKills).ToList();
+            return rounds.Where(u => ShockKillsSince(u) - leaveOut < GeorgeCertainKills).ToList();
         }
 
-        // "Shocked kills left" line for Call of the Dead.
+        private int LastGeorgeRound()
+        {
+            var confirmed = Cycle.ConfirmedGeorgeMaxes;
+            return confirmed.Count > 0 ? confirmed[confirmed.Count - 1].Round : 0;
+        }
+
+        // A blue Max Ammo on this round cannot be George's: before power, or
+        // before any round his max can unlock on (by the rules and the 19-kill
+        // limit), with no undecided blue Max Ammo that could change that.
+        private bool GeorgeMaxImpossible(int round)
+        {
+            if (!PowerOn) return true;
+            if (round <= 0) return false;
+            // Leave out the kill that dropped it: on the 19th, it is George's.
+            var left = GeorgeUnlockRoundsLeft(LastGeorgeRound(), out bool blueMaxOpen, leaveOut: 1);
+            if (left == null || blueMaxOpen || left.Count == 0) return false;
+            return left[0] > round;
+        }
+
+        // An undecided blue Max Ammo: if it had been the cycle's, George's max
+        // would still be waiting and 19 shocked kills since it unlocked would
+        // have forced it. When that many have died with no other blue Max
+        // Ammo, it can only have been George's. Returns true if it decided one.
+        private bool DecideBlueMaxByKills()
+        {
+            var open = Cycle.UndecidedMaxRounds;
+            if (open.Count != 1) return false;
+            int r = open[0];
+            var unlock = GeorgeUnlockRounds(LastGeorgeRound());
+            if (unlock == null || r < unlock[0] || Cycle.UnknowableMaxRounds.Any(u => u >= unlock[0])) return false;
+            if (!unlock.All(u => ShockKillsSince(u) >= GeorgeCertainKills)) return false;
+
+            if (Cycle.DecideMaybe(r, george: true))
+            {
+                LastEvent = "the blue Max Ammo on round " + r + " was George's (19 shocked kills since)";
+                return true;
+            }
+            return false;
+        }
+
+        // "Shocked kills" line for Call of the Dead.
         private string GeorgeShockLine(int lastConfirmed, int round)
         {
             if (round <= 0) return "";

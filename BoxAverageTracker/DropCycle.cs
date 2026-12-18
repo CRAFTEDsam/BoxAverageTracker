@@ -57,11 +57,13 @@ namespace BoxAverageTracker
             public HashSet<int> Cases;
             public List<int> OpenRounds;        // round of each open "maybe" drop, by tag bit
             public List<GeorgeMax> George;      // confirmed George Max Ammos
+            public List<int> Unknowable;        // rounds of "maybe" drops that can never be decided
             public int DropsSeen;
             public State Clone() => new State
             {
                 Cases = new HashSet<int>(Cases),
                 OpenRounds = new List<int>(OpenRounds),
+                Unknowable = new List<int>(Unknowable),
                 George = new List<GeorgeMax>(George),
                 DropsSeen = DropsSeen,
             };
@@ -76,6 +78,7 @@ namespace BoxAverageTracker
         {
             Cases = new HashSet<int> { 0 },
             OpenRounds = new List<int>(),
+            Unknowable = new List<int>(),
             George = new List<GeorgeMax>(),
         };
 
@@ -89,6 +92,22 @@ namespace BoxAverageTracker
         // Blue-zombie Max Ammos not yet known to be George's or the cycle's.
         public int UndecidedMaxes => m_State.OpenRounds.Count;
         public IReadOnlyList<int> UndecidedMaxRounds => m_State.OpenRounds;
+        public IReadOnlyList<int> UnknowableMaxRounds => m_State.Unknowable;
+
+        // Something other than the drops settled a "maybe" (Call of the Dead:
+        // the shocked-kill rule). Returns false if no open one is on that round
+        // or the answer contradicts every case.
+        public bool DecideMaybe(int round, bool george)
+        {
+            int j = m_State.OpenRounds.IndexOf(round);
+            if (j < 0) return false;
+            int tag = 1 << (TagShift + j);
+            var kept = new HashSet<int>(m_State.Cases.Where(k => ((k & tag) != 0) != george));
+            if (kept.Count == 0) return false;
+            m_State.Cases = kept;
+            Resolve();
+            return true;
+        }
 
         public void Reset(string mapId)
         {
@@ -153,6 +172,7 @@ namespace BoxAverageTracker
             // the oldest (this only forgets, it never adds information).
             while (m_State.OpenRounds.Count > MaxOpenMaybes)
             {
+                m_State.Unknowable.Add(m_State.OpenRounds[0]);
                 RemoveTag(0);
             }
         }
@@ -266,6 +286,11 @@ namespace BoxAverageTracker
                     else if (anyNot && !asCycle.SetEquals(asNot))
                     {
                         continue; // still open
+                    }
+                    else if (anyNot)
+                    {
+                        // Both versions have the same future: never knowable.
+                        m_State.Unknowable.Add(m_State.OpenRounds[j]);
                     }
                     // else: proven a cycle drop, or both versions now have the
                     // same future (can never be known): stop tracking it.
