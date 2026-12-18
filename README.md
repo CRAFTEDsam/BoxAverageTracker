@@ -35,5 +35,11 @@ While linked, the partner's tracker shows the host's numbers and does not count 
 ## Entity log (BO1, testing only)
 Groundwork for drop cycle and box location tracking, read from outside the game like the rest of the tracker. Right click > "Debug: log entities (BO1)" writes `EntityLog_<date>.txt` next to the tracker with the map's model list and every script model that spawns, disappears, or is hidden or shown (powerups, box pieces, rubble), with positions. It only reads memory. In co-op it needs to run on the host's PC.
 
+## Cycle panels (BO1)
+Right-click → **Cycle panel options (BO1)** turns each part on or off: Moon box hack locks, Call of the Dead Pack-a-Punch, the last drop line, special rounds, the shocked kills counter, and Moon's teleported / drops left and teleporter timer. The window opens at a default size and fits its height to what is showing; drag its edges to resize (dragging the height turns auto-fit off, **Reset window size** brings it back).
+
+## Weapons per map
+Changes made in **Counting...** and **Trading...** are saved for that map (`MapWeapons.txt` next to the app) and used again next time instead of the defaults. **Reset this map's weapons to default** goes back to the built-in list.
+
 ## Credits
 - Furret for making the original.

@@ -31,6 +31,18 @@
 			<MenuItem Header="Show box cycle (BO1)..." Click="ToggleShowBoxCycle" IsChecked="{Binding ShowBoxCycle}" IsCheckable="True"/>
 			<MenuItem Header="Show drop cycle (BO1)..." Click="ToggleShowDropCycle" IsChecked="{Binding ShowDropCycle}" IsCheckable="True"/>
 			<MenuItem Header="Undo last drop (it was not from the cycle)" Click="UndoLastDropClick" IsCheckable="False"/>
+			<MenuItem Header="Cycle panel options (BO1)">
+				<MenuItem Header="Auto-fit window height" IsCheckable="True" IsChecked="{Binding AutoFitHeight, Mode=TwoWay}"/>
+				<MenuItem Header="Reset window size" Click="ResetWindowSizeClick" IsCheckable="False"/>
+				<Separator/>
+				<MenuItem Header="Box hack locks (Moon)" IsCheckable="True" IsChecked="{Binding OptBoxLocks, Mode=TwoWay}"/>
+				<MenuItem Header="Pack-a-Punch spot (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptPap, Mode=TwoWay}"/>
+				<MenuItem Header="Last drop line" IsCheckable="True" IsChecked="{Binding OptLastDrop, Mode=TwoWay}"/>
+				<MenuItem Header="Special rounds (dogs, monkeys, thief, George, Astronaut)" IsCheckable="True" IsChecked="{Binding OptSpecial, Mode=TwoWay}"/>
+				<MenuItem Header="Shocked kills counter (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptShockKills, Mode=TwoWay}"/>
+				<MenuItem Header="Teleported and drops left (Moon)" IsCheckable="True" IsChecked="{Binding OptMoonRound, Mode=TwoWay}"/>
+				<MenuItem Header="Teleporter timer (Moon)" IsCheckable="True" IsChecked="{Binding OptMoonTeleporter, Mode=TwoWay}"/>
+			</MenuItem>
 			<MenuItem StaysOpenOnClick="True">
 				<MenuItem.Header>
 					<StackPanel Orientation="Horizontal" Width="200">
@@ -61,6 +73,7 @@
 			<MenuItem Header="Debug: log entities (BO1)" Click="ToggleEntityLogging" IsCheckable="True"/>
 			<MenuItem Header="Counting..." Click="ShowCounting" IsCheckable="False"/>
 			<MenuItem Header="Trading..." Click="ShowTrading" IsCheckable="False"/>
+			<MenuItem Header="Reset this map's weapons to default" Click="ResetMapWeaponsClick" IsCheckable="False"/>
 			<MenuItem Header="Load game" Click="LoadGame" IsCheckable="False"/>
             <MenuItem Header="Save game" Click="SaveGame" IsCheckable="False"/>
             <MenuItem Header="Export stats" Click="RightClick_Export" IsCheckable="False"/>
@@ -216,7 +229,7 @@
 
 					<!-- Cycle panels (BO1), design option A. Chips: green = can be next, orange = not allowed yet,
 					     red = used this cycle, purple = box spot locked by a summon (Moon). Only what a player could work out. -->
-					<StackPanel Orientation="Vertical" Margin="12,6,12,0">
+					<StackPanel Orientation="Vertical" Margin="12,6,12,0" Width="{Binding CyclePanelWidth}" HorizontalAlignment="Left">
 						<StackPanel.Resources>
 							<ItemsPanelTemplate x:Key="ChipPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
 							<DataTemplate x:Key="ChipTemplate">
@@ -245,14 +258,18 @@
 							<TextBlock Text="{Binding BoxTitle}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" />
 							<TextBlock Text="{Binding BoxSubtitle}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65" Margin="0,2,0,4"/>
 							<ItemsControl ItemsSource="{Binding BoxCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
-							<ItemsControl ItemsSource="{Binding BoxLocks}" ItemTemplate="{StaticResource LockTemplate}" Margin="0,2,0,0"
-										  Visibility="{Binding ShowBoxLocks, Converter={StaticResource BoolToVis}}"/>
+							<Border Visibility="{Binding OptBoxLocks, Converter={StaticResource BoolToVis}}">
+								<ItemsControl ItemsSource="{Binding BoxLocks}" ItemTemplate="{StaticResource LockTemplate}" Margin="0,2,0,0"
+											  Visibility="{Binding ShowBoxLocks, Converter={StaticResource BoolToVis}}"/>
+							</Border>
 
-							<!-- Pack-a-Punch (Call of the Dead): only changes once it has landed -->
-							<StackPanel Orientation="Vertical" Margin="0,8,0,0" Visibility="{Binding ShowPap, Converter={StaticResource BoolToVis}}">
-								<TextBlock Text="{Binding PapTitle}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Margin="0,0,0,4"/>
-								<ItemsControl ItemsSource="{Binding PapEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
-							</StackPanel>
+							<Border Visibility="{Binding OptPap, Converter={StaticResource BoolToVis}}">
+								<!-- Pack-a-Punch (Call of the Dead): only changes once it has landed -->
+								<StackPanel Orientation="Vertical" Margin="0,8,0,0" Visibility="{Binding ShowPap, Converter={StaticResource BoolToVis}}">
+									<TextBlock Text="{Binding PapTitle}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+									<ItemsControl ItemsSource="{Binding PapEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
+								</StackPanel>
+							</Border>
 						</StackPanel>
 
 						<!-- Drops -->
@@ -264,73 +281,83 @@
 								<TextBlock Text="{Binding DropCount}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Grid.Column="1" Opacity="0.65" VerticalAlignment="Bottom"/>
 							</Grid>
 							<ItemsControl ItemsSource="{Binding DropCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
-							<TextBlock Text="{Binding DropCycleLast}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65"/>
+							<Border Visibility="{Binding OptLastDrop, Converter={StaticResource BoolToVis}}">
+								<TextBlock Text="{Binding DropCycleLast}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65"/>
+							</Border>
 
 							<!-- Moon: this round (teleports reset the drop limit) and the teleporter -->
 							<StackPanel Orientation="Vertical" Visibility="{Binding ShowMoon, Converter={StaticResource BoolToVis}}">
 								<Border Height="1" Background="#23282A" Margin="0,8,0,8"/>
-								<TextBlock Text="This round" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-								<Grid>
-									<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-									<Border CornerRadius="8" Padding="10,6">
-										<Border.Style>
-											<Style TargetType="Border">
-												<Setter Property="Background" Value="#14191B"/>
-												<Style.Triggers>
-													<DataTrigger Binding="{Binding MoonTeleported}" Value="True">
-														<Setter Property="Background" Value="#1F7A35"/>
-													</DataTrigger>
-												</Style.Triggers>
-											</Style>
-										</Border.Style>
-										<TextBlock Text="TELEPORTED" VerticalAlignment="Center" Foreground="White" FontWeight="Bold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
-									</Border>
-									<Border Grid.Column="2" CornerRadius="8" Padding="10,6" Background="#14191B">
+								<StackPanel Visibility="{Binding OptMoonRound, Converter={StaticResource BoolToVis}}">
+									<TextBlock Text="This round" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+									<Grid>
+										<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+										<Border CornerRadius="8" Padding="10,6">
+											<Border.Style>
+												<Style TargetType="Border">
+													<Setter Property="Background" Value="#14191B"/>
+													<Style.Triggers>
+														<DataTrigger Binding="{Binding MoonTeleported}" Value="True">
+															<Setter Property="Background" Value="#1F7A35"/>
+														</DataTrigger>
+													</Style.Triggers>
+												</Style>
+											</Border.Style>
+											<TextBlock Text="TELEPORTED" VerticalAlignment="Center" Foreground="White" FontWeight="Bold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+										</Border>
+										<Border Grid.Column="2" CornerRadius="8" Padding="10,6" Background="#14191B">
+											<Grid>
+												<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+												<TextBlock Text="Drops left" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65" VerticalAlignment="Center"/>
+												<StackPanel Grid.Column="1" Orientation="Horizontal">
+													<TextBlock Text="{Binding MoonDropsLeft}" FontWeight="Bold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}"/>
+													<TextBlock Text="{Binding MoonDropsLimit}" Opacity="0.65" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}"/>
+												</StackPanel>
+											</Grid>
+										</Border>
+									</Grid>
+								</StackPanel>
+								<Border Visibility="{Binding OptMoonTeleporter, Converter={StaticResource BoolToVis}}">
+									<Border CornerRadius="8" Padding="10,6" Background="#14191B" Margin="0,8,0,0">
 										<Grid>
 											<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-											<TextBlock Text="Drops left" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65" VerticalAlignment="Center"/>
-											<StackPanel Grid.Column="1" Orientation="Horizontal">
-												<TextBlock Text="{Binding MoonDropsLeft}" FontWeight="Bold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}"/>
-												<TextBlock Text="{Binding MoonDropsLimit}" Opacity="0.65" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}"/>
+											<StackPanel Orientation="Vertical">
+												<TextBlock Text="Teleporter to No Man's Land" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" />
+												<ItemsControl ItemsSource="{Binding MoonLights}" Margin="0,4,0,0">
+													<ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+													<ItemsControl.ItemTemplate><DataTemplate><Ellipse Width="14" Height="14" Margin="0,0,6,0" Fill="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate>
+												</ItemsControl>
+											</StackPanel>
+											<StackPanel Grid.Column="1" Orientation="Vertical" VerticalAlignment="Center">
+												<TextBlock Text="{Binding MoonTimerLabel}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65" TextAlignment="Right"/>
+												<TextBlock Text="{Binding MoonTimerValue}" FontWeight="Bold" Foreground="#6FB7E8" TextAlignment="Right" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
 											</StackPanel>
 										</Grid>
 									</Border>
-								</Grid>
-								<Border CornerRadius="8" Padding="10,6" Background="#14191B" Margin="0,8,0,0">
-									<Grid>
-										<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-										<StackPanel Orientation="Vertical">
-											<TextBlock Text="Teleporter to No Man's Land" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" />
-											<ItemsControl ItemsSource="{Binding MoonLights}" Margin="0,4,0,0">
-												<ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-												<ItemsControl.ItemTemplate><DataTemplate><Ellipse Width="14" Height="14" Margin="0,0,6,0" Fill="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate>
-											</ItemsControl>
-										</StackPanel>
-										<StackPanel Grid.Column="1" Orientation="Vertical" VerticalAlignment="Center">
-											<TextBlock Text="{Binding MoonTimerLabel}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65" TextAlignment="Right"/>
-											<TextBlock Text="{Binding MoonTimerValue}" FontWeight="Bold" Foreground="#6FB7E8" TextAlignment="Right" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
-										</StackPanel>
-									</Grid>
 								</Border>
 							</StackPanel>
 
 							<!-- Special rounds: dogs / monkeys / thief, George (CotD), Astronaut (Moon) -->
-							<StackPanel Orientation="Vertical" Visibility="{Binding ShowSpecial, Converter={StaticResource BoolToVis}}">
-								<Border Height="1" Background="#23282A" Margin="0,8,0,8"/>
-								<TextBlock Text="{Binding SpecialTitle}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Margin="0,0,0,4"/>
-								<ItemsControl ItemsSource="{Binding SpecialRows}" ItemTemplate="{StaticResource RowTemplate}"/>
-								<Border CornerRadius="8" Padding="10,6" Background="#14191B" Margin="0,6,0,0"
-										Visibility="{Binding ShowSpecialBig, Converter={StaticResource BoolToVis}}">
-									<Grid>
-										<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-										<TextBlock Text="{Binding SpecialBigLabel}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-										<TextBlock Grid.Column="1" Text="{Binding SpecialBigValue}" FontWeight="Bold" Foreground="#6FB7E8" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}">
-											<TextBlock.LayoutTransform><ScaleTransform ScaleX="1.4" ScaleY="1.4"/></TextBlock.LayoutTransform>
-										</TextBlock>
-									</Grid>
-								</Border>
-								<TextBlock Text="{Binding SpecialNote}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65" Margin="0,4,0,0"/>
-							</StackPanel>
+							<Border Visibility="{Binding OptSpecial, Converter={StaticResource BoolToVis}}">
+								<StackPanel Orientation="Vertical" Visibility="{Binding ShowSpecial, Converter={StaticResource BoolToVis}}">
+									<Border Height="1" Background="#23282A" Margin="0,8,0,8"/>
+									<TextBlock Text="{Binding SpecialTitle}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+									<ItemsControl ItemsSource="{Binding SpecialRows}" ItemTemplate="{StaticResource RowTemplate}"/>
+									<StackPanel Visibility="{Binding OptShockKills, Converter={StaticResource BoolToVis}}">
+										<Border CornerRadius="8" Padding="10,6" Background="#14191B" Margin="0,6,0,0"
+												Visibility="{Binding ShowSpecialBig, Converter={StaticResource BoolToVis}}">
+											<Grid>
+												<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+												<TextBlock Text="{Binding SpecialBigLabel}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+												<TextBlock Grid.Column="1" Text="{Binding SpecialBigValue}" FontWeight="Bold" Foreground="#6FB7E8" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}">
+													<TextBlock.LayoutTransform><ScaleTransform ScaleX="1.4" ScaleY="1.4"/></TextBlock.LayoutTransform>
+												</TextBlock>
+											</Grid>
+										</Border>
+										<TextBlock Text="{Binding SpecialNote}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65" Margin="0,4,0,0"/>
+									</StackPanel>
+								</StackPanel>
+							</Border>
 						</StackPanel>
 					</StackPanel>
 				</StackPanel>
