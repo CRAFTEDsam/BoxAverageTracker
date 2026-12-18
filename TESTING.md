@@ -26,6 +26,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 | Green | Can be next |
 | Orange | Still to come this cycle, but not allowed right now (e.g. Death Machine before power) |
 | Red, struck through | Already used this cycle |
+| Grey "(here)" | Where the box is (only once it has been hit there) |
 | Purple (Moon only) | Box spot locked by a Hacker summon |
 
 ---
@@ -45,10 +46,10 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] *Reset this map's weapons to default* restores the built-in list.
 
 **Box cycle**
-- [ ] The panel **never shows where the box is**: every spot is always listed, and you find the box yourself.
-- [ ] Spot names are correct for the map (write down where the box actually is).
-- [ ] At the start it says "Use the box to start tracking" until someone uses the box.
-- [ ] After a teddy bear, the chips stay as they were ("Box moved: updates once it is used at its new spot") until someone uses the box at its new spot; then the green chips match what is still possible. **If the chips change before anyone has used the box at its new spot, report it.**
+- [ ] Every spot is always listed. Spot names are correct for the map (write down where the box actually is).
+- [ ] The box's location is **only shown after it has been hit there**: at the start it says "Box location unknown / Hit the box to start tracking".
+- [ ] Once hit, the title says "Box at …" and that spot shows as a grey **(here)** chip, not red.
+- [ ] After a teddy bear: the title says "Box moved", the spot it left turns red, and nothing shows where it went until someone hits the box at its new spot. **If the new location shows before anyone has hit the box there, report it.**
 - [ ] The first cycle can start anywhere, so early on many spots stay green. That is expected. It should narrow down as the box moves.
 - [ ] "Next move may start a new cycle" appears when it should.
 - [ ] Fire Sale does not count as a box move.
