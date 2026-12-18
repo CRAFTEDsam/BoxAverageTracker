@@ -78,7 +78,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
   - A blue-zombie Max Ammo is marked "George's or the cycle's" until later drops (or 19 shocked kills) prove which it was. **Write down every blue-zombie Max Ammo and its round.**
   - **Shocked kills left** counts electrified zombie kills on rounds where a George max could be due; otherwise shows "—" with a reason ("No George max this round", etc.). Count blue kills yourself and compare.
   - George's own Wunderwaffe / Death Machine drop (with a perk bottle) is left out.
-- [ ] **Easter egg Wunderwaffe**: if you finish the egg, its reward by the metal door should be left out (please log this one).
+- [ ] **Easter egg Wunderwaffe**: if you finish the egg, its reward (at its fixed spot by the metal door) should be left out: "Last: Easter egg Wunderwaffe (not from the cycle)".
 
 ### Shi No Numa, Der Riese, Kino — dog rounds
 - [ ] Dog round Max Ammo is left out and counted as a special max.
@@ -127,4 +127,3 @@ Especially useful notes to write down during a game:
 
 - Carpenter is left off the list (treated as skipped) until one drops, because the tracker can't see broken windows.
 - If the app is opened mid-game, some things are shown as unknown until they happen again (power round, first special round, Quick Revive bought).
-- The Easter egg Wunderwaffe check uses an estimated area around the egg door until we have a log of it.
