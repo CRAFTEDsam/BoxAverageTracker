@@ -287,6 +287,7 @@ namespace BoxAverageTracker
                 int round = T5Round.Read(m_CycleNames);
                 if (round > 0) m_Round = round;
                 NotePerkIcon(T5Round.PerkIconSeen, m_Round);
+                NoteQuickRevive(T5Round.QuickReviveIconSeen);
             }
 
             m_BoxCycle.Update(entities, m_CycleNames, mapId, m_Round);

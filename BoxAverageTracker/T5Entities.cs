@@ -188,11 +188,13 @@ namespace BoxAverageTracker
         // Whether the last Read saw a perk icon (_zombiemode_perks.gsc
         // perk_hud_create: "specialty_<perk>_zombies"), i.e. someone has a perk.
         public static bool PerkIconSeen { get; private set; }
+        // Quick Revive's icon (specialty_quickrevive_zombies) in the last Read.
+        public static bool QuickReviveIconSeen { get; private set; }
 
         // 0 when the round can't be read.
         public static int Read(T5NameCache names)
         {
-            bool perk = false;
+            bool perk = false, quickRevive = false;
             byte[] block = T5Entities.ReadBytes(HudElemAddress, HudElemSize * HudElemCount);
             if (block == null)
             {
@@ -222,6 +224,7 @@ namespace BoxAverageTracker
                     if (name.StartsWith("specialty_") && name.Contains("_zombies"))
                     {
                         perk = true;
+                        if (name.Contains("quickrevive")) quickRevive = true;
                     }
                     if (chalkCount >= 0 && name.StartsWith("hud_chalk_") && int.TryParse(name.Substring(10), out int n) && n >= 1 && n <= 5)
                     {
@@ -232,6 +235,7 @@ namespace BoxAverageTracker
             }
 
             PerkIconSeen = perk;
+            QuickReviveIconSeen = quickRevive;
             if (chalkCount == -1) return chalkSum;
             return chalkCount >= 1 && chalkCount <= 2 ? chalkSum : 0;
         }

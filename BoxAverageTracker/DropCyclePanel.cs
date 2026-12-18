@@ -224,6 +224,7 @@ namespace BoxAverageTracker
             m_PerkRound = 0;
             m_PowerRoundPending = false;
             m_PerkRoundPending = false;
+            m_QuickReviveBought = false;
             m_PerkSeen = false;
             m_PerkChecked = false;
             m_Scanned = false;
@@ -255,7 +256,11 @@ namespace BoxAverageTracker
                         if (now < m_DeathMachineUntil) a[i] = DropCycleTracker.NotAllowed;
                         else if (now < m_DeathMachineUnsureUntil) a[i] = DropCycleTracker.Unknown;
                         else if (PowerOn) a[i] = DropCycleTracker.Allowed;
-                        else a[i] = DropCycleTracker.Unknown; // solo + Quick Revive allows it before power
+                        // Before power (minigun_no_drop): only in solo, and only once
+                        // Quick Revive has been bought (its icon was seen).
+                        else if (m_Players.Count > 1) a[i] = DropCycleTracker.NotAllowed;
+                        else if (m_QuickReviveBought) a[i] = DropCycleTracker.Allowed;
+                        else a[i] = m_KnowsFromStart ? DropCycleTracker.NotAllowed : DropCycleTracker.Unknown;
                         break;
 
                     case "carpenter":   // needs 5 fully torn-down windows: not tracked
@@ -532,6 +537,11 @@ namespace BoxAverageTracker
                 }
             }
         }
+
+        // Solo: Quick Revive bought at least once (level.solo_lives_given > 0;
+        // its icon goes when it is used, the purchase still counts).
+        private bool m_QuickReviveBought;
+        public void NoteQuickRevive(bool icon) { if (icon) m_QuickReviveBought = true; }
 
         // From the HUD reader: whether someone has a perk icon now.
         public void NotePerk(bool perkIcon, int round)
@@ -1117,6 +1127,14 @@ namespace BoxAverageTracker
                 m_Drops.Scan(entities, m_CycleNames, mapId, m_BoxCycle, round);
                 PublishDropCycle(mapId);
                 UpdatePap(entities, mapId, m_Drops.PowerOn);
+            }
+        }
+
+        private void NoteQuickRevive(bool icon)
+        {
+            lock (m_DropsLock)
+            {
+                m_Drops.NoteQuickRevive(icon);
             }
         }
 
