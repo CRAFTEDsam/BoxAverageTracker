@@ -42,6 +42,14 @@ namespace BoxAverageTracker
     //  - Powerups from the QED (good or bad) spawn where it exploded, from
     //    specific_powerup_drop: not from the cycle. The thrown QED is found by
     //    a model name containing "quantum".
+    //
+    // Teleporters (a player jumping across the map counts as a teleport):
+    //  - Der Riese (special_powerup_drop): the mainframe drop about 2 s after
+    //    a teleport takes from the cycle on rounds 1-10; from round 11 it is
+    //    random from the whole list and not from the cycle.
+    //  - Kino (eeroom_powerup_drop): the powerup that can appear after a
+    //    teleport is a set random one, not from the cycle.
+    //  - Ascension: the Double Points from the rocket at a fixed spot.
     // Anything else out of the cycle (Easter egg Wunderwaffe...) can be
     // taken back with "Undo last drop".
     public class DropWatcher
@@ -129,6 +137,13 @@ namespace BoxAverageTracker
         private readonly Dictionary<int, T5Entity> m_QedLive = new Dictionary<int, T5Entity>();
         private readonly List<Tuple<float, float, float, DateTime>> m_QedBursts = new List<Tuple<float, float, float, DateTime>>();
 
+        // Teleports: a player that moved this far in one scan.
+        private const float TeleportJump = 500f;
+        private const double TeleportDropSeconds = 6.0;
+        private const double KinoTeleportSeconds = 10.0;
+        private readonly Dictionary<int, T5Entity> m_Players = new Dictionary<int, T5Entity>();
+        private DateTime m_LastTeleport = DateTime.MinValue;
+
         private DateTime m_DeathMachineUntil = DateTime.MinValue;
         private DateTime m_DeathMachineUnsureUntil = DateTime.MinValue;
         private bool m_KnowsFromStart;
@@ -143,6 +158,8 @@ namespace BoxAverageTracker
             m_RecentPerkBottles.Clear();
             m_Electrified.Clear();
             m_QedLive.Clear();
+            m_Players.Clear();
+            m_LastTeleport = DateTime.MinValue;
             m_QedBursts.Clear();
             m_DeathMachineUntil = DateTime.MinValue;
             m_DeathMachineUnsureUntil = DateTime.MinValue;
@@ -226,6 +243,7 @@ namespace BoxAverageTracker
             }
 
             TrackQeds(entities, names, now);
+            TrackTeleports(entities, now);
 
             int[] allowed = AllowedNow(box);
             var present = new HashSet<int>();
@@ -296,7 +314,8 @@ namespace BoxAverageTracker
                 }
             }
 
-            foreach (var seen in m_Powerups.Values.Where(s => !s.Classified && (now - s.Spawned).TotalSeconds >= ClassifyDelaySeconds).ToList())
+            double delay = mapId == "zombie_theater" ? KinoTeleportSeconds : ClassifyDelaySeconds;
+            foreach (var seen in m_Powerups.Values.Where(s => !s.Classified && (now - s.Spawned).TotalSeconds >= delay).ToList())
             {
                 changed |= Classify(seen, mapId);
             }
@@ -316,6 +335,28 @@ namespace BoxAverageTracker
                 case "bonus_points":
                     LastEvent = Pretty(seen.Powerup) + " (not from the cycle)";
                     return true;
+            }
+
+            // Teleporter drops.
+            bool afterTeleport = (seen.Spawned - m_LastTeleport).TotalSeconds <= TeleportDropSeconds && seen.Spawned >= m_LastTeleport;
+            if (afterTeleport && mapId == "zombie_cod5_factory" && seen.Round > 10)
+            {
+                LastEvent = Pretty(seen.Powerup) + " from the teleporter (round 11+: not from the cycle)";
+                return true;
+            }
+            // Kino: the drop is placed a few seconds before the players are
+            // teleported to the secret rooms (classified late on Kino, below).
+            bool nearTeleport = Math.Abs((seen.Spawned - m_LastTeleport).TotalSeconds) <= KinoTeleportSeconds;
+            if (nearTeleport && mapId == "zombie_theater")
+            {
+                LastEvent = Pretty(seen.Powerup) + " after the teleporter (not from the cycle)";
+                return true;
+            }
+            if (mapId == "zombie_cosmodrome" && seen.Powerup == "double_points"
+                && Math.Abs(seen.X - 1379f) < 100f && Math.Abs(seen.Y - 380.5f) < 100f)
+            {
+                LastEvent = "Double Points from the rocket (not from the cycle)";
+                return true;
             }
 
             // Moon: from the QED (spawned where it exploded).
@@ -528,6 +569,21 @@ namespace BoxAverageTracker
         // Electrified zombies, and how many died (George's Max Ammo rolls on
         // each). The flag is cleared on death (actor_killed_override), or by
         // a Human Gun hit, which leaves the zombie alive and does not roll.
+        // Player entities are numbers 0-3 (clients), with no AI actor.
+        private void TrackTeleports(List<T5Entity> entities, DateTime now)
+        {
+            foreach (var e in entities)
+            {
+                if (e.Number >= 4 || e.ActorPointer != 0) continue;
+                if (m_Players.TryGetValue(e.Number, out T5Entity before)
+                    && Dist(before.X, before.Y, before.Z, e.X, e.Y, e.Z) > TeleportJump)
+                {
+                    m_LastTeleport = now;
+                }
+                m_Players[e.Number] = e;
+            }
+        }
+
         private void TrackQeds(List<T5Entity> entities, T5NameCache names, DateTime now)
         {
             var live = new HashSet<int>();
