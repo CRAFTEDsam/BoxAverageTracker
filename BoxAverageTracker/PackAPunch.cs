@@ -124,8 +124,8 @@ namespace BoxAverageTracker
             foreach (var e in entities)
             {
                 string model = names.Model(e.ModelIndex);
-                if (model.StartsWith("zombie_vending_jugg")) anchors.Add(Tuple.Create("Jug", e.X, e.Y));
-                else if (model.StartsWith("zombie_vending_marathon")) anchors.Add(Tuple.Create("Stam", e.X, e.Y));
+                if (model.StartsWith("zombie_vending_jugg")) anchors.Add(Tuple.Create("Juggernog", e.X, e.Y));
+                else if (model.StartsWith("zombie_vending_marathon")) anchors.Add(Tuple.Create("Stamin-Up", e.X, e.Y));
             }
             foreach (var s in box.Spots)
             {

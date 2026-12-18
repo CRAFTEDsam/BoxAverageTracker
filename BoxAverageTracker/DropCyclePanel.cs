@@ -385,11 +385,8 @@ namespace BoxAverageTracker
             }
             else
             {
-                // First one: unlocks 1-3 rounds after power, and George has to
-                // be angry to electrify zombies. Shown as "this round or later".
-                if (!PowerOn) return "after power";
-                int first = Math.Max(m_PowerRound > 0 ? m_PowerRound + 1 : 1, round);
-                return "round " + first + "+";
+                // First one: the rule, not a round.
+                return "1, 2, 3+ rounds after power";
             }
 
             if (round > 0)
@@ -422,10 +419,8 @@ namespace BoxAverageTracker
             }
             else
             {
-                if (!PowerOn) return kind == "monkey" ? "1-3 rounds after power and a perk" : "1-3 rounds after power";
-                if (m_PowerRound == 0) return "unknown until the first one";
-                options.Add(m_PowerRound + 1); options.Add(m_PowerRound + 2); options.Add(m_PowerRound + 3);
-                if (kind == "monkey") note = " (counted from power; later if nobody had a perk yet)";
+                // First monkey / thief round: the rule, not a round.
+                return kind == "monkey" ? "1-3 rounds after power is on and a perk is bought" : "1-3 rounds after power";
             }
 
             // Rounds already played without one are out.
