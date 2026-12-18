@@ -60,8 +60,8 @@ namespace BoxAverageTracker
         }
 
         // fonts (shared by the cycle panels)
-        public static DependencyProperty CycleFontFamilyProperty = DependencyProperty.Register("CycleFontFamily", typeof(FontFamily), typeof(MainWindow), new PropertyMetadata(new FontFamily(), SaveApplicationConfig));
-        public static DependencyProperty CycleForegroundProperty = DependencyProperty.Register("CycleForeground", typeof(Brush), typeof(MainWindow), new PropertyMetadata(Brushes.White, SaveApplicationConfig));
+        public static DependencyProperty CycleFontFamilyProperty = DependencyProperty.Register("CycleFontFamily", typeof(FontFamily), typeof(MainWindow), new PropertyMetadata(new FontFamily("Inter, Segoe UI"), SaveApplicationConfig));
+        public static DependencyProperty CycleForegroundProperty = DependencyProperty.Register("CycleForeground", typeof(Brush), typeof(MainWindow), new PropertyMetadata(FrozenBrush(232, 236, 235), SaveApplicationConfig));
         public static DependencyProperty CycleSizeProperty = DependencyProperty.Register("CycleSize", typeof(float), typeof(MainWindow), new PropertyMetadata(25f, SaveApplicationConfig));
         public static DependencyProperty CycleFontWeightProperty = DependencyProperty.Register("CycleFontWeight", typeof(FontWeight), typeof(MainWindow), new PropertyMetadata(FontWeights.Normal, SaveApplicationConfig));
         public static DependencyProperty CycleFontStyleProperty = DependencyProperty.Register("CycleFontStyle", typeof(FontStyle), typeof(MainWindow), new PropertyMetadata(FontStyles.Normal, SaveApplicationConfig));
@@ -148,14 +148,18 @@ namespace BoxAverageTracker
         // Called from LoadApplicationConfig / SaveApplicationConfig.
         private void LoadCycleConfig(string[] fileText, string fallbackFont, string fallbackColor, string fallbackSize)
         {
-            CycleFontFamily = new FontFamily(GetConfigValue(fileText, "CycleFont", fallbackFont));
-            CycleForeground = new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(GetConfigValue(fileText, "CycleColor", fallbackColor)));
+            // Configs from before the panel design (CyclePanelsVersion < 3) get
+            // the design's font and colour once; after that the player's choice.
+            int.TryParse(GetConfigValue(fileText, "CyclePanelsVersion", "1"), out int panelsVersion);
+            bool designDefaults = panelsVersion < 3;
+            CycleFontFamily = new FontFamily(designDefaults ? "Inter, Segoe UI" : GetConfigValue(fileText, "CycleFont", "Inter, Segoe UI"));
+            CycleForeground = new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(designDefaults ? "#FFE8ECEB" : GetConfigValue(fileText, "CycleColor", "#FFE8ECEB")));
             CycleSize = float.Parse(GetConfigValue(fileText, "CycleSize", fallbackSize));
             CycleFontStyle = (FontStyle)(new FontStyleConverter()).ConvertFromString(GetConfigValue(fileText, "CycleStyle", "Normal"));
             CycleFontWeight = (FontWeight)(new FontWeightConverter()).ConvertFromString(GetConfigValue(fileText, "CycleWeight", "Normal"));
             // The panels are on by default; configs from before the new panels
             // (no CyclePanelsVersion) get them turned on once.
-            bool newPanels = GetConfigValue(fileText, "CyclePanelsVersion", "1") == "1";
+            bool newPanels = panelsVersion < 2;
             ShowBoxCycle = newPanels || bool.Parse(GetConfigValue(fileText, "ShowBoxCycle", "True"));
             ShowDropCycle = newPanels || bool.Parse(GetConfigValue(fileText, "ShowDropCycle", "True"));
             LoadPanelOptions(fileText);
@@ -170,7 +174,7 @@ namespace BoxAverageTracker
             toWrite.WriteLine("CycleWeight=" + CycleFontWeight);
             toWrite.WriteLine("ShowBoxCycle=" + ShowBoxCycle);
             toWrite.WriteLine("ShowDropCycle=" + ShowDropCycle);
-            toWrite.WriteLine("CyclePanelsVersion=2");
+            toWrite.WriteLine("CyclePanelsVersion=3");
             SavePanelOptions(toWrite);
         }
 
