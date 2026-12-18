@@ -734,6 +734,34 @@ namespace BoxAverageTracker
             return true;
         }
 
+        // Fixes from the drop history (right-click / double-click on an entry).
+        public void RemoveHistory(int index)
+        {
+            if (!Cycle.RemoveAt(index, out bool used)) return;
+            if (used && m_DropsSinceReset > 0) m_DropsSinceReset--;
+            CarpenterListed = Cycle.HasCounted("carpenter");
+            LastEvent = "drop removed from the history";
+        }
+
+        public void InsertHistory(int index, string powerup)
+        {
+            if (!Cycle.InsertBefore(index, powerup, out bool used)) return;
+            if (used) m_DropsSinceReset++;
+            if (powerup == "carpenter") CarpenterListed = true;
+            LastEvent = Pretty(powerup) + " added to the history (missed)";
+        }
+
+        public void MarkGeorgeHistory(int index)
+        {
+            if (!Cycle.MarkGeorgeAt(index, out bool used))
+            {
+                LastEvent = "George max already marked within 3 rounds: nothing changed";
+                return;
+            }
+            if (used && m_DropsSinceReset > 0) m_DropsSinceReset--;
+            LastEvent = "George max marked from the history";
+        }
+
         // "George max" button: the player knows a Max Ammo was George's.
         public void MarkGeorgeMax(int round)
         {
@@ -1370,13 +1398,13 @@ namespace BoxAverageTracker
 
         private void RemoveDropClicked(string powerup)
         {
-            lock (m_DropsLock)
-            {
+            // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 if (!m_Drops.RemoveDrop(powerup)) return;
                 m_DropCycleShown = null;
                 m_SpecialShown = null;
                 PublishDropCycle(m_CycleMapId);
-            }
+            } });
         }
 
         private void DropsLeftMinusClick(object sender, RoutedEventArgs e) => AdjustDropsLeft(-1);
@@ -1384,40 +1412,40 @@ namespace BoxAverageTracker
 
         private void AdjustDropsLeft(int change)
         {
-            lock (m_DropsLock)
-            {
+            // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 m_Drops.AdjustDropsLeft(m_CycleMapId, change);
                 m_DropCycleShown = null;
                 m_MoonShown = null;
                 PublishDropCycle(m_CycleMapId);
-            }
+            } });
         }
 
         private void MarkGeorgeMaxClick(object sender, RoutedEventArgs e)
         {
-            lock (m_DropsLock)
-            {
+            // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 m_Drops.MarkGeorgeMax(m_Round);
                 m_DropCycleShown = null;
                 m_SpecialShown = null;
                 PublishDropCycle(m_CycleMapId);
-            }
+            } });
         }
 
         private void MarkDropSeen(string powerup)
         {
-            lock (m_DropsLock)
-            {
+            // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 m_Drops.MarkSeen(powerup);
                 m_DropCycleShown = null;
                 PublishDropCycle(m_CycleMapId);
-            }
+            } });
         }
 
         private void UndoLastDropClick(object sender, RoutedEventArgs e)
         {
-            lock (m_DropsLock)
-            {
+            // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 string last = m_Drops.Cycle.LastDrop;
                 if (m_Drops.Cycle.Undo())
                 {
@@ -1425,7 +1453,7 @@ namespace BoxAverageTracker
                     m_DropCycleShown = null;
                     PublishDropCycle(m_CycleMapId);
                 }
-            }
+            } });
         }
 
         // Called from UpdateCycles on every scan.
@@ -1556,6 +1584,7 @@ namespace BoxAverageTracker
                 SetValue(MoonTeleporterProperty, moonGate);
             });
             DropCycleEntries = new ObservableCollection<CycleEntry>(entries);
+            PublishDropHistory();
         }
 
         private static string StateCode(CycleEntry e) => e.Kind;

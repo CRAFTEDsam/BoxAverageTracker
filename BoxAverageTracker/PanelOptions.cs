@@ -42,6 +42,8 @@ namespace BoxAverageTracker
             (OptMoonTeleporterProperty, "OptMoonTeleporter"),
             (OptLegendProperty, "OptLegend"),
             (ClassicLayoutProperty, "ClassicLayout"),
+            (OptDropHistoryProperty, "OptDropHistory"),
+            (OptBoxHistoryProperty, "OptBoxHistory"),
         };
 
         private static void OptionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

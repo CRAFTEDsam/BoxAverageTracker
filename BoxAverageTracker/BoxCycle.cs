@@ -171,6 +171,14 @@ namespace BoxAverageTracker
         // panel keeps showing the cycle as it was at the last use, so it
         // never tells anyone where the box went before they find it.
         private int m_RevealedSpot = -1;
+
+        // Every spot the box has been at, in order, with the round it got
+        // there. A spot is only named once the box was hit there: until then
+        // players don't know it either.
+        public class HistoryEntry { public int Spot; public int Round; public bool Revealed; }
+        private readonly List<HistoryEntry> m_History = new List<HistoryEntry>();
+        public IReadOnlyList<HistoryEntry> History => m_History;
+        public string SpotName(int spot) => spot >= 0 && spot < m_Spots.Count ? m_Spots[spot].Name : "?";
         private List<KeyValuePair<string, SpotState>> m_ShownView;
         private string m_ShownNewCycle = "";
         private HashSet<int> m_SpinEntities = new HashSet<int>();
@@ -204,6 +212,7 @@ namespace BoxAverageTracker
             if (used)
             {
                 m_RevealedSpot = m_Current;
+                if (m_History.Count > 0 && m_History[m_History.Count - 1].Spot == m_Current) m_History[m_History.Count - 1].Revealed = true;
                 m_ShownView = View(out m_ShownNewCycle);
             }
         }
@@ -237,6 +246,7 @@ namespace BoxAverageTracker
         public void Reset()
         {
             m_RevealedSpot = -1;
+            m_History.Clear();
             m_ShownView = null;
             m_ShownNewCycle = "";
             m_SpinEntities = new HashSet<int>();
@@ -303,6 +313,7 @@ namespace BoxAverageTracker
                 if (m_Current < 0 || m_Cases.Count == 0)
                 {
                     StartAt(spot); // start of the game, or tracker opened mid-game
+                    m_History.Add(new HistoryEntry { Spot = spot, Round = m_Round });
                 }
                 else if (spot != m_Current)
                 {
@@ -315,6 +326,7 @@ namespace BoxAverageTracker
                     else
                     {
                         Move(spot);
+                        m_History.Add(new HistoryEntry { Spot = spot, Round = m_Round });
                     }
                 }
             }

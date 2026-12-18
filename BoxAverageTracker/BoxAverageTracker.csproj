@@ -142,6 +142,7 @@
     <Compile Include="PanelOptions.cs" />
     <Compile Include="Converters.cs" />
     <Compile Include="FlowColumns.cs" />
+    <Compile Include="HistoryPanel.cs" />
     <Compile Include="TradeWeapons.xaml.cs">
       <DependentUpon>TradeWeapons.xaml</DependentUpon>
     </Compile>

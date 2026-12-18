@@ -400,6 +400,76 @@ namespace BoxAverageTracker
             return round;
         }
 
+        // The drop history, for the panel: every counted drop in order.
+        // Index is the drop's place in the event log (pass it back to the
+        // methods below). Kind: "cycle", "maybe" (George's or the cycle's),
+        // "george".
+        public class HistoryItem { public int Index; public string Powerup; public int Round; public string Kind; }
+
+        public List<HistoryItem> History()
+        {
+            var list = new List<HistoryItem>();
+            var sure = SureGeorgeOpenRounds;
+            for (int i = 0; i < m_Events.Count; i++)
+            {
+                var e = m_Events[i];
+                if (e.Kind == EventKind.Decide || e.Kind == EventKind.CountReset) continue;
+                string kind = e.Kind == EventKind.George ? "george" : e.Kind == EventKind.Drop ? "cycle" : "maybe";
+                list.Add(new HistoryItem { Index = i, Powerup = e.Powerup, Round = e.Round, Kind = kind });
+            }
+            // A "maybe" that later drops proved: show what it turned out to be.
+            var georgeRounds = new HashSet<int>(m_State.George.Select(g => g.Round));
+            var open = new HashSet<int>(m_State.OpenRounds);
+            foreach (var h in list.Where(h => h.Kind == "maybe"))
+            {
+                if (!open.Contains(h.Round) && !m_State.Unknowable.Contains(h.Round))
+                    h.Kind = georgeRounds.Contains(h.Round) ? "george" : "cycle";
+            }
+            return list;
+        }
+
+        // History fixes. Each rebuilds the cycle from the start with the
+        // change. usedRoundDrop: it counted (or now counts) toward this
+        // round's drops.
+        public bool RemoveAt(int index, out bool usedRoundDrop)
+        {
+            usedRoundDrop = false;
+            if (index < 0 || index >= m_Events.Count || m_Events[index].Kind == EventKind.Decide || m_Events[index].Kind == EventKind.CountReset) return false;
+            usedRoundDrop = CountedThisPeriod(index);
+            m_Events.RemoveAt(index);
+            Rebuild();
+            return true;
+        }
+
+        // A drop nobody saw, just before the drop at index (or at the end).
+        public bool InsertBefore(int index, string powerup, out bool usedRoundDrop)
+        {
+            usedRoundDrop = false;
+            if (index < 0 || index > m_Events.Count) return false;
+            int round = index < m_Events.Count ? m_Events[index].Round : CurrentRound;
+            var allowed = m_Pool.Select(p => NeverSkipped.Contains(p) ? Allowed : Unknown).ToArray();
+            m_Events.Insert(index, new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = allowed, Round = round });
+            usedRoundDrop = CountedThisPeriod(index);
+            Rebuild();
+            return true;
+        }
+
+        // The Max Ammo at index was George's. False (nothing changes) if it
+        // isn't a Max Ammo, is already George's, or George already has a max
+        // within 3 rounds of it.
+        public bool MarkGeorgeAt(int index, out bool usedRoundDrop)
+        {
+            usedRoundDrop = false;
+            if (index < 0 || index >= m_Events.Count) return false;
+            var e = m_Events[index];
+            if (e.Powerup != "full_ammo" || !IsCycleCount(e)) return false;
+            if (e.Round > 0 && m_Events.Where((x, j) => j != index && x.Kind == EventKind.George && x.Round > 0).Any(x => Math.Abs(x.Round - e.Round) < 4)) return false;
+            usedRoundDrop = CountedThisPeriod(index);
+            m_Events[index] = new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = e.Round };
+            Rebuild();
+            return true;
+        }
+
         public bool HasCounted(string powerup) => m_Events.Any(e => IsCycleCount(e) && e.Powerup == powerup);
 
         private void Rebuild()
