@@ -79,6 +79,7 @@ namespace BoxAverageTracker
         // _ZOMBIE_ACTOR_FLAG_LAUNCH_RAGDOLL = 0: set by the flinger (fling_zombie,
         // zombie_coast_flinger.gsc), which also sets no_powerups.
         private const int FlungBit = 1 << 0;
+        private const int MaxPlayers = 4;
         private const float FlungDistance = 400f; // ragdolls fly: allow more room
         private const int ActorClientFlagsOffset = 0xE4;
 
@@ -157,6 +158,7 @@ namespace BoxAverageTracker
             seen.Applied = true;
             foreach (var effect in seen.Pending) effect();
             seen.Pending.Clear();
+            ShockLog?.Invoke("DROP-COUNTED " + seen.Powerup + " -> " + LastEvent);
             if (seen.Powerup == "carpenter" && seen.FromCycle) CarpenterListed = true;
             return true;
         }
@@ -528,7 +530,12 @@ namespace BoxAverageTracker
                     Classify(gone, mapId);
                 }
                 changed |= ApplyIfNoticed(gone); // not noticed: as if it never dropped
-                if (!gone.Applied) m_Unnoticed.Add(Tuple.Create(gone, now));
+                if (!gone.Applied)
+                {
+                    m_Unnoticed.Add(Tuple.Create(gone, now));
+                    ShockLog?.Invoke("DROP-UNNOTICED " + gone.Powerup + " players=" + m_Players.Count
+                        + " nearest=" + (m_Players.Count == 0 ? "none" : ((int)m_Players.Values.Min(p => Dist(p.X, p.Y, p.Z, gone.LastX, gone.LastY, gone.LastZ))).ToString()));
+                }
             }
 
             double delay = mapId == "zombie_theater" ? KinoTeleportSeconds : ClassifyDelaySeconds;
@@ -680,7 +687,7 @@ namespace BoxAverageTracker
 
             foreach (var ent in entities)
             {
-                if (ent.ActorPointer == 0 || ent.Hidden) continue; // living AI only, not corpses
+                if (ent.ActorPointer == 0 || ent.Hidden || ent.Number < MaxPlayers) continue; // living AI only, not corpses or players
                 if (names.Model(ent.ModelIndex).StartsWith(special[0]))
                 {
                     m_SpecialLastSeen = now;
@@ -957,7 +964,9 @@ namespace BoxAverageTracker
             bool teleported = false;
             foreach (var e in entities)
             {
-                if (e.Number >= 4 || e.ActorPointer != 0) continue;
+                // Entities 0-3 are always the players (MAX_CLIENTS = 4). Their
+                // actor field isn't always 0, so go by the number alone.
+                if (e.Number >= MaxPlayers) continue;
                 if (m_Players.TryGetValue(e.Number, out T5Entity before)
                     && Dist(before.X, before.Y, before.Z, e.X, e.Y, e.Z) > TeleportJump)
                 {
@@ -1081,7 +1090,7 @@ namespace BoxAverageTracker
             var live = new Dictionary<int, T5Entity>();
             foreach (var ent in entities)
             {
-                if (ent.ActorPointer == 0) continue;
+                if (ent.ActorPointer == 0 || ent.Number < MaxPlayers) continue; // zombies only, never a player
                 live[ent.Number] = ent;
                 int flags = BoxTracker.ReadInt(ent.ActorPointer + ActorClientFlagsOffset);
                 if ((flags & ElectrifiedBit) == 0) continue;
