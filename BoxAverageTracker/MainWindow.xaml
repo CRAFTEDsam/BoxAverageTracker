@@ -224,6 +224,12 @@
 									<TextBlock Text="{Binding Name}" Foreground="{Binding Color}" TextDecorations="{Binding Decorations}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"/>
 								</Border>
 							</DataTemplate>
+							<DataTemplate x:Key="LockTemplate">
+								<StackPanel Orientation="Vertical" Margin="0,2,0,2">
+									<TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}"/>
+									<TextBlock Text="{Binding Value}" Foreground="{Binding Color}" Margin="14,0,0,0" TextWrapping="Wrap" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"/>
+								</StackPanel>
+							</DataTemplate>
 							<DataTemplate x:Key="RowTemplate">
 								<Grid Margin="0,1,0,1">
 									<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -239,7 +245,7 @@
 							<TextBlock Text="{Binding BoxTitle}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" />
 							<TextBlock Text="{Binding BoxSubtitle}" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}" FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}" FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextWrapping="Wrap" Opacity="0.65" Margin="0,2,0,4"/>
 							<ItemsControl ItemsSource="{Binding BoxCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
-							<ItemsControl ItemsSource="{Binding BoxLocks}" ItemTemplate="{StaticResource RowTemplate}" Margin="0,2,0,0"
+							<ItemsControl ItemsSource="{Binding BoxLocks}" ItemTemplate="{StaticResource LockTemplate}" Margin="0,2,0,0"
 										  Visibility="{Binding ShowBoxLocks, Converter={StaticResource BoolToVis}}"/>
 
 							<!-- Pack-a-Punch (Call of the Dead): only changes once it has landed -->
