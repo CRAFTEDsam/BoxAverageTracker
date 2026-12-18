@@ -116,6 +116,33 @@ namespace BoxAverageTracker
 
         private static void Do(Seen seen, Action effect) => seen.Pending.Add(effect);
 
+        // Drops nobody was near that went away, kept a short while so a
+        // player's own mark can use one up instead of counting it twice.
+        private readonly List<Tuple<Seen, DateTime>> m_Unnoticed = new List<Tuple<Seen, DateTime>>();
+        private BoxCycleTracker m_LastBox;
+
+        // A player saw a drop too far away to count: they say what it was and
+        // it is counted as a cycle drop, the same whether or not a matching
+        // unnoticed drop exists (so marking can't be used to find hidden
+        // drops). A matching unnoticed drop is used up so it isn't counted
+        // twice if someone goes near it later.
+        public void MarkSeen(string powerup)
+        {
+            var match = m_Powerups.Values.FirstOrDefault(p => !p.Applied && !p.Noticed && p.Powerup == powerup)
+                ?? m_Unnoticed.Select(t => t.Item1).FirstOrDefault(p => !p.Applied && p.Powerup == powerup);
+            if (match != null)
+            {
+                match.Applied = true;
+                match.Pending.Clear();
+            }
+
+            int[] allowed = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray();
+            m_DropsSinceReset++;
+            Cycle.OnDrop(powerup, allowed);
+            if (powerup == "carpenter") CarpenterListed = true;
+            LastEvent = Pretty(powerup) + " (marked by you)";
+        }
+
         private bool PlayerWithin(float x, float y, float z, float distance) =>
             m_Players.Values.Any(p => Dist(p.X, p.Y, p.Z, x, y, z) <= distance);
 
@@ -370,6 +397,7 @@ namespace BoxAverageTracker
                 TrackMoonGate(entities, names, round, now);
             }
 
+            m_LastBox = box;
             int[] allowed = AllowedNow(box);
             var present = new HashSet<int>();
 
@@ -444,6 +472,7 @@ namespace BoxAverageTracker
                     Classify(gone, mapId);
                 }
                 changed |= ApplyIfNoticed(gone); // not noticed: as if it never dropped
+                if (!gone.Applied) m_Unnoticed.Add(Tuple.Create(gone, now));
             }
 
             double delay = mapId == "zombie_theater" ? KinoTeleportSeconds : ClassifyDelaySeconds;
@@ -454,6 +483,7 @@ namespace BoxAverageTracker
             }
 
             m_RecentPerkBottles.RemoveAll(p => (now - p.Spawned).TotalSeconds > 10);
+            m_Unnoticed.RemoveAll(t => (now - t.Item2).TotalSeconds > 60);
             return changed;
         }
 
@@ -1148,6 +1178,40 @@ namespace BoxAverageTracker
         private void ToggleShowDropCycle(object sender, RoutedEventArgs e)
         {
             if (sender is MenuItem menuItem) ShowDropCycle = menuItem.IsChecked;
+        }
+
+        // Right-click > I saw a drop: one item per powerup this map can drop.
+        private void MarkDropMenuOpened(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is MenuItem menu) || e.OriginalSource != menu) return;
+            menu.Items.Clear();
+            List<string> pool;
+            lock (m_DropsLock)
+            {
+                pool = m_Drops.Cycle.Pool.ToList();
+            }
+            if (pool.Count == 0)
+            {
+                menu.Items.Add(new MenuItem { Header = "(no Black Ops 1 map loaded)", IsEnabled = false });
+                return;
+            }
+            foreach (string powerup in pool)
+            {
+                var item = new MenuItem { Header = DropWatcher.Pretty(powerup) };
+                string p = powerup;
+                item.Click += (s, a) => MarkDropSeen(p);
+                menu.Items.Add(item);
+            }
+        }
+
+        private void MarkDropSeen(string powerup)
+        {
+            lock (m_DropsLock)
+            {
+                m_Drops.MarkSeen(powerup);
+                m_DropCycleShown = null;
+                PublishDropCycle(m_CycleMapId);
+            }
         }
 
         private void UndoLastDropClick(object sender, RoutedEventArgs e)

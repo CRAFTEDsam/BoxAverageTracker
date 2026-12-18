@@ -34,6 +34,9 @@
 			<MenuItem Header="Show worst trades..." Click="ToggleShowWorstTrades" IsChecked="{Binding ShowWorstTrades}" IsCheckable="True"/>
 			<MenuItem Header="Show box cycle (BO1)..." Click="ToggleShowBoxCycle" IsChecked="{Binding ShowBoxCycle}" IsCheckable="True"/>
 			<MenuItem Header="Show drop cycle (BO1)..." Click="ToggleShowDropCycle" IsChecked="{Binding ShowDropCycle}" IsCheckable="True"/>
+			<MenuItem Header="I saw a drop (too far to count)" SubmenuOpened="MarkDropMenuOpened">
+				<MenuItem Header="(loading)" IsEnabled="False"/>
+			</MenuItem>
 			<MenuItem Header="Undo last drop (it was not from the cycle)" Click="UndoLastDropClick" IsCheckable="False"/>
 			<MenuItem Header="Cycle panel options (BO1)">
 				<MenuItem Header="Auto-fit window height" IsCheckable="True" IsChecked="{Binding AutoFitHeight, Mode=TwoWay}"/>
