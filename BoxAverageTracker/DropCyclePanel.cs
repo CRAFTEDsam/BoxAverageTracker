@@ -33,6 +33,15 @@ namespace BoxAverageTracker
     //    (_zombiemode_ai_dogs / _monkey / _thief), never the real value:
     //    dogs first on 5-7, monkeys 1-3 rounds after power and a perk, the
     //    thief 1-3 rounds after power, then every 4 or 5 rounds.
+    //
+    // Moon:
+    //  - The Hacker turns a powerup into another (Max Ammo <-> Fire Sale) on
+    //    the same entity: it counts as what it first dropped as. A "zombie"
+    //    powerup it hacks is deleted and a new Max Ammo spawned in its place:
+    //    that replacement is not a new drop.
+    //  - Powerups from the QED (good or bad) spawn where it exploded, from
+    //    specific_powerup_drop: not from the cycle. The thrown QED is found by
+    //    a model name containing "quantum".
     // Anything else out of the cycle (Easter egg Wunderwaffe...) can be
     // taken back with "Undo last drop".
     public class DropWatcher
@@ -113,6 +122,13 @@ namespace BoxAverageTracker
         private bool m_PerkChecked;
         private bool m_Scanned;
 
+        // Moon: QEDs in flight, and where recent ones exploded.
+        private const double QedSeconds = 1.5;
+        private const float QedDistance = 150f;
+        private const float ReplacedDistance = 24f;
+        private readonly Dictionary<int, T5Entity> m_QedLive = new Dictionary<int, T5Entity>();
+        private readonly List<Tuple<float, float, float, DateTime>> m_QedBursts = new List<Tuple<float, float, float, DateTime>>();
+
         private DateTime m_DeathMachineUntil = DateTime.MinValue;
         private DateTime m_DeathMachineUnsureUntil = DateTime.MinValue;
         private bool m_KnowsFromStart;
@@ -126,6 +142,8 @@ namespace BoxAverageTracker
             m_Powerups.Clear();
             m_RecentPerkBottles.Clear();
             m_Electrified.Clear();
+            m_QedLive.Clear();
+            m_QedBursts.Clear();
             m_DeathMachineUntil = DateTime.MinValue;
             m_DeathMachineUnsureUntil = DateTime.MinValue;
             m_KnowsFromStart = fromStartOfGame;
@@ -207,8 +225,13 @@ namespace BoxAverageTracker
                 changed |= DecideBlueMaxByKills();
             }
 
+            TrackQeds(entities, names, now);
+
             int[] allowed = AllowedNow(box);
             var present = new HashSet<int>();
+
+            // Powerup entities this scan, to spot one deleted and respawned.
+            var powerupNumbers = new HashSet<int>(entities.Where(e => PowerupModels.ContainsKey(names.Model(e.ModelIndex))).Select(e => e.Number));
 
             foreach (var ent in entities)
             {
@@ -234,6 +257,19 @@ namespace BoxAverageTracker
                     Spawned = now, AllowedAtSpawn = allowed, Round = round,
                 };
                 m_Powerups[ent.Number] = seen;
+
+                // Moon's Hacker on a "zombie" powerup: deleted and a new one
+                // spawned right where it was. Not a new drop.
+                var replaced = m_Powerups.Where(kv => kv.Key != ent.Number && !powerupNumbers.Contains(kv.Key)
+                    && Dist(kv.Value, seen) <= ReplacedDistance).Select(kv => kv.Value).FirstOrDefault();
+                if (replaced != null)
+                {
+                    seen.Classified = true;
+                    replaced.Classified = true;
+                    LastEvent = Pretty(replaced.Current) + " hacked into " + Pretty(powerup) + " (not a new drop)";
+                    changed = true;
+                    continue;
+                }
 
                 if (powerup == "free_perk")
                 {
@@ -280,6 +316,14 @@ namespace BoxAverageTracker
                 case "bonus_points":
                     LastEvent = Pretty(seen.Powerup) + " (not from the cycle)";
                     return true;
+            }
+
+            // Moon: from the QED (spawned where it exploded).
+            if (m_QedBursts.Any(q => Math.Abs((seen.Spawned - q.Item4).TotalSeconds) <= QedSeconds
+                && Dist(q.Item1, q.Item2, q.Item3, seen.X, seen.Y, seen.Z) <= QedDistance))
+            {
+                LastEvent = Pretty(seen.Powerup) + " from the QED (not from the cycle)";
+                return true;
             }
 
             // Anything that appears during a special round (or just after its
@@ -484,6 +528,24 @@ namespace BoxAverageTracker
         // Electrified zombies, and how many died (George's Max Ammo rolls on
         // each). The flag is cleared on death (actor_killed_override), or by
         // a Human Gun hit, which leaves the zombie alive and does not roll.
+        private void TrackQeds(List<T5Entity> entities, T5NameCache names, DateTime now)
+        {
+            var live = new HashSet<int>();
+            foreach (var e in entities)
+            {
+                if (names.Model(e.ModelIndex).IndexOf("quantum", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                live.Add(e.Number);
+                m_QedLive[e.Number] = e;
+            }
+            foreach (int number in m_QedLive.Keys.Where(k => !live.Contains(k)).ToList())
+            {
+                var q = m_QedLive[number];
+                m_QedBursts.Add(Tuple.Create(q.X, q.Y, q.Z, now));
+                m_QedLive.Remove(number);
+            }
+            m_QedBursts.RemoveAll(q => (now - q.Item4).TotalSeconds > 10);
+        }
+
         private void TrackElectrified(List<T5Entity> entities, DateTime now, int round)
         {
             var live = new Dictionary<int, T5Entity>();

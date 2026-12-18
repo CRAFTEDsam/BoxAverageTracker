@@ -337,9 +337,10 @@ namespace BoxAverageTracker
             var seen = new HashSet<int>();
             foreach (var ent in entities)
             {
-                if (m_Names.Classname(ent.ClassnameId) != "script_model")
+                if (m_Names.Classname(ent.ClassnameId) != "script_model"
+                    && m_Names.Model(ent.ModelIndex).IndexOf("quantum", StringComparison.OrdinalIgnoreCase) < 0)
                 {
-                    continue;
+                    continue; // script models, plus Moon's QED in flight
                 }
 
                 seen.Add(ent.Number);
