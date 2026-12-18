@@ -155,6 +155,7 @@ namespace BoxAverageTracker
             CycleFontWeight = (FontWeight)(new FontWeightConverter()).ConvertFromString(GetConfigValue(fileText, "CycleWeight", "Normal"));
             ShowBoxCycle = bool.Parse(GetConfigValue(fileText, "ShowBoxCycle", "False"));
             ShowDropCycle = bool.Parse(GetConfigValue(fileText, "ShowDropCycle", "False"));
+            LoadPanelOptions(fileText);
         }
 
         private void SaveCycleConfig(StringWriter toWrite)
@@ -166,6 +167,7 @@ namespace BoxAverageTracker
             toWrite.WriteLine("CycleWeight=" + CycleFontWeight);
             toWrite.WriteLine("ShowBoxCycle=" + ShowBoxCycle);
             toWrite.WriteLine("ShowDropCycle=" + ShowDropCycle);
+            SavePanelOptions(toWrite);
         }
 
         // ------------------------------------------------------------------
@@ -179,6 +181,7 @@ namespace BoxAverageTracker
 
         private void StartCycleWatcher()
         {
+            HookAutoFit();
             new Thread(CycleWatcherLoop) { IsBackground = true }.Start();
         }
 

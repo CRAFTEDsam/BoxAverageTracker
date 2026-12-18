@@ -542,8 +542,8 @@ namespace BoxAverageTracker
             BestTradesString = string.Join(" | ", bestParts);
         }
 
-        public static DependencyProperty TotalHeightProperty = DependencyProperty.Register("TotalHeight", typeof(int), typeof(MainWindow), new PropertyMetadata(100, SaveApplicationConfig));
-        public static DependencyProperty TotalWidthProperty = DependencyProperty.Register("TotalWidth", typeof(int), typeof(MainWindow), new PropertyMetadata(275, SaveApplicationConfig));
+        public static DependencyProperty TotalHeightProperty = DependencyProperty.Register("TotalHeight", typeof(int), typeof(MainWindow), new PropertyMetadata(DefaultWindowHeight, SaveApplicationConfig));
+        public static DependencyProperty TotalWidthProperty = DependencyProperty.Register("TotalWidth", typeof(int), typeof(MainWindow), new PropertyMetadata(DefaultWindowWidth, SaveApplicationConfig));
 
         public static DependencyProperty SelectedMapProperty = DependencyProperty.Register("SelectedMap", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
         public static DependencyProperty AutoDisplayProperty = DependencyProperty.Register("AutoDisplay", typeof(bool), typeof(MainWindow), new PropertyMetadata(true, SaveApplicationConfig));
@@ -1062,13 +1062,17 @@ namespace BoxAverageTracker
             if (SelectedMap != mapName)
             {
                 SetSelectedMap(mapName);
+                m_CurrentMapData = mapData;
                 m_WeaponsToDisplay = new List<string>();
-                m_WeaponsBeingTraded = mapData.WeaponsBeingTraded;
+                m_WeaponsBeingTraded = new List<string>(mapData.WeaponsBeingTraded);
 
                 if (AutoDisplay)
                 {
-                    m_WeaponsToDisplay = mapData.AutoDisplayWeapons;
+                    m_WeaponsToDisplay = new List<string>(mapData.AutoDisplayWeapons);
                 }
+
+                // Weapons chosen for this map before, if changed from the defaults.
+                ApplySavedWeapons(mapName);
 
                 InitializeWeapons();
             }
@@ -1671,8 +1675,8 @@ namespace BoxAverageTracker
             string averagesStyle = GetConfigValue(fileText, "AveragesStyle", "Normal");
             string averagesWeight = GetConfigValue(fileText, "AveragesWeight", "Normal");
 
-            string totalHeight = GetConfigValue(fileText, "TotalHeight", "100");
-            string totalWidth = GetConfigValue(fileText, "TotalWidth", "275");
+            string totalHeight = GetConfigValue(fileText, "TotalHeight", DefaultWindowHeight.ToString());
+            string totalWidth = GetConfigValue(fileText, "TotalWidth", DefaultWindowWidth.ToString());
             string autoDisplay = GetConfigValue(fileText, "AutoDisplay", "True");
             string showCurrentBoxHits = GetConfigValue(fileText, "ShowCurrentBoxHits", "False");
             string showCurrentTradeHits = GetConfigValue(fileText, "ShowCurrentTradeHits", "False");
@@ -1823,6 +1827,7 @@ namespace BoxAverageTracker
 
             m_WeaponsToNotCount = countWeaponsWindow.WeaponsToNotCount.ToList();
             m_WeaponsToDisplay = countWeaponsWindow.WeaponsToDisplay.ToList();
+            SaveWeaponsForMap();
 
             RefreshWeaponAverages();
             countWeaponsWindow = null;
@@ -1839,6 +1844,7 @@ namespace BoxAverageTracker
             tradeWeaponsWindow.ShowDialog();
 
             m_WeaponsBeingTraded = tradeWeaponsWindow.WeaponsBeingTraded.ToList();
+            SaveWeaponsForMap();
             tradeWeaponsWindow = null;
         }
     }
