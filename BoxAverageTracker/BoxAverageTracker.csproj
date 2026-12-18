@@ -138,6 +138,7 @@
     <Compile Include="DropCycle.cs" />
     <Compile Include="DropCyclePanel.cs" />
     <Compile Include="PackAPunch.cs" />
+    <Compile Include="CyclePanelsUi.cs" />
     <Compile Include="TradeWeapons.xaml.cs">
       <DependentUpon>TradeWeapons.xaml</DependentUpon>
     </Compile>
