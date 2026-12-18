@@ -533,17 +533,21 @@ namespace BoxAverageTracker
                 // (nuke_powerup: 0.1-0.7 s apart), also with health + 666.
                 if (gone.Current == "nuke" && (now - gone.Spawned).TotalSeconds < PickedUpBeforeSeconds)
                     m_NukeKillsUntil = now.AddSeconds(NukeKillSeconds);
-                if (gone.Current == "minigun")
-                {
-                    double life = (now - gone.Spawned).TotalSeconds;
-                    if (life < PickedUpBeforeSeconds) m_DeathMachineUntil = now.AddSeconds(DeathMachineSeconds);
-                    else m_DeathMachineUnsureUntil = now.AddSeconds(DeathMachineSeconds);
-                }
                 // Picked up: a player right where it was.
                 if (!gone.Noticed && PlayerWithin(gone.LastX, gone.LastY, gone.LastZ, PickupDistance)) gone.Noticed = true;
                 if (!gone.Classified)
                 {
                     Classify(gone, mapId);
+                }
+                // A Death Machine picked up blocks another for 30 s. The
+                // Wunderwaffe powerup (George's, the Easter egg's) uses the
+                // same model (add_zombie_powerup "tesla", "zombie_pickup_minigun")
+                // but doesn't turn the Death Machine on, so only a cycle one counts.
+                if (gone.Current == "minigun" && gone.FromCycle)
+                {
+                    double life = (now - gone.Spawned).TotalSeconds;
+                    if (life < PickedUpBeforeSeconds) m_DeathMachineUntil = now.AddSeconds(DeathMachineSeconds);
+                    else m_DeathMachineUnsureUntil = now.AddSeconds(DeathMachineSeconds);
                 }
                 changed |= ApplyIfNoticed(gone); // not noticed: as if it never dropped
                 if (!gone.Applied)
