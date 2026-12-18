@@ -28,6 +28,7 @@
 			<MenuItem Header="Show total trades..." Click="ToggleShowTotalTrades" IsChecked="{Binding ShowTotalTrades}" IsCheckable="True"/>
 			<MenuItem Header="Show best trades..." Click="ToggleShowBestTrades" IsChecked="{Binding ShowBestTrades}" IsCheckable="True"/>
 			<MenuItem Header="Show worst trades..." Click="ToggleShowWorstTrades" IsChecked="{Binding ShowWorstTrades}" IsCheckable="True"/>
+			<MenuItem Header="Show box cycle (BO1)..." Click="ToggleShowBoxCycle" IsChecked="{Binding ShowBoxCycle}" IsCheckable="True"/>
 			<MenuItem StaysOpenOnClick="True">
 				<MenuItem.Header>
 					<StackPanel Orientation="Horizontal" Width="200">
@@ -47,6 +48,7 @@
 			<MenuItem Header="Set total trades font..." Click="SetTotalTradesFont" IsCheckable="False"/>
 			<MenuItem Header="Set best trades font..." Click="SetBestTradesFont" IsCheckable="False"/>
 			<MenuItem Header="Set worst trades font..." Click="SetWorstTradesFont" IsCheckable="False"/>
+			<MenuItem Header="Set cycle font..." Click="SetCycleFont" IsCheckable="False"/>
 			<MenuItem Header="Set averages font..." Click="SetWeaponAveragesFont" IsCheckable="False"/>
 			<MenuItem Header="Link with co-op partner">
 				<MenuItem Header="Host (share my tracker)" Click="LinkHostClick" IsCheckable="False"/>
@@ -208,6 +210,45 @@
 								   FontWeight="{Binding WorstTradesFontWeight, ElementName=BoxAverageTrackerWindow}"
 								   FontStyle="{Binding WorstTradesFontStyle, ElementName=BoxAverageTrackerWindow}"
 								   Visibility="{Binding ShowWorstTrades, Converter={StaticResource BoolToVis}}"/>
+					</StackPanel>
+
+					<!-- Box cycle (BO1). Green = can be the next spot, grey = not this cycle. -->
+					<StackPanel Orientation="Vertical"
+								Visibility="{Binding ShowBoxCycle, Converter={StaticResource BoolToVis}}">
+						<StackPanel Orientation="Horizontal">
+							<TextBlock Text="  Box cycle : "
+									   FontFamily="{Binding CycleFontFamily}"
+									   FontSize="{Binding CycleSize}"
+									   Foreground="{Binding CycleForeground}"
+									   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
+									   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+
+							<TextBlock Text="{Binding BoxCycleStatus}"
+									   FontFamily="{Binding CycleFontFamily}"
+									   FontSize="{Binding CycleSize}"
+									   Foreground="{Binding CycleForeground}"
+									   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
+									   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+						</StackPanel>
+
+						<ItemsControl ItemsSource="{Binding BoxCycleEntries}" Margin="20,0,0,0">
+							<ItemsControl.ItemsPanel>
+								<ItemsPanelTemplate>
+									<WrapPanel Orientation="Horizontal"/>
+								</ItemsPanelTemplate>
+							</ItemsControl.ItemsPanel>
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<TextBlock Text="{Binding Name, StringFormat='{}{0}   '}"
+											   Foreground="{Binding Color}"
+											   Opacity="{Binding Opacity}"
+											   FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"
+											   FontSize="{Binding CycleSize, ElementName=BoxAverageTrackerWindow}"
+											   FontWeight="{Binding CycleFontWeight, ElementName=BoxAverageTrackerWindow}"
+											   FontStyle="{Binding CycleFontStyle, ElementName=BoxAverageTrackerWindow}"/>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
 					</StackPanel>
 				</StackPanel>
 

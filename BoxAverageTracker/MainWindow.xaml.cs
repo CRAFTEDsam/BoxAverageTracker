@@ -732,6 +732,7 @@ namespace BoxAverageTracker
             ListMaps.ContextMenu = ContextMenu = (ContextMenu)Resources["MainMenu"];
             LoadApplicationConfig();
             ResetTracking();
+            StartCycleWatcher();
 
             await Task.Run(() => {
                 try
@@ -1733,6 +1734,7 @@ namespace BoxAverageTracker
             MaxTradesCount = int.Parse(maxTradesCount);
 
             LoadLinkConfig(fileText);
+            LoadCycleConfig(fileText, currentBoxFont, currentBoxColor, currentBoxSize);
 
             ConfigLoaded = true;
         }
@@ -1799,6 +1801,7 @@ namespace BoxAverageTracker
             toWrite.WriteLine("ShowBestTrades=" + ShowBestTrades);
             toWrite.WriteLine("MaxTradesCount=" + MaxTradesCount);
             SaveLinkConfig(toWrite);
+            SaveCycleConfig(toWrite);
 
             File.WriteAllText(createdFilepath, toWrite.ToString());
         }
