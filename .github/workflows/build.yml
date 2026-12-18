@@ -25,4 +25,5 @@ jobs:
           path: |
             BoxAverageTracker/bin/Release/BoxAverageTracker.exe
             BoxAverageTracker/bin/Release/BoxAverageTracker.exe.config
+            TESTING.md
           if-no-files-found: error
