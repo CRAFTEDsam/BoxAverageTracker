@@ -1,0 +1,28 @@
+name: Build exe
+
+on:
+  push:
+    branches: [ build-exe ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build (Release)
+        run: msbuild BoxAverageTracker.sln /p:Configuration=Release /p:Platform="Any CPU" /m /v:minimal
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BoxAverageTracker
+          path: |
+            BoxAverageTracker/bin/Release/BoxAverageTracker.exe
+            BoxAverageTracker/bin/Release/BoxAverageTracker.exe.config
+          if-no-files-found: error
