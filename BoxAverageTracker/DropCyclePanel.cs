@@ -225,6 +225,7 @@ namespace BoxAverageTracker
             m_PowerRoundPending = false;
             m_PerkRoundPending = false;
             m_QuickReviveBought = false;
+            CarpenterSeen = false;
             m_PerkSeen = false;
             m_PerkChecked = false;
             m_Scanned = false;
@@ -263,7 +264,15 @@ namespace BoxAverageTracker
                         else a[i] = m_KnowsFromStart ? DropCycleTracker.NotAllowed : DropCycleTracker.Unknown;
                         break;
 
-                    case "carpenter":   // needs 5 fully torn-down windows: not tracked
+                    case "carpenter":
+                        // Needs 5 fully torn-down windows, which the app can't see.
+                        // Until a Carpenter drops it is treated as never allowed
+                        // (skipped whenever its turn comes) and kept off the list;
+                        // a Carpenter dropping proves otherwise, and from then on
+                        // it is unknown and listed.
+                        a[i] = CarpenterSeen ? DropCycleTracker.Unknown : DropCycleTracker.NotAllowed;
+                        break;
+
                     case "all_revive":  // needs someone down: not tracked
                         a[i] = DropCycleTracker.Unknown;
                         break;
@@ -351,6 +360,12 @@ namespace BoxAverageTracker
                     // the cycle only counts what it was when it first appeared.
                     known.Current = powerup;
                     continue;
+                }
+
+                if (powerup == "carpenter" && !CarpenterSeen)
+                {
+                    CarpenterSeen = true;
+                    allowed = AllowedNow(box); // this drop: Carpenter was allowed after all
                 }
 
                 var seen = new Seen
@@ -541,6 +556,7 @@ namespace BoxAverageTracker
         // Solo: Quick Revive bought at least once (level.solo_lives_given > 0;
         // its icon goes when it is used, the purchase still counts).
         private bool m_QuickReviveBought;
+        public bool CarpenterSeen { get; private set; }
         public void NoteQuickRevive(bool icon) { if (icon) m_QuickReviveBought = true; }
 
         // From the HUD reader: whether someone has a perk icon now.
@@ -1173,6 +1189,8 @@ namespace BoxAverageTracker
             var entries = new List<CycleEntry>();
             foreach (var kv in view)
             {
+                // No Carpenter on the list until one has dropped.
+                if (kv.Key == "carpenter" && !m_Drops.CarpenterSeen) continue;
                 switch (kv.Value)
                 {
                     case DropCycleTracker.DropState.CanBeNext:
