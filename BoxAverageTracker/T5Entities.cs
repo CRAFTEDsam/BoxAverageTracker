@@ -285,6 +285,7 @@ namespace BoxAverageTracker
         private readonly StreamWriter m_Writer;
         private readonly T5NameCache m_Names = new T5NameCache();
         private readonly Dictionary<int, T5Entity> m_Last = new Dictionary<int, T5Entity>();
+        private readonly Dictionary<int, T5Entity> m_LastMoveLogged = new Dictionary<int, T5Entity>();
         private string m_MapId = null;
 
         public int EventCount { get; private set; }
@@ -309,6 +310,7 @@ namespace BoxAverageTracker
                 m_MapId = mapId;
                 m_Names.Clear();
                 m_Last.Clear();
+                m_LastMoveLogged.Clear();
                 Write(gameTime, "MAP " + mapId);
                 WriteModelList(gameTime);
             }
@@ -339,6 +341,16 @@ namespace BoxAverageTracker
                 else if (before.Hidden != ent.Hidden)
                 {
                     Write(gameTime, (ent.Hidden ? "HIDE " : "SHOW ") + Describe(ent));
+                }
+                else if (m_Names.Model(ent.ModelIndex).StartsWith("zombie_vending_packapunch"))
+                {
+                    // Pack-a-Punch moves (Call of the Dead): log every 100 units.
+                    if (!m_LastMoveLogged.TryGetValue(ent.Number, out T5Entity logged)
+                        || Math.Abs(logged.X - ent.X) + Math.Abs(logged.Y - ent.Y) + Math.Abs(logged.Z - ent.Z) > 100)
+                    {
+                        Write(gameTime, "MOVE " + Describe(ent));
+                        m_LastMoveLogged[ent.Number] = ent;
+                    }
                 }
                 m_Last[ent.Number] = ent;
             }
