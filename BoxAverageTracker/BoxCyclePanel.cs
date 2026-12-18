@@ -67,7 +67,7 @@ namespace BoxAverageTracker
         public static DependencyProperty CycleFontStyleProperty = DependencyProperty.Register("CycleFontStyle", typeof(FontStyle), typeof(MainWindow), new PropertyMetadata(FontStyles.Normal, SaveApplicationConfig));
 
         // data
-        public static DependencyProperty ShowBoxCycleProperty = DependencyProperty.Register("ShowBoxCycle", typeof(bool), typeof(MainWindow), new PropertyMetadata(false, SaveApplicationConfig));
+        public static DependencyProperty ShowBoxCycleProperty = DependencyProperty.Register("ShowBoxCycle", typeof(bool), typeof(MainWindow), new PropertyMetadata(true, SaveApplicationConfig));
         public static DependencyProperty BoxCycleStatusProperty = DependencyProperty.Register("BoxCycleStatus", typeof(string), typeof(MainWindow), new PropertyMetadata("waiting for Black Ops 1"));
         public static DependencyProperty BoxCycleEntriesProperty = DependencyProperty.Register("BoxCycleEntries", typeof(ObservableCollection<CycleEntry>), typeof(MainWindow), new PropertyMetadata(new ObservableCollection<CycleEntry>()));
 
@@ -153,8 +153,11 @@ namespace BoxAverageTracker
             CycleSize = float.Parse(GetConfigValue(fileText, "CycleSize", fallbackSize));
             CycleFontStyle = (FontStyle)(new FontStyleConverter()).ConvertFromString(GetConfigValue(fileText, "CycleStyle", "Normal"));
             CycleFontWeight = (FontWeight)(new FontWeightConverter()).ConvertFromString(GetConfigValue(fileText, "CycleWeight", "Normal"));
-            ShowBoxCycle = bool.Parse(GetConfigValue(fileText, "ShowBoxCycle", "False"));
-            ShowDropCycle = bool.Parse(GetConfigValue(fileText, "ShowDropCycle", "False"));
+            // The panels are on by default; configs from before the new panels
+            // (no CyclePanelsVersion) get them turned on once.
+            bool newPanels = GetConfigValue(fileText, "CyclePanelsVersion", "1") == "1";
+            ShowBoxCycle = newPanels || bool.Parse(GetConfigValue(fileText, "ShowBoxCycle", "True"));
+            ShowDropCycle = newPanels || bool.Parse(GetConfigValue(fileText, "ShowDropCycle", "True"));
             LoadPanelOptions(fileText);
         }
 
@@ -167,6 +170,7 @@ namespace BoxAverageTracker
             toWrite.WriteLine("CycleWeight=" + CycleFontWeight);
             toWrite.WriteLine("ShowBoxCycle=" + ShowBoxCycle);
             toWrite.WriteLine("ShowDropCycle=" + ShowDropCycle);
+            toWrite.WriteLine("CyclePanelsVersion=2");
             SavePanelOptions(toWrite);
         }
 
