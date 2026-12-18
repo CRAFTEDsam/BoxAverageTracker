@@ -24,7 +24,7 @@ namespace BoxAverageTracker
         // Drop chips: clicking one marks that drop as seen (too far to count).
         public string Key { get; set; }
         public bool Clickable { get; set; }
-        public string Tip => Clickable ? "Click if you saw this drop but nobody got near it" : null;
+        public string Tip => Clickable ? "Click missed drop" : null;
 
         public static CycleEntry Chip(string name, string kind)
         {
