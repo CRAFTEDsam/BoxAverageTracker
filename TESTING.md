@@ -147,3 +147,9 @@ Especially useful notes to write down during a game:
   - Turn it off in *Cycle panel options (BO1) → Drop history*.
 - [ ] **Box order (in the app, off by default):** every spot the box has been at since the start, numbered. A spot shows its name once the box was hit there, otherwise "?". Turn it off in *Cycle panel options (BO1) → Box order*.
 - [ ] Clicking drop icons, history entries and the buttons never freezes the window.
+
+### Shocked-zombie probe (Call of the Dead, entity log on)
+The tracker has not been seeing shocked (blue) zombies at all, so George maxes and the shocked-kill counter can't work yet. The entity log now runs a probe to find where the game marks them. To help:
+1. Turn on **Debug: log entities (BO1)** before loading Call of the Dead.
+2. Get George to shock plenty of zombies (several bursts), kill some of the blue zombies and let others lose the blue.
+3. Play at least 2 minutes after the first shocks, then send the log. It has `PROBE` lines every 20 seconds.

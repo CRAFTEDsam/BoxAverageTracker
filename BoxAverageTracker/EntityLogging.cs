@@ -47,6 +47,8 @@ namespace BoxAverageTracker
                 logger = new T5EntityLogger(Directory.GetCurrentDirectory());
                 var log = logger;
                 DropWatcher.ShockLog = text => log.Note(BoxTracker.currentGame?.TimeCount ?? 0, text);
+                var probe = new ShockProbe(text => log.Note(BoxTracker.currentGame?.TimeCount ?? 0, text));
+                string probeMap = null;
                 EntityLogStatus = "Entity log: waiting for Black Ops 1";
 
                 while (m_EntityLogging)
@@ -68,6 +70,13 @@ namespace BoxAverageTracker
                     }
 
                     logger.Scan(mapId, game.TimeCount);
+                    if (mapId != probeMap)
+                    {
+                        if (probeMap == "zombie_coast") probe.Summary();
+                        probe.Reset();
+                        probeMap = mapId;
+                    }
+                    if (mapId == "zombie_coast") probe.Scan();
                     EntityLogStatus = "Entity log: " + logger.EventCount + " lines -> " + Path.GetFileName(logger.FilePath);
                 }
             }
