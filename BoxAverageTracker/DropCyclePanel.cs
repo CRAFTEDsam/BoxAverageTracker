@@ -144,6 +144,15 @@ namespace BoxAverageTracker
         private readonly Dictionary<int, T5Entity> m_Players = new Dictionary<int, T5Entity>();
         private DateTime m_LastTeleport = DateTime.MinValue;
 
+        // Moon: the Astronaut (_zombiemode_ai_astro.gsc). One at a time; the
+        // next can spawn 1 or 2 rounds after one dies, only on the Moon, once
+        // 25-75% of that round's zombies are dead. Never drops powerups.
+        private const string MoonMapId = "zombie_moon";
+        private const string AstronautModel = "c_zom_moon_pressure_suit_body_zombie";
+        private bool m_AstroAlive;
+        private int m_AstroLastRound;
+        private int m_AstroDiedRound;
+
         private DateTime m_DeathMachineUntil = DateTime.MinValue;
         private DateTime m_DeathMachineUnsureUntil = DateTime.MinValue;
         private bool m_KnowsFromStart;
@@ -159,6 +168,9 @@ namespace BoxAverageTracker
             m_Electrified.Clear();
             m_QedLive.Clear();
             m_Players.Clear();
+            m_AstroAlive = false;
+            m_AstroLastRound = 0;
+            m_AstroDiedRound = 0;
             m_LastTeleport = DateTime.MinValue;
             m_QedBursts.Clear();
             m_DeathMachineUntil = DateTime.MinValue;
@@ -244,6 +256,10 @@ namespace BoxAverageTracker
 
             TrackQeds(entities, names, now);
             TrackTeleports(entities, now);
+            if (mapId == MoonMapId)
+            {
+                TrackAstronaut(entities, names, round);
+            }
 
             int[] allowed = AllowedNow(box);
             var present = new HashSet<int>();
@@ -480,6 +496,11 @@ namespace BoxAverageTracker
                 return shock.Length > 0 ? text + "\n" + shock : text;
             }
 
+            if (mapId == MoonMapId)
+            {
+                return AstronautSummary(round);
+            }
+
             if (!SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
             {
                 return "";
@@ -569,6 +590,29 @@ namespace BoxAverageTracker
         // Electrified zombies, and how many died (George's Max Ammo rolls on
         // each). The flag is cleared on death (actor_killed_override), or by
         // a Human Gun hit, which leaves the zombie alive and does not roll.
+        private void TrackAstronaut(List<T5Entity> entities, T5NameCache names, int round)
+        {
+            bool alive = entities.Any(e => e.ActorPointer != 0 && !e.Hidden && names.Model(e.ModelIndex) == AstronautModel);
+            if (alive && round > 0) m_AstroLastRound = round;
+            if (m_AstroAlive && !alive && round > 0) m_AstroDiedRound = round;
+            m_AstroAlive = alive;
+        }
+
+        private string AstronautSummary(int round)
+        {
+            string last = m_AstroLastRound > 0 ? "round " + m_AstroLastRound : m_KnowsFromStart ? "none" : "unknown";
+            string next;
+            if (m_AstroAlive) next = "now";
+            else if (m_AstroDiedRound > 0)
+            {
+                int a = m_AstroDiedRound + 1, b = m_AstroDiedRound + 2;
+                next = round >= b ? "possible this round" : round == a ? "possible this round, or round " + b + "+" : "round " + a + ", " + b + "+";
+            }
+            else if (m_KnowsFromStart) next = "round 1, 2, 3+ (on the Moon only)";
+            else next = "unknown until the first one";
+            return "Astronaut  ·  last: " + last + "  ·  next: " + next + "  ·  spawns after 25-75% of the round's zombies";
+        }
+
         // Player entities are numbers 0-3 (clients), with no AI actor.
         private void TrackTeleports(List<T5Entity> entities, DateTime now)
         {
