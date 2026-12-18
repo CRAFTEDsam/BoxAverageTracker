@@ -131,6 +131,8 @@
     <Compile Include="T5.cs" />
     <Compile Include="T6.cs" />
     <Compile Include="TrackerLink.cs" />
+    <Compile Include="T5Entities.cs" />
+    <Compile Include="EntityLogging.cs" />
     <Compile Include="TradeWeapons.xaml.cs">
       <DependentUpon>TradeWeapons.xaml</DependentUpon>
     </Compile>

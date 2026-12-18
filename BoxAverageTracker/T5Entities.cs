@@ -1,0 +1,294 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace BoxAverageTracker
+{
+    // One server entity as read from Black Ops 1 memory.
+    public struct T5Entity
+    {
+        public int Number;
+        public ushort ModelIndex;
+        public ushort ClassnameId;
+        public bool Hidden;
+        public float X, Y, Z;
+    }
+
+    // Reads the server entity list of Black Ops 1 (the build detected by
+    // T5.IsGame) from outside the game, the same way the rest of the tracker
+    // reads points and weapons. Nothing is written to the game.
+    //
+    // All addresses were taken from BlackOps.exe (the build whose 4 bytes at
+    // 0x401337 are 1952329748):
+    //   G_Spawn        0x4BF260 : entity count at 0x1C0314C, entity size 0x34C
+    //   G_InitGentity  0x56AC90 : entity list at 0x1A796F8, inUse byte +0xDD,
+    //                             classname script string +0x15C
+    //   G_SetModel     0x59A7E0 : model index (ushort) +0x154
+    //   G_SetOrigin             : current origin (3 floats) +0x11C
+    //   hide / show methods     : bit 0x20 of the dword at +0x4
+    //   G_ModelIndex   0x4294B0 : model names in configstrings 0x5F4+, stored
+    //                             as script string ids (ushort table at 0x27F7EB6)
+    //   SL_ConvertToString 0x43CF90 : text at [0x3067C00] + id * 16 + 4
+    //
+    // These are server-side structures: in co-op they are filled in on the
+    // host's PC. Partners get the host's view through the tracker link.
+    public static class T5Entities
+    {
+        public const int EntityListAddress = 0x01A796F8;
+        public const int EntitySize = 0x34C;
+        public const int MaxEntities = 1024;
+        public const int EntityCountAddress = 0x01C0314C;
+
+        private const int OffsetNumber = 0x000;
+        private const int OffsetFlags = 0x004;
+        private const int OffsetInUse = 0x0DD;
+        private const int OffsetOrigin = 0x11C;
+        private const int OffsetModelIndex = 0x154;
+        private const int OffsetClassname = 0x15C;
+        private const int HiddenFlag = 0x20;
+
+        private const int ConfigStringTable = 0x027F7EB6;
+        private const int ModelConfigStringBase = 0x5F3;
+        private const int MaxModels = 0x200;
+        private const int ScriptStringBufferPointer = 0x03067C00;
+        private const int ScriptStringStride = 16;
+        private const int ScriptStringTextOffset = 4;
+
+        [DllImport("kernel32.dll")]
+        private static extern bool ReadProcessMemory(int hProcess, int lpBaseAddress, byte[] lpBuffer, int dwSize, ref int lpNumberOfBytesRead);
+
+        private static int Handle => (int)(BoxTracker.m_ProcessHandle ?? IntPtr.Zero);
+
+        public static byte[] ReadBytes(int address, int size)
+        {
+            var buffer = new byte[size];
+            int read = 0;
+            if (!ReadProcessMemory(Handle, address, buffer, size, ref read) || read != size)
+            {
+                return null;
+            }
+            return buffer;
+        }
+
+        // Every entity that is in use, or null if memory could not be read.
+        public static List<T5Entity> ReadEntities()
+        {
+            int count = BoxTracker.ReadInt(EntityCountAddress);
+            if (count <= 0 || count > MaxEntities)
+            {
+                return null;
+            }
+
+            byte[] block = ReadBytes(EntityListAddress, count * EntitySize);
+            if (block == null)
+            {
+                return null;
+            }
+
+            var list = new List<T5Entity>(count);
+            for (int i = 0; i < count; i++)
+            {
+                int o = i * EntitySize;
+                if (block[o + OffsetInUse] == 0)
+                {
+                    continue;
+                }
+
+                list.Add(new T5Entity
+                {
+                    Number = BitConverter.ToInt32(block, o + OffsetNumber),
+                    ModelIndex = BitConverter.ToUInt16(block, o + OffsetModelIndex),
+                    ClassnameId = BitConverter.ToUInt16(block, o + OffsetClassname),
+                    Hidden = (BitConverter.ToInt32(block, o + OffsetFlags) & HiddenFlag) != 0,
+                    X = BitConverter.ToSingle(block, o + OffsetOrigin),
+                    Y = BitConverter.ToSingle(block, o + OffsetOrigin + 4),
+                    Z = BitConverter.ToSingle(block, o + OffsetOrigin + 8),
+                });
+            }
+            return list;
+        }
+
+        // Server script string (instance 0) to text. "" for id 0 or bad reads.
+        public static string ScriptString(ushort id)
+        {
+            if (id == 0)
+            {
+                return "";
+            }
+
+            int buffer = BoxTracker.ReadInt(ScriptStringBufferPointer);
+            if (buffer == 0)
+            {
+                return "";
+            }
+
+            byte[] bytes = ReadBytes(buffer + id * ScriptStringStride + ScriptStringTextOffset, 64);
+            if (bytes == null)
+            {
+                return "";
+            }
+
+            int end = Array.IndexOf(bytes, (byte)0);
+            if (end < 0) end = bytes.Length;
+            return Encoding.ASCII.GetString(bytes, 0, end);
+        }
+
+        // Name of a model index, e.g. "zombie_skull".
+        public static string ModelName(int modelIndex)
+        {
+            if (modelIndex <= 0 || modelIndex >= MaxModels)
+            {
+                return "";
+            }
+
+            byte[] id = ReadBytes(ConfigStringTable + (ModelConfigStringBase + modelIndex) * 2, 2);
+            return id == null ? "" : ScriptString(BitConverter.ToUInt16(id, 0));
+        }
+    }
+
+    // Caches model and class names for the current map.
+    public class T5NameCache
+    {
+        private readonly Dictionary<int, string> m_Models = new Dictionary<int, string>();
+        private readonly Dictionary<int, string> m_Classnames = new Dictionary<int, string>();
+
+        public void Clear()
+        {
+            m_Models.Clear();
+            m_Classnames.Clear();
+        }
+
+        public string Model(int index)
+        {
+            if (!m_Models.TryGetValue(index, out string name) || name.Length == 0)
+            {
+                name = T5Entities.ModelName(index);
+                m_Models[index] = name;
+            }
+            return name;
+        }
+
+        public string Classname(ushort id)
+        {
+            if (!m_Classnames.TryGetValue(id, out string name) || name.Length == 0)
+            {
+                name = T5Entities.ScriptString(id);
+                m_Classnames[id] = name;
+            }
+            return name;
+        }
+    }
+
+    // Test logger: writes what the entity reader sees, so the addresses can
+    // be checked against a real game and box spots can be named per map.
+    // Logs script_model entities only (powerups, box pieces, rubble, ...):
+    // when they appear, disappear, change model, or are hidden / shown.
+    public class T5EntityLogger : IDisposable
+    {
+        private readonly StreamWriter m_Writer;
+        private readonly T5NameCache m_Names = new T5NameCache();
+        private readonly Dictionary<int, T5Entity> m_Last = new Dictionary<int, T5Entity>();
+        private string m_MapId = null;
+
+        public int EventCount { get; private set; }
+        public string FilePath { get; }
+
+        public T5EntityLogger(string folder)
+        {
+            FilePath = Path.Combine(folder, "EntityLog_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture) + ".txt");
+            m_Writer = new StreamWriter(FilePath, false, Encoding.UTF8) { AutoFlush = true };
+            m_Writer.WriteLine("BoxAverageTracker entity log (test build). Times are game time in ms.");
+        }
+
+        public void Dispose()
+        {
+            m_Writer.Dispose();
+        }
+
+        public void Scan(string mapId, int gameTime)
+        {
+            if (mapId != m_MapId)
+            {
+                m_MapId = mapId;
+                m_Names.Clear();
+                m_Last.Clear();
+                Write(gameTime, "MAP " + mapId);
+                WriteModelList(gameTime);
+            }
+
+            var entities = T5Entities.ReadEntities();
+            if (entities == null)
+            {
+                return;
+            }
+
+            var seen = new HashSet<int>();
+            foreach (var ent in entities)
+            {
+                if (m_Names.Classname(ent.ClassnameId) != "script_model")
+                {
+                    continue;
+                }
+
+                seen.Add(ent.Number);
+                if (!m_Last.TryGetValue(ent.Number, out T5Entity before))
+                {
+                    Write(gameTime, "SPAWN " + Describe(ent));
+                }
+                else if (before.ModelIndex != ent.ModelIndex)
+                {
+                    Write(gameTime, "MODEL " + Describe(ent) + " was=" + m_Names.Model(before.ModelIndex));
+                }
+                else if (before.Hidden != ent.Hidden)
+                {
+                    Write(gameTime, (ent.Hidden ? "HIDE " : "SHOW ") + Describe(ent));
+                }
+                m_Last[ent.Number] = ent;
+            }
+
+            var gone = new List<int>();
+            foreach (var kv in m_Last)
+            {
+                if (!seen.Contains(kv.Key))
+                {
+                    gone.Add(kv.Key);
+                }
+            }
+            foreach (int number in gone)
+            {
+                Write(gameTime, "GONE " + Describe(m_Last[number]));
+                m_Last.Remove(number);
+            }
+        }
+
+        private void WriteModelList(int gameTime)
+        {
+            var sb = new StringBuilder("MODELS");
+            for (int i = 1; i < 0x200; i++)
+            {
+                string name = m_Names.Model(i);
+                if (name.Length > 0)
+                {
+                    sb.Append(' ').Append(i).Append('=').Append(name);
+                }
+            }
+            Write(gameTime, sb.ToString());
+        }
+
+        private string Describe(T5Entity ent)
+        {
+            return string.Format(CultureInfo.InvariantCulture,
+                "ent={0} model={1} hidden={2} at=({3:0},{4:0},{5:0})",
+                ent.Number, m_Names.Model(ent.ModelIndex), ent.Hidden ? 1 : 0, ent.X, ent.Y, ent.Z);
+        }
+
+        private void Write(int gameTime, string text)
+        {
+            m_Writer.WriteLine(gameTime.ToString(CultureInfo.InvariantCulture) + " " + text);
+            EventCount++;
+        }
+    }
+}

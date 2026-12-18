@@ -32,5 +32,8 @@ The blue line under "Box hits" shows the link status. The default port is 47115 
 
 While linked, the partner's tracker shows the host's numbers and does not count on its own. When the link ends, the partner's own numbers come back. The link is display-only: the partner only sends a hello with the link code, and nothing received over the link can control either tracker or the game. Without a link code, anyone who can reach the host's IP and port can view the host's tracker, so use a code and keep the port closed on your router.
 
+## Entity log (BO1, testing only)
+Groundwork for drop cycle and box location tracking, read from outside the game like the rest of the tracker. Right click > "Debug: log entities (BO1)" writes `EntityLog_<date>.txt` next to the tracker with the map's model list and every script model that spawns, disappears, or is hidden or shown (powerups, box pieces, rubble), with positions. It only reads memory. In co-op it needs to run on the host's PC.
+
 ## Credits
 - Furret for making the original.

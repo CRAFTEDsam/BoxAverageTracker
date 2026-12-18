@@ -54,6 +54,7 @@
 				<MenuItem Header="Set link code..." Click="LinkSetCodeClick" IsCheckable="False"/>
 				<MenuItem Header="Disconnect" Click="LinkDisconnectClick" IsCheckable="False"/>
 			</MenuItem>
+			<MenuItem Header="Debug: log entities (BO1)" Click="ToggleEntityLogging" IsCheckable="True"/>
 			<MenuItem Header="Counting..." Click="ShowCounting" IsCheckable="False"/>
 			<MenuItem Header="Trading..." Click="ShowTrading" IsCheckable="False"/>
 			<MenuItem Header="Load game" Click="LoadGame" IsCheckable="False"/>
@@ -97,6 +98,10 @@
 
 					<TextBlock Text="{Binding LinkStatusString}"
 							   Foreground="DeepSkyBlue"
+							   FontSize="15"/>
+
+					<TextBlock Text="{Binding EntityLogStatus}"
+							   Foreground="Violet"
 							   FontSize="15"/>
 
 					<StackPanel Orientation="Horizontal">
