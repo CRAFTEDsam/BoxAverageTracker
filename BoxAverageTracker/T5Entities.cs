@@ -19,6 +19,7 @@ namespace BoxAverageTracker
         public ushort NoteworthyId; // script_noteworthy (map-placed entities)
         public ushort TargetnameId; // targetname (map-placed entities)
         public int Health;          // health (entity field table: +0x184)
+        public int ClientFlags;     // script client flags (setclientflag): bit n = flag n, +0xB4
     }
 
     // Reads the server entity list of Black Ops 1 (the build detected by
@@ -58,6 +59,9 @@ namespace BoxAverageTracker
         private const int OffsetNoteworthy = 0x160;
         private const int OffsetTargetname = 0x164;
         private const int OffsetHealth = 0x184;
+        // Found with the shock probe on Call of the Dead: values 2 (facial
+        // anim, flag 1), 4 (electrified, flag 2), 1 (flinger, flag 0)...
+        private const int OffsetClientFlags = 0xB4;
         private const int HiddenFlag = 0x20;
 
         private const int ConfigStringTable = 0x027F7EB6;
@@ -120,6 +124,7 @@ namespace BoxAverageTracker
                     NoteworthyId = BitConverter.ToUInt16(block, o + OffsetNoteworthy),
                     TargetnameId = BitConverter.ToUInt16(block, o + OffsetTargetname),
                     Health = BitConverter.ToInt32(block, o + OffsetHealth),
+                    ClientFlags = BitConverter.ToInt32(block, o + OffsetClientFlags),
                 });
             }
             return list;
@@ -326,9 +331,15 @@ namespace BoxAverageTracker
             m_Writer.Dispose();
         }
 
+        private int m_LastTime = -1;
+
         public void Scan(string mapId, int gameTime)
         {
-            if (mapId != m_MapId)
+            // A new map load or restart (game time goes back): model indexes
+            // change, so the names must be read again.
+            bool restarted = gameTime < m_LastTime;
+            m_LastTime = gameTime;
+            if (mapId != m_MapId || restarted)
             {
                 m_MapId = mapId;
                 m_Names.Clear();
