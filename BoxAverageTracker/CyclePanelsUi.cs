@@ -110,9 +110,9 @@ namespace BoxAverageTracker
         }
 
         // Link encoding: name:kind;... and label=value;...
-        private static string Clean(string s) => (s ?? "").Replace(";", " ").Replace(":", " ").Replace("=", " ");
+        private static string CleanLink(string s) => (s ?? "").Replace(";", " ").Replace(":", " ").Replace("=", " ");
 
-        private static string EncodeChips(IEnumerable<CycleEntry> chips) => string.Join(";", chips.Select(e => Clean(e.Name) + ":" + e.Kind));
+        private static string EncodeChips(IEnumerable<CycleEntry> chips) => string.Join(";", chips.Select(e => CleanLink(e.Name) + ":" + e.Kind));
 
         private static List<CycleEntry> DecodeChips(string text)
         {
@@ -126,7 +126,7 @@ namespace BoxAverageTracker
             return list;
         }
 
-        private static string EncodeRows(IEnumerable<StatRow> rows) => string.Join(";", (rows ?? Enumerable.Empty<StatRow>()).Select(r => Clean(r.Label) + "=" + Clean(r.Value)));
+        private static string EncodeRows(IEnumerable<StatRow> rows) => string.Join(";", (rows ?? Enumerable.Empty<StatRow>()).Select(r => CleanLink(r.Label) + "=" + CleanLink(r.Value)));
 
         private static List<StatRow> DecodeRows(string text, Brush color)
         {
