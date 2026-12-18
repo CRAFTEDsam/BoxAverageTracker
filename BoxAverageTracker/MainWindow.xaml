@@ -44,7 +44,7 @@
 				<MenuItem Header="Box hack locks (Moon)" IsCheckable="True" IsChecked="{Binding OptBoxLocks, Mode=TwoWay}"/>
 				<MenuItem Header="Pack-a-Punch spot (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptPap, Mode=TwoWay}"/>
 				<MenuItem Header="Last drop line" IsCheckable="True" IsChecked="{Binding OptLastDrop, Mode=TwoWay}"/>
-				<MenuItem Header="Special rounds (dogs, monkeys, thief, George, Astronaut)" IsCheckable="True" IsChecked="{Binding OptSpecial, Mode=TwoWay}"/>
+				<MenuItem Header="Special rounds (dogs, monkeys, thief, George)" IsCheckable="True" IsChecked="{Binding OptSpecial, Mode=TwoWay}"/>
 				<MenuItem Header="Shocked kills counter (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptShockKills, Mode=TwoWay}"/>
 				<MenuItem Header="Teleported and drops left (Moon)" IsCheckable="True" IsChecked="{Binding OptMoonRound, Mode=TwoWay}"/>
 				<MenuItem Header="Teleporter timer (Moon)" IsCheckable="True" IsChecked="{Binding OptMoonTeleporter, Mode=TwoWay}"/>

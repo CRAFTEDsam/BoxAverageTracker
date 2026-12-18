@@ -613,16 +613,10 @@ namespace BoxAverageTracker
                 return s;
             }
 
+            // Moon: no Astronaut section (removed on request).
             if (mapId == MoonMapId)
             {
-                s.Title = "Astronaut";
-                s.Rows.Add(new KeyValuePair<string, string>("Last astronaut", m_AstroLastRound > 0 ? "round " + m_AstroLastRound : m_KnowsFromStart ? "none" : "unknown"));
-                string summary = AstronautSummary(round);
-                int n = summary.IndexOf("next: ");
-                string next = n >= 0 ? summary.Substring(n + 6).Split(new[] { "  ·  " }, StringSplitOptions.None)[0] : "";
-                s.Rows.Add(new KeyValuePair<string, string>("Next", next));
-                s.Rows.Add(new KeyValuePair<string, string>("Spawns after", "25-75% of the round's zombies"));
-                return s;
+                return null;
             }
 
             if (!SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
