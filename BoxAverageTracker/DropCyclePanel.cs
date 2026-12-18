@@ -108,7 +108,7 @@ namespace BoxAverageTracker
 
         // Near enough to see or hear a drop while it is on the ground (set
         // from the menu slider, game units).
-        public static float NoticeDistance = 500f;
+        public static float NoticeDistance = 50f;
         // A player this close when it vanished picked it up (the announcer
         // then says it for everyone).
         private const float PickupDistance = 128f;

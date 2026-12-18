@@ -29,7 +29,7 @@ namespace BoxAverageTracker
 
         // How close a player must be to a drop for it to count as noticed.
         public static DependencyProperty NoticeDistanceProperty = DependencyProperty.Register("NoticeDistance", typeof(double), typeof(MainWindow),
-            new PropertyMetadata(500.0, (d, e) => { DropWatcher.NoticeDistance = (float)(double)e.NewValue; SaveApplicationConfig(d, e); }));
+            new PropertyMetadata(50.0, (d, e) => { DropWatcher.NoticeDistance = (float)(double)e.NewValue; SaveApplicationConfig(d, e); }));
 
         // Width the cycle sections wrap at (grows with the cycle font).
         public static DependencyProperty CyclePanelWidthProperty = DependencyProperty.Register("CyclePanelWidth", typeof(double), typeof(MainWindow), new PropertyMetadata(450.0));
@@ -66,8 +66,8 @@ namespace BoxAverageTracker
 
         private void LoadPanelOptions(string[] fileText)
         {
-            if (double.TryParse(GetConfigValue(fileText, "NoticeDistance", "500"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double notice))
-                SetValue(NoticeDistanceProperty, Math.Max(100.0, Math.Min(2000.0, notice)));
+            if (double.TryParse(GetConfigValue(fileText, "NoticeDistance", "50"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double notice))
+                SetValue(NoticeDistanceProperty, Math.Max(25.0, Math.Min(2000.0, notice)));
             foreach (var (prop, key) in PanelOptions)
             {
                 string fallback = prop == ClassicLayoutProperty ? "False" : "True";

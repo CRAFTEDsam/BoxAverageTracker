@@ -60,7 +60,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] **Carpenter is not on the list** until a Carpenter has dropped in that game; then it appears.
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
-- [ ] **Unseen drops stay hidden.** A drop only appears on the tracker once a player has been near it (roughly the same area) or picked it up. Test: get a Nuke far from other zombies, or let a drop spawn on the other side of the map and despawn without anyone going near it. The tracker must **not** show it (no chip change, no "Last:" line). The distance is set in right-click → *Cycle panel options* → **Drop noticed within** (default 500 game units); tell us what value feels right.
+- [ ] **Unseen drops stay hidden.** A drop only appears on the tracker once a player has been near it (roughly the same area) or picked it up. Test: get a Nuke far from other zombies, or let a drop spawn on the other side of the map and despawn without anyone going near it. The tracker must **not** show it (no chip change, no "Last:" line). The distance is set in right-click → *Cycle panel options* → **Drop noticed within** (default 50 game units; 1 unit ≈ 1 inch, so 50 ≈ 1.3 m: right next to it); tell us what value feels right.
 - [ ] After a drop nobody saw, the tracker may become less certain (more green chips) when a later drop doesn't fit. That is expected: it allows for one missed drop, like a player would.
 - [ ] *Undo last drop* takes back the last counted drop.
 - [ ] The "Next drop: new cycle / this cycle" title is right.
