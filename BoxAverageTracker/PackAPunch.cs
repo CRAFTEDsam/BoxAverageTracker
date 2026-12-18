@@ -54,26 +54,27 @@ namespace BoxAverageTracker
         // Returns the line to show ("" when not on Call of the Dead).
         // For the panel: title, spots it can go to next, and the spot it left
         // or is at (cannot be next).
+        // The 3 spots, which every player knows: always all listed.
+        public static readonly string[] SpotNames = { "Stamin-Up", "Juggernog", "Spawn" };
+
         public string Title { get; private set; } = "";
-        public List<string> NextNames { get; } = new List<string>();
-        public string NotNextName { get; private set; }
+        public string HereName { get; private set; }   // landed here (grey chip)
+        public string LeftName { get; private set; }   // moving, left here (red chip)
 
         public string Update(List<T5Entity> entities, T5NameCache names, string mapId, bool powerOn, BoxCycleTracker box)
         {
             string text = UpdateText(entities, names, mapId, powerOn, box);
-            NextNames.Clear();
-            NotNextName = null;
+            HereName = null;
+            LeftName = null;
             if (mapId != MapId) { Title = ""; return text; }
+            // Tracking starts with power: Pack-a-Punch first comes up then.
             if (!powerOn) { Title = "Pack-a-Punch comes out after power"; return text; }
 
-            var from = m_Current ?? m_LastLanded;
             Title = m_Current != null ? "Pack-a-Punch at " + m_Current.Name
-                : m_LastLanded != null ? "Pack-a-Punch moving (left " + m_LastLanded.Name + ")"
-                : "Pack-a-Punch moving";
-            foreach (var s in m_Spots) if (s != from) NextNames.Add(s.Name);
-            int unseen = SpotCount - m_Spots.Count;
-            if (unseen > 0) NextNames.Add(unseen == 1 ? "spot not seen yet" : unseen + " spots not seen yet");
-            NotNextName = from?.Name;
+                : m_LastLanded != null ? "Pack-a-Punch moving"
+                : "Pack-a-Punch coming up";
+            HereName = m_Current?.Name;
+            LeftName = m_Current == null ? m_LastLanded?.Name : null;
             return text;
         }
 
@@ -207,8 +208,11 @@ namespace BoxAverageTracker
             {
                 m_PapShown = text;
                 PapStatus = text;
-                var chips = m_Pap.NextNames.Select(n => CycleEntry.Chip(n, "next")).ToList();
-                if (m_Pap.NotNextName != null) chips.Add(CycleEntry.Chip(m_Pap.NotNextName, "used"));
+                var chips = PackAPunchTracker.SpotNames.Select(n =>
+                    n == m_Pap.HereName ? CycleEntry.Chip(n + " (here)", "current")
+                    : n == m_Pap.LeftName ? CycleEntry.Chip(n, "used")
+                    : CycleEntry.Chip(n, "next")).ToList();
+                if (m_Pap.Title.Length == 0) chips.Clear();
                 Dispatcher.Invoke(() =>
                 {
                     SetValue(PapTitleProperty, m_Pap.Title);

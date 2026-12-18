@@ -369,7 +369,7 @@
 		<Border Visibility="{Binding OptPap, Converter={StaticResource BoolToVis}}">
 			<StackPanel Orientation="Vertical" Margin="0,22,0,0" Visibility="{Binding ShowPap, Converter={StaticResource BoolToVis}}">
 				<TextBlock Text="{Binding PapTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" />
-				<TextBlock Text="Next spot can be" FontSize="12" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,10,0,10"/>
+				<TextBlock Text="Next spot can be (green)" FontSize="12" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,10,0,10"/>
 				<ItemsControl ItemsSource="{Binding PapEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
 			</StackPanel>
 		</Border>

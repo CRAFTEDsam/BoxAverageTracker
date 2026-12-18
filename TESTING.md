@@ -68,7 +68,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 
 ### Call of the Dead
 - [ ] **Box names:** Power, Lighthouse, Mule Kick, PHD, Stamin-Up, Spawn.
-- [ ] **Pack-a-Punch** shows *Stamin-Up*, *Juggernog* or *Spawn*, and only **after** it has fully risen and stopped (not while it is underground or rising). It never lists the same spot twice. "Next spot can be" shows the other two.
+- [ ] **Pack-a-Punch** always lists Stamin-Up, Juggernog and Spawn. Tracking starts when power is on and PaP first comes up. It only says where PaP is **after** it has fully risen and stopped (not while underground or rising): that spot shows grey "(here)". While it moves, the spot it left is red; the other two are green.
 - [ ] **George section:**
   - Last George max, next George max (shown as rounds like "12, 13+"), George max count.
   - A blue-zombie Max Ammo is marked "George's or the cycle's" until later drops (or 19 shocked kills) prove which it was. **Write down every blue-zombie Max Ammo and its round.**
