@@ -90,11 +90,11 @@
 	<Viewbox Margin="0" Stretch="Uniform" VerticalAlignment="Top">
 		<!-- Laid out at the design's size (440 wide); the window's width zooms it. -->
 		<StackPanel x:Name="ListMaps" HorizontalAlignment="Left">
-			<local:FlowColumns x:Name="Flow" Margin="28,28,28,22" ColumnWidth="384" Gap="48">
+			<local:FlowColumns x:Name="Flow" Margin="28,20,28,16" ColumnWidth="384" Gap="48">
 	<local:FlowColumns.Resources>
 		<ItemsPanelTemplate x:Key="ChipPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
 		<DataTemplate x:Key="ChipTemplate">
-			<Border Background="{Binding Background}" CornerRadius="6" Margin="0,0,8,8"
+			<Border Background="{Binding Background}" CornerRadius="6" Margin="0,0,8,6"
 				MouseLeftButtonDown="DropChipClick" ToolTip="{Binding Tip}" Opacity="{Binding Opacity}">
 			<Border.Style>
 				<Style TargetType="Border">
@@ -329,7 +329,7 @@
 				<TextBlock FontWeight="SemiBold" Text="{Binding EntityLogStatus}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#C59BFF" Visibility="{Binding EntityLogStatus, Converter={StaticResource TextToVis}}"/>
 			</StackPanel>
 		</Grid>
-		<Grid Margin="0,22,0,0">
+		<Grid Margin="0,12,0,0">
 			<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 			<StackPanel Orientation="Vertical" VerticalAlignment="Bottom">
 				<TextBlock FontWeight="SemiBold" Text="Box hits" FontSize="14.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,0,0,2"/>
@@ -352,7 +352,7 @@
 				<TextBlock Text="{Binding TotalTradesCount}" FontSize="15" FontFamily="{StaticResource NumFont}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="Bold" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Right" Visibility="{Binding ShowTotalTrades, Converter={StaticResource BoolToVis}}"/>
 			</Grid>
 		</Grid>
-		<StackPanel Orientation="Vertical" Margin="0,22,0,0">
+		<StackPanel Orientation="Vertical" Margin="0,12,0,0">
 			<Grid Margin="0,0,0,6" Visibility="{Binding ShowBestTrades, Converter={StaticResource BoolToVis}}">
 		<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 		<TextBlock Text="Best trades" FontSize="15" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" />
@@ -377,28 +377,28 @@
 		</StackPanel>
 	</StackPanel>
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowBoxCycle, Converter={StaticResource BoolToVis}}">
-		<Border Height="1" Background="#23282A" Margin="0,22,0,22"/>
+		<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
 		<Grid>
 			<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 			<TextBlock Text="{Binding BoxTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" TextWrapping="Wrap"/>
 		</Grid>
-		<TextBlock FontWeight="SemiBold" Text="{Binding BoxSubtitle}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,10,0,10" Visibility="{Binding BoxSubtitle, Converter={StaticResource TextToVis}}"/>
+		<TextBlock FontWeight="SemiBold" Text="{Binding BoxSubtitle}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,4,0,6" Visibility="{Binding BoxSubtitle, Converter={StaticResource TextToVis}}"/>
 		<ItemsControl ItemsSource="{Binding BoxCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
 		<Border Visibility="{Binding OptBoxLocks, Converter={StaticResource BoolToVis}}">
 			<ItemsControl ItemsSource="{Binding BoxLocks}" ItemTemplate="{StaticResource LockTemplate}" Margin="0,2,0,0" Visibility="{Binding ShowBoxLocks, Converter={StaticResource BoolToVis}}"/>
 		</Border>
 		<Border Visibility="{Binding OptPap, Converter={StaticResource BoolToVis}}">
-			<StackPanel Orientation="Vertical" Margin="0,22,0,0" Visibility="{Binding ShowPap, Converter={StaticResource BoolToVis}}">
+			<StackPanel Orientation="Vertical" Margin="0,12,0,0" Visibility="{Binding ShowPap, Converter={StaticResource BoolToVis}}">
 				<TextBlock Text="{Binding PapTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" />
-				<TextBlock FontWeight="SemiBold" Text="Next spot can be (green)" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,10,0,10"/>
+				<TextBlock FontWeight="SemiBold" Text="Next spot can be (green)" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,4,0,6"/>
 				<ItemsControl ItemsSource="{Binding PapEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
 			</StackPanel>
 		</Border>
 	</StackPanel>
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" >
-		<Border Height="1" Background="#23282A" Margin="0,22,0,22"/>
-		<Grid Margin="0,0,0,10">
+		<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
+		<Grid Margin="0,0,0,6">
 			<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 			<TextBlock Text="{Binding DropTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" TextWrapping="Wrap"/>
 			<TextBlock FontWeight="SemiBold" Text="{Binding DropCount}" FontSize="13.5" FontFamily="{StaticResource NumFont}" Foreground="#8A9290" Grid.Column="1" VerticalAlignment="Bottom"/>
@@ -412,8 +412,8 @@
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowMoon, Converter={StaticResource BoolToVis}}">
 		<StackPanel Orientation="Vertical" Visibility="{Binding OptMoonRound, Converter={StaticResource BoolToVis}}">
-			<Border Height="1" Background="#23282A" Margin="0,22,0,22"/>
-			<TextBlock Text="This round" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Margin="0,0,0,10"/>
+			<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
+			<TextBlock Text="This round" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Margin="0,0,0,6"/>
 			<Grid>
 				<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 				<Border CornerRadius="8" Padding="12,10" BorderThickness="1">
@@ -513,8 +513,8 @@
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" Visibility="{Binding OptSpecial, Converter={StaticResource BoolToVis}}">
 		<StackPanel Orientation="Vertical" Visibility="{Binding ShowSpecial, Converter={StaticResource BoolToVis}}">
-			<Border Height="1" Background="#23282A" Margin="0,22,0,22"/>
-			<TextBlock Text="{Binding SpecialTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Margin="0,0,0,10"/>
+			<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
+			<TextBlock Text="{Binding SpecialTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Margin="0,0,0,6"/>
 			<ItemsControl ItemsSource="{Binding SpecialRows}" ItemTemplate="{StaticResource RowTemplate}"/>
 			<Button Click="MarkGeorgeMaxClick" HorizontalAlignment="Left" Margin="0,6,0,4" Cursor="Hand"
 				ToolTip="Takes the Max Ammo out of the drop cycle"
@@ -543,7 +543,7 @@
 		</StackPanel>
 	</StackPanel>
 	</StackPanel>
-	<WrapPanel Orientation="Horizontal" Margin="0,22,0,0" Visibility="{Binding OptLegend, Converter={StaticResource BoolToVis}}">
+	<WrapPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="{Binding OptLegend, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Horizontal" Margin="0,0,12,4">
 		<Border Width="8" Height="8" CornerRadius="2" Background="#7BE08A" Margin="0,0,5,0" VerticalAlignment="Center"/>
 		<TextBlock FontWeight="SemiBold" Text="can be next" FontSize="12.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" />
