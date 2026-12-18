@@ -142,7 +142,20 @@ namespace BoxAverageTracker
             var next = Step(m_State.Cases, d, allowed);
             if (next.Count == 0)
             {
-                // Should not happen; start over from this drop.
+                // Impossible with the drops seen so far: a drop must have been
+                // missed (nobody was near it). Allow for one unseen drop of any
+                // kind before this one, as a player would.
+                var unknown = Enumerable.Repeat(Unknown, m_Pool.Count).ToArray();
+                var widened = new HashSet<int>();
+                for (int x = 0; x < m_Pool.Count; x++)
+                {
+                    foreach (int c in Step(m_State.Cases, x, unknown)) widened.Add(c);
+                }
+                next = Step(widened, d, allowed);
+            }
+            if (next.Count == 0)
+            {
+                // Still impossible: start over from this drop.
                 int bit = 1 << d;
                 next.Add(bit == (1 << m_Pool.Count) - 1 ? 0 : bit);
                 m_State.OpenRounds.Clear();
