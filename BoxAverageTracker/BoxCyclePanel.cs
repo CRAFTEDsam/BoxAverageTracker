@@ -31,7 +31,8 @@ namespace BoxAverageTracker
         public bool HasIcon => Icon != null;
         public bool IsUsed => Kind == "used";
         public double IconOpacity => IsUsed ? 0.45 : 1.0;
-        public string Tip => Clickable ? Name + "\nClick: missed drop\nDouble-click: not from the cycle" : null;
+        public string HistoryTip { get; set; }
+        public string Tip => HistoryTip ?? (Clickable ? Name + "\nClick: missed drop\nDouble-click: not from the cycle" : null);
 
         public class IconLayer
         {
@@ -546,6 +547,7 @@ namespace BoxAverageTracker
             SetValue(ShowBoxLocksProperty, locks.Count > 0);
             SetValue(BoxCycleStatusProperty, status);
             SetValue(BoxCycleEntriesProperty, new ObservableCollection<CycleEntry>(entries));
+            PublishBoxHistory();
         }
     }
 }

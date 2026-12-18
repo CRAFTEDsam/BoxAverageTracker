@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace BoxAverageTracker
+{
+    // One round of the drop history: "R5" and that round's drops.
+    public class HistoryRow
+    {
+        public string Label { get; set; }
+        public ObservableCollection<CycleEntry> Chips { get; set; }
+    }
+
+    // Drop history and box order, from the start of the game. Only what the
+    // player could know: drops someone was near, picked up or marked, and
+    // box spots once the box was hit there.
+    public partial class MainWindow
+    {
+        public static DependencyProperty OptDropHistoryProperty = SavedOption("OptDropHistory", true);
+        public static DependencyProperty OptBoxHistoryProperty = SavedOption("OptBoxHistory", true);
+
+        public static DependencyProperty DropHistoryRowsProperty = Prop("DropHistoryRows", new ObservableCollection<HistoryRow>());
+        public static DependencyProperty ShowDropHistoryProperty = Prop("ShowDropHistory", false);
+        public static DependencyProperty BoxHistoryEntriesProperty = Prop("BoxHistoryEntries", new ObservableCollection<CycleEntry>());
+        public static DependencyProperty ShowBoxHistoryProperty = Prop("ShowBoxHistory", false);
+
+        private string m_DropHistoryShown, m_BoxHistoryShown;
+
+        // Called from PublishDropCycle (inside m_DropsLock).
+        private void PublishDropHistory()
+        {
+            var items = m_Drops.Cycle.History();
+            string sig = string.Join(",", items.Select(h => h.Index + h.Powerup + h.Round + h.Kind));
+            if (sig == m_DropHistoryShown) return;
+            m_DropHistoryShown = sig;
+
+            var rows = items.GroupBy(h => h.Round).OrderByDescending(g => g.Key).Select(g => new HistoryRow
+            {
+                Label = g.Key > 0 ? "R" + g.Key : "R?",
+                Chips = new ObservableCollection<CycleEntry>(g.Select(HistoryChip)),
+            }).ToList();
+
+            Dispatcher.Invoke(() =>
+            {
+                SetValue(DropHistoryRowsProperty, new ObservableCollection<HistoryRow>(rows));
+                SetValue(ShowDropHistoryProperty, rows.Count > 0);
+            });
+        }
+
+        private static CycleEntry HistoryChip(DropCycleTracker.HistoryItem h)
+        {
+            // grey: from the cycle; light purple: George's or the cycle's (not
+            // known yet); blue: George's.
+            string kind = h.Kind == "maybe" ? "maybe" : h.Kind == "george" ? "george" : "current";
+            var chip = CycleEntry.Chip(DropWatcher.Pretty(h.Powerup), kind == "george" ? "current" : kind);
+            if (kind == "george") { chip.Color = GeorgeChipText; chip.Background = GeorgeChipBack; }
+            chip.Icon = CycleEntry.DropIcon(h.Powerup);
+            chip.Key = "h:" + h.Index;
+            chip.Clickable = true;
+            chip.HistoryTip = chip.Name
+                + (h.Kind == "maybe" ? " (George's or the cycle's)" : h.Kind == "george" ? " (George's)" : "")
+                + (h.Round > 0 ? ", round " + h.Round : "")
+                + "\nDouble-click: remove\nRight-click: more";
+            return chip;
+        }
+
+        public static readonly Brush GeorgeChipText = FrozenBrush(111, 183, 232), GeorgeChipBack = FrozenBrush(20, 40, 56);
+
+        // Called from PublishBoxCycle.
+        private void PublishBoxHistory()
+        {
+            var history = m_BoxCycle.History;
+            string sig = string.Join(",", history.Select(h => h.Spot + ":" + h.Revealed + ":" + h.Round));
+            if (sig == m_BoxHistoryShown) return;
+            m_BoxHistoryShown = sig;
+
+            var chips = new List<CycleEntry>();
+            for (int i = 0; i < history.Count; i++)
+            {
+                var h = history[i];
+                string name = h.Revealed ? m_BoxCycle.SpotName(h.Spot) : "?";
+                var chip = CycleEntry.Chip((i + 1) + ". " + name, "current");
+                chip.HistoryTip = h.Revealed
+                    ? name + (h.Round > 0 ? ", round " + h.Round : "")
+                    : "Not hit there, so not known" + (h.Round > 0 ? " (moved in round " + h.Round + ")" : "");
+                if (!h.Revealed) chip.Opacity = 0.6;
+                chips.Add(chip);
+            }
+            Dispatcher.Invoke(() =>
+            {
+                SetValue(BoxHistoryEntriesProperty, new ObservableCollection<CycleEntry>(chips));
+                SetValue(ShowBoxHistoryProperty, chips.Count > 0);
+            });
+        }
+
+        // ------------------------------------------------------------------
+        // Fixing the drop history.
+        // ------------------------------------------------------------------
+        private static int HistoryIndex(object sender) =>
+            sender is FrameworkElement el && el.DataContext is CycleEntry c && c.Key != null && c.Key.StartsWith("h:")
+                ? int.Parse(c.Key.Substring(2)) : -1;
+
+        private void HistChipClick(object sender, MouseButtonEventArgs e)
+        {
+            int index = HistoryIndex(sender);
+            if (index < 0) return;
+            e.Handled = true; // not a window drag
+            if (e.ClickCount >= 2) FixHistory(w => w.RemoveHistory(index));
+        }
+
+        private void HistChipRightClick(object sender, MouseButtonEventArgs e)
+        {
+            int index = HistoryIndex(sender);
+            if (index < 0) return;
+            e.Handled = true; // not the window's own menu
+
+            var menu = new ContextMenu();
+            var remove = new MenuItem { Header = "Remove this drop (it wasn't from the cycle)" };
+            remove.Click += (s, a) => FixHistory(w => w.RemoveHistory(index));
+            menu.Items.Add(remove);
+
+            var insert = new MenuItem { Header = "Add a missed drop before this one" };
+            List<string> pool;
+            pool = m_Drops.Cycle.Pool.ToList(); // no lock on the UI thread (see FixHistory)
+            foreach (string p in pool)
+            {
+                string powerup = p;
+                var item = new MenuItem { Header = DropWatcher.Pretty(p) };
+                item.Click += (s, a) => FixHistory(w => w.InsertHistory(index, powerup));
+                insert.Items.Add(item);
+            }
+            menu.Items.Add(insert);
+
+            if (m_CycleMapId == "zombie_coast" && (sender as FrameworkElement)?.DataContext is CycleEntry c && c.Name == DropWatcher.Pretty("full_ammo"))
+            {
+                var george = new MenuItem { Header = "This Max Ammo was George's" };
+                george.Click += (s, a) => FixHistory(w => w.MarkGeorgeHistory(index));
+                menu.Items.Add(george);
+            }
+
+            menu.PlacementTarget = sender as UIElement;
+            menu.IsOpen = true;
+        }
+
+        private void FixHistory(Action<DropWatcher> fix)
+        {
+            // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
+                fix(m_Drops);
+                m_DropCycleShown = null;
+                m_SpecialShown = null;
+                m_MoonShown = null;
+                PublishDropCycle(m_CycleMapId);
+            } });
+        }
+    }
+}

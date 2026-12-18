@@ -43,6 +43,8 @@
 				<MenuItem Header="Box hack locks (Moon)" IsCheckable="True" IsChecked="{Binding OptBoxLocks, Mode=TwoWay}"/>
 				<MenuItem Header="Pack-a-Punch spot (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptPap, Mode=TwoWay}"/>
 				<MenuItem Header="Last drop line" IsCheckable="True" IsChecked="{Binding OptLastDrop, Mode=TwoWay}"/>
+				<MenuItem Header="Drop history" IsCheckable="True" IsChecked="{Binding OptDropHistory, Mode=TwoWay}"/>
+				<MenuItem Header="Box order" IsCheckable="True" IsChecked="{Binding OptBoxHistory, Mode=TwoWay}"/>
 				<MenuItem Header="Special rounds (dogs, monkeys, thief, George)" IsCheckable="True" IsChecked="{Binding OptSpecial, Mode=TwoWay}"/>
 				<MenuItem Header="Shocked kills counter (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptShockKills, Mode=TwoWay}"/>
 				<MenuItem Header="Teleported and drops left (Moon)" IsCheckable="True" IsChecked="{Binding OptMoonRound, Mode=TwoWay}"/>
@@ -119,6 +121,23 @@
 						<Line X1="2" Y1="26" X2="26" Y2="2" Stroke="{Binding Color}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
 							Visibility="{Binding IsUsed, Converter={StaticResource BoolToVis}}"/>
 					</Grid>
+				</Grid>
+			</Border>
+		</DataTemplate>
+		<DataTemplate x:Key="HistChipTemplate">
+			<Border Background="{Binding Background}" CornerRadius="5" Margin="0,0,4,4" Padding="5,3" Opacity="{Binding Opacity}"
+				MouseLeftButtonDown="HistChipClick" MouseRightButtonDown="HistChipRightClick" ToolTip="{Binding Tip}">
+				<Border.Style>
+					<Style TargetType="Border">
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding Clickable}" Value="True"><Setter Property="Cursor" Value="Hand"/></DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Border.Style>
+				<Grid>
+					<TextBlock Text="{Binding Name}" Foreground="{Binding Color}" FontSize="13" FontWeight="SemiBold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"
+						Visibility="{Binding HasIcon, Converter={StaticResource InverseBoolToVis}}"/>
+					<Image Width="22" Height="22" Source="{Binding Icon}" Stretch="Uniform" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"/>
 				</Grid>
 			</Border>
 		</DataTemplate>
@@ -418,6 +437,14 @@
 			</StackPanel>
 		</Border>
 	</StackPanel>
+	<StackPanel Orientation="Vertical" Visibility="{Binding OptBoxHistory, Converter={StaticResource BoolToVis}}">
+	<StackPanel Orientation="Vertical" Visibility="{Binding ShowBoxHistory, Converter={StaticResource BoolToVis}}">
+		<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
+		<TextBlock Text="Box order" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+		<TextBlock FontWeight="SemiBold" Text="Every spot since the start, in order. ? = not hit there." FontSize="12.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,0,0,6" TextWrapping="Wrap"/>
+		<ItemsControl ItemsSource="{Binding BoxHistoryEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource HistChipTemplate}"/>
+	</StackPanel>
+	</StackPanel>
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" >
 		<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
@@ -430,6 +457,24 @@
 		<Border Visibility="{Binding OptLastDrop, Converter={StaticResource BoolToVis}}">
 			<TextBlock FontWeight="SemiBold" Text="{Binding DropCycleLast}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="{Binding DropCycleLast, Converter={StaticResource TextToVis}}"/>
 		</Border>
+	</StackPanel>
+	</StackPanel>
+	<StackPanel Orientation="Vertical" Visibility="{Binding OptDropHistory, Converter={StaticResource BoolToVis}}">
+	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropHistory, Converter={StaticResource BoolToVis}}">
+		<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
+		<TextBlock Text="Drop history" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+		<TextBlock FontWeight="SemiBold" Text="Newest round first. Double-click a drop to remove it, right-click for more." FontSize="12.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,0,0,6" TextWrapping="Wrap"/>
+		<ItemsControl ItemsSource="{Binding DropHistoryRows}">
+			<ItemsControl.ItemTemplate>
+				<DataTemplate>
+					<Grid Margin="0,0,0,2">
+						<Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+						<TextBlock Text="{Binding Label}" FontSize="13.5" FontWeight="SemiBold" FontFamily="{StaticResource NumFont}" Foreground="#8A9290" VerticalAlignment="Top" Margin="0,7,0,0"/>
+						<ItemsControl Grid.Column="1" ItemsSource="{Binding Chips}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource HistChipTemplate}"/>
+					</Grid>
+				</DataTemplate>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
 	</StackPanel>
 	</StackPanel>
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
