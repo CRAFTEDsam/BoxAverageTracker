@@ -83,6 +83,9 @@ namespace BoxAverageTracker
         {
             public float X, Y, Z;
             public DateTime LastSeen;
+            public int Actor;
+            public DateTime? ClearedAt;  // flag gone but still alive (dying, or hit by the Human Gun)
+            public bool Done;
         }
 
         private readonly Dictionary<int, Seen> m_Powerups = new Dictionary<int, Seen>();
@@ -131,6 +134,7 @@ namespace BoxAverageTracker
             m_NormalEnemyRounds.Clear();
             m_SpecialMaxes = 0;
             m_PowerRound = 0;
+            m_ShockKills.Clear();
             m_PerkRound = 0;
             m_PerkSeen = false;
             m_PerkChecked = false;
@@ -199,7 +203,7 @@ namespace BoxAverageTracker
 
             if (mapId == CotdMapId)
             {
-                TrackElectrified(entities, now);
+                TrackElectrified(entities, now, round);
             }
 
             int[] allowed = AllowedNow(box);
@@ -375,7 +379,8 @@ namespace BoxAverageTracker
                 text += "  ·  next: " + NextGeorgeMax(confirmed.Count > 0 ? confirmed[confirmed.Count - 1].Round : 0, round) + "  ·  maxes: " + confirmed.Count;
                 int undecided = Cycle.UndecidedMaxes;
                 if (undecided > 0) text += " (" + undecided + " not known yet)";
-                return text;
+                string shock = GeorgeShockLine(confirmed.Count > 0 ? confirmed[confirmed.Count - 1].Round : 0, round);
+                return shock.Length > 0 ? text + "\n" + shock : text;
             }
 
             if (!SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
@@ -397,24 +402,15 @@ namespace BoxAverageTracker
         // later only if not enough electrified zombies die that round.
         private string NextGeorgeMax(int lastConfirmed, int round)
         {
-            var options = new List<int>();
-            if (lastConfirmed > 0)
-            {
-                options.Add(lastConfirmed + 4); options.Add(lastConfirmed + 5);
-            }
-            else
-            {
-                // First one: the rule until power is on, then the rounds.
-                if (!PowerOn) return "1, 2, 3+ rounds after power";
-                if (m_PowerRound == 0) return "unknown until the first one";
-                options.Add(m_PowerRound + 1); options.Add(m_PowerRound + 2); options.Add(m_PowerRound + 3);
-            }
+            // The rule until power is on, then the rounds (less any that 19
+            // electrified kills have ruled out).
+            if (lastConfirmed == 0 && !PowerOn) return "1, 2, 3+ rounds after power";
+            var options = GeorgeUnlockRoundsLeft(lastConfirmed, out _);
+            if (options == null) return "unknown until the first one";
+            if (options.Count == 0) return "round " + Math.Max(round, 1) + "+";
 
-            if (round > 0)
-            {
-                options.RemoveAll(o => o < round);
-                if (options.Count == 0) return "round " + round + "+";
-            }
+            // Already possible (unlocked, not dropped yet, not ruled out).
+            if (round > 0 && options[0] <= round) return "possible this round";
             if (options.Count == 1) return "round " + options[0] + "+";
             return "round " + string.Join(", ", options) + "+";
         }
@@ -473,21 +469,107 @@ namespace BoxAverageTracker
             return "round " + string.Join(", ", options.Take(options.Count - 1)) + " or " + options[options.Count - 1] + note;
         }
 
-        private void TrackElectrified(List<T5Entity> entities, DateTime now)
+        // Electrified zombies, and how many died (George's Max Ammo rolls on
+        // each). The flag is cleared on death (actor_killed_override), or by
+        // a Human Gun hit, which leaves the zombie alive and does not roll.
+        private void TrackElectrified(List<T5Entity> entities, DateTime now, int round)
         {
+            var live = new Dictionary<int, T5Entity>();
             foreach (var ent in entities)
             {
                 if (ent.ActorPointer == 0) continue;
+                live[ent.Number] = ent;
                 int flags = BoxTracker.ReadInt(ent.ActorPointer + ActorClientFlagsOffset);
                 if ((flags & ElectrifiedBit) == 0) continue;
 
-                m_Electrified[ent.Number] = new Electrified { X = ent.X, Y = ent.Y, Z = ent.Z, LastSeen = now };
+                if (!m_Electrified.TryGetValue(ent.Number, out Electrified z) || z.Done || z.Actor != ent.ActorPointer)
+                {
+                    z = new Electrified();
+                    m_Electrified[ent.Number] = z;
+                }
+                z.X = ent.X; z.Y = ent.Y; z.Z = ent.Z;
+                z.LastSeen = now;
+                z.Actor = ent.ActorPointer;
+                z.ClearedAt = null;
             }
 
-            foreach (int key in m_Electrified.Where(kv => (now - kv.Value.LastSeen).TotalSeconds > 5).Select(kv => kv.Key).ToList())
+            foreach (var kv in m_Electrified)
+            {
+                var z = kv.Value;
+                if (z.Done || z.LastSeen == now) continue;
+
+                bool alive = live.TryGetValue(kv.Key, out T5Entity e) && e.ActorPointer == z.Actor && !e.Hidden;
+                if (alive)
+                {
+                    if (z.ClearedAt == null) z.ClearedAt = now;
+                    else if ((now - z.ClearedAt.Value).TotalSeconds > HumanGunSeconds) z.Done = true; // Human Gun: no roll
+                }
+                else
+                {
+                    z.Done = true;
+                    if ((z.ClearedAt == null || (now - z.ClearedAt.Value).TotalSeconds <= HumanGunSeconds) && round > 0)
+                    {
+                        m_ShockKills.TryGetValue(round, out int n);
+                        m_ShockKills[round] = n + 1;
+                    }
+                }
+            }
+
+            foreach (int key in m_Electrified.Where(kv => kv.Value.Done && (now - kv.Value.LastSeen).TotalSeconds > 5).Select(kv => kv.Key).ToList())
             {
                 m_Electrified.Remove(key);
             }
+        }
+
+        // George's Max Ammo: rolls 10%, +5% per miss, on each electrified kill
+        // while unlocked, so the 19th such kill always drops it.
+        private const int GeorgeCertainKills = 19;
+        private const double HumanGunSeconds = 3.0;
+        private readonly Dictionary<int, int> m_ShockKills = new Dictionary<int, int>();
+
+        private int ShockKillsSince(int fromRound) => m_ShockKills.Where(kv => kv.Key >= fromRound).Sum(kv => kv.Value);
+
+        // Rounds George's Max Ammo can unlock on, from the rules; null if not known.
+        private List<int> GeorgeUnlockRounds(int lastConfirmed)
+        {
+            if (lastConfirmed > 0) return new List<int> { lastConfirmed + 4, lastConfirmed + 5 };
+            if (!PowerOn || m_PowerRound == 0) return null;
+            return new List<int> { m_PowerRound + 1, m_PowerRound + 2, m_PowerRound + 3 };
+        }
+
+        // Unlock rounds still possible: one is ruled out once 19 electrified
+        // kills since it came with no Max Ammo that could be George's.
+        private List<int> GeorgeUnlockRoundsLeft(int lastConfirmed, out bool blueMaxOpen)
+        {
+            blueMaxOpen = false;
+            var rounds = GeorgeUnlockRounds(lastConfirmed);
+            if (rounds == null) return null;
+
+            int earliest = rounds[0];
+            blueMaxOpen = Cycle.UndecidedMaxRounds.Any(r => r >= earliest);
+            if (blueMaxOpen) return rounds;
+            return rounds.Where(u => ShockKillsSince(u) < GeorgeCertainKills).ToList();
+        }
+
+        // "Shocked kills left" line for Call of the Dead.
+        private string GeorgeShockLine(int lastConfirmed, int round)
+        {
+            if (round <= 0) return "";
+            var left = GeorgeUnlockRoundsLeft(lastConfirmed, out bool blueMaxOpen);
+            if (left == null)
+            {
+                return PowerOn ? "" : "Shocked kills: no George max before power";
+            }
+            if (blueMaxOpen)
+            {
+                return "Shocked kills: a blue Max Ammo may have been George's, not known yet";
+            }
+            if (left.Count == 0 || left[0] > round)
+            {
+                return "Shocked kills: no George max this round";
+            }
+            int remaining = GeorgeCertainKills - ShockKillsSince(left[0]);
+            return "Shocked kills left: " + remaining + " (a George max is certain by then if one is due)";
         }
 
         private static float Dist(Seen a, Seen b) => Dist(a.X, a.Y, a.Z, b.X, b.Y, b.Z);

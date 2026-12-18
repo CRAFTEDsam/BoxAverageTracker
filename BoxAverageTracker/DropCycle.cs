@@ -88,6 +88,7 @@ namespace BoxAverageTracker
         public IReadOnlyList<GeorgeMax> ConfirmedGeorgeMaxes => m_State.George;
         // Blue-zombie Max Ammos not yet known to be George's or the cycle's.
         public int UndecidedMaxes => m_State.OpenRounds.Count;
+        public IReadOnlyList<int> UndecidedMaxRounds => m_State.OpenRounds;
 
         public void Reset(string mapId)
         {
