@@ -139,8 +139,41 @@ namespace BoxAverageTracker
         public int MovesSeen { get; private set; }
         public bool WatchedFromStart { get; set; }
 
+        // Moon: the Hacker can summon the box to an empty spot
+        // (_zombiemode_hackables_box.gsc). That spot is then locked until a
+        // hidden round 2, 3 or 4 rounds later: no summon there before it, no
+        // box there during a fire sale, and while any spot is locked the box
+        // moves to the next unlocked spot in its list, wrapping round in the
+        // same order (custom_box_move_logic). Every possible lock length is
+        // kept in the cases; moves and fire sales rule them out.
+        private bool m_Hackable;
+        private readonly int[] m_SummonRound = new int[16];
+        private int m_Round;
+        private int m_SummonSpot = -1;      // spot showing a summoned box now
+        private int m_PendingSpot = -1;
+        private DateTime m_PendingSince;
+        private bool m_InFireSale;
+        private int m_FireSaleShown;
+        private int m_FireSaleRound;
+        public string SummonedAt => m_SummonSpot >= 0 ? m_Spots[m_SummonSpot].Name : null;
+
+        public class SpotLock
+        {
+            public string Name;
+            public int HackedRound;
+            public List<int> AgainRounds;   // rounds it can be hacked again from (still possible)
+            public bool LockedNow;          // surely locked this round
+            public bool MaybeLockedNow;     // locked in some cases
+        }
+
         public void Reset()
         {
+            m_Hackable = false;
+            Array.Clear(m_SummonRound, 0, m_SummonRound.Length);
+            m_Round = 0;
+            m_SummonSpot = -1;
+            m_PendingSpot = -1;
+            m_InFireSale = false;
             m_Spots.Clear();
             m_Cases.Clear();
             m_Current = -1;
@@ -152,8 +185,10 @@ namespace BoxAverageTracker
         }
 
         // Returns true when anything shown changed.
-        public bool Update(List<T5Entity> entities, T5NameCache names, string mapId)
+        public bool Update(List<T5Entity> entities, T5NameCache names, string mapId, int round = 0)
         {
+            m_Hackable = mapId == "zombie_moon";
+            if (round > 0) m_Round = round;
             if (m_Spots.Count == 0)
             {
                 FindSpots(entities, names, mapId);
@@ -180,6 +215,12 @@ namespace BoxAverageTracker
 
             bool before = Moving, beforeFs = FireSale;
             int beforeCurrent = m_Current;
+            int beforeSummon = m_SummonSpot;
+
+            if (m_Hackable)
+            {
+                shown = HandleSummons(shown);
+            }
 
             FireSale = shown.Count > 1;
             Moving = shown.Count == 0 && m_Current >= 0;
@@ -207,7 +248,59 @@ namespace BoxAverageTracker
             }
 
             m_PreviousCount = shown.Count;
-            return before != Moving || beforeFs != FireSale || beforeCurrent != m_Current;
+            return before != Moving || beforeFs != FireSale || beforeCurrent != m_Current || beforeSummon != m_SummonSpot;
+        }
+
+        // Moon: takes a summoned box out of the shown list (it is not the
+        // real box), records summons, and uses fire sales as evidence.
+        private List<int> HandleSummons(List<int> shown)
+        {
+            var now = DateTime.UtcNow;
+
+            // A summoned box that went away.
+            if (m_SummonSpot >= 0 && !shown.Contains(m_SummonSpot)) m_SummonSpot = -1;
+            if (m_SummonSpot >= 0) shown = shown.Where(s => s != m_SummonSpot).ToList();
+
+            // Fire sale: every unlocked spot shows a box at once.
+            if (shown.Count > 2 || (m_InFireSale && shown.Count > 1))
+            {
+                if (!m_InFireSale)
+                {
+                    m_InFireSale = true;
+                    m_FireSaleShown = 0;
+                    m_FireSaleRound = m_Round;
+                }
+                foreach (int s in shown) m_FireSaleShown |= 1 << s;
+                m_PendingSpot = -1;
+                return shown;
+            }
+            if (m_InFireSale && shown.Count <= 1)
+            {
+                m_InFireSale = false;
+                FireSaleEvidence(m_FireSaleShown, m_FireSaleRound);
+            }
+
+            // One extra box next to the real one, for a moment: a summon.
+            if (shown.Count == 2 && m_Current >= 0 && shown.Contains(m_Current))
+            {
+                int other = shown.First(s => s != m_Current);
+                if (m_PendingSpot != other)
+                {
+                    m_PendingSpot = other;
+                    m_PendingSince = now;
+                    return new List<int> { m_Current };
+                }
+                if ((now - m_PendingSince).TotalSeconds < 0.5)
+                {
+                    return new List<int> { m_Current };
+                }
+                m_PendingSpot = -1;
+                m_SummonSpot = other;
+                Summon(other);
+                return new List<int> { m_Current };
+            }
+            m_PendingSpot = -1;
+            return shown;
         }
 
         private void FindSpots(List<T5Entity> entities, T5NameCache names, string mapId)
@@ -264,9 +357,49 @@ namespace BoxAverageTracker
         }
 
         private int AllMask => (1 << m_Spots.Count) - 1;
-        private static long Key(int current, int ahead) => ((long)current << 32) | (uint)ahead;
-        private static int CurrentOf(long key) => (int)(key >> 32);
-        private static int AheadOf(long key) => (int)(key & 0xFFFFFFFF);
+
+        // A case: bits 0-15 spots still ahead in this cycle, 16-23 the current
+        // spot, 24+ for each spot 2 bits: its lock lasts 2 + that many rounds.
+        private static long Key(int current, int ahead, long locks) => (locks << 24) | ((long)current << 16) | (uint)(ahead & 0xFFFF);
+        private static int CurrentOf(long key) => (int)((key >> 16) & 0xFF);
+        private static int AheadOf(long key) => (int)(key & 0xFFFF);
+        private static long LocksOf(long key) => key >> 24;
+        private static int Code(long locks, int spot) => (int)((locks >> (2 * spot)) & 3);
+        private static long SetCode(long locks, int spot, int code) => (locks & ~(3L << (2 * spot))) | ((long)code << (2 * spot));
+
+        // Round a summoned spot stays locked through (0: never summoned).
+        private int LockUntil(long locks, int spot) => m_SummonRound[spot] == 0 ? 0 : m_SummonRound[spot] + 2 + Code(locks, spot);
+
+        private int LockedMask(long locks, int round)
+        {
+            int mask = 0;
+            for (int i = 0; i < m_Spots.Count; i++)
+            {
+                if (m_SummonRound[i] > 0 && LockUntil(locks, i) >= round) mask |= 1 << i;
+            }
+            return mask;
+        }
+
+        // Every combination of lock lengths for the spots summoned so far.
+        private List<long> AllLockCombos()
+        {
+            var combos = new List<long> { 0 };
+            for (int i = 0; i < m_Spots.Count; i++)
+            {
+                if (m_SummonRound[i] == 0) continue;
+                combos = combos.SelectMany(l => new[] { SetCode(l, i, 0), SetCode(l, i, 1), SetCode(l, i, 2) }).ToList();
+            }
+            return combos;
+        }
+
+        private static IEnumerable<int> Subsets(int mask)
+        {
+            for (int sub = mask; ; sub = (sub - 1) & mask)
+            {
+                yield return sub;
+                if (sub == 0) yield break;
+            }
+        }
 
         // Box seen at a spot with no known history: any of the other spots
         // may still be ahead in this cycle.
@@ -275,10 +408,9 @@ namespace BoxAverageTracker
             m_Current = spot;
             m_Cases = new HashSet<long>();
             int others = AllMask & ~(1 << spot);
-            for (int sub = others; ; sub = (sub - 1) & others)
+            foreach (long locks in AllLockCombos())
             {
-                m_Cases.Add(Key(spot, sub));
-                if (sub == 0) break;
+                foreach (int sub in Subsets(others)) m_Cases.Add(Key(spot, sub, locks));
             }
         }
 
@@ -291,19 +423,37 @@ namespace BoxAverageTracker
             foreach (long c in m_Cases)
             {
                 int cur = CurrentOf(c), ahead = AheadOf(c);
-                if (ahead != 0)
+                long locks = LocksOf(c);
+                int locked = LockedMask(locks, m_Round);
+
+                if (locked == 0)
                 {
-                    if ((ahead & bit) != 0)
+                    // Normal move (default_box_move_logic).
+                    if (ahead != 0)
                     {
-                        cases.Add(Key(next, ahead & ~bit));
+                        if ((ahead & bit) != 0) cases.Add(Key(next, ahead & ~bit, locks));
                     }
+                    else if (next != cur)
+                    {
+                        // New cycle. Its first entry was either `next`, or the
+                        // spot the box was leaving (skipped) followed by `next`.
+                        cases.Add(Key(next, AllMask & ~bit, locks));
+                        cases.Add(Key(next, AllMask & ~bit & ~(1 << cur), locks));
+                    }
+                    continue;
                 }
-                else if (next != cur)
+
+                // Some spot is locked (custom_box_move_logic): the next unlocked
+                // spot in the list; locked ones on the way are passed over.
+                if ((locked & bit) != 0 || next == cur) continue;
+                if ((ahead & bit) != 0)
                 {
-                    // New cycle. Its first entry was either `next`, or the spot
-                    // the box was leaving (skipped) followed by `next`.
-                    cases.Add(Key(next, AllMask & ~bit));
-                    cases.Add(Key(next, AllMask & ~bit & ~(1 << cur)));
+                    foreach (int skipped in Subsets(ahead & locked & ~bit)) cases.Add(Key(next, ahead & ~bit & ~skipped, locks));
+                }
+                if ((ahead & ~locked) == 0)
+                {
+                    // Nothing unlocked left: round to the start of the same list.
+                    foreach (int skipped in Subsets((locked | (1 << cur)) & ~bit & AllMask)) cases.Add(Key(next, AllMask & ~bit & ~skipped, locks));
                 }
             }
 
@@ -318,6 +468,74 @@ namespace BoxAverageTracker
             }
         }
 
+        // A summon at a spot: allowed only once its last lock is over; it is
+        // then locked for 2, 3 or 4 rounds (hidden).
+        private void Summon(int spot)
+        {
+            var cases = new HashSet<long>();
+            foreach (bool prune in new[] { true, false })
+            {
+                foreach (long c in m_Cases)
+                {
+                    long locks = LocksOf(c);
+                    if (prune && m_SummonRound[spot] > 0 && LockUntil(locks, spot) > m_Round) continue;
+                    for (int code = 0; code < 3; code++) cases.Add(Key(CurrentOf(c), AheadOf(c), SetCode(locks, spot, code)));
+                }
+                if (cases.Count > 0) break;
+            }
+            m_SummonRound[spot] = m_Round;
+            if (cases.Count > 0) m_Cases = cases;
+        }
+
+        // After a fire sale: a summoned spot that showed a box was unlocked
+        // that round, one that did not was locked.
+        private void FireSaleEvidence(int shownMask, int round)
+        {
+            if (round <= 0) return;
+            var kept = new HashSet<long>(m_Cases.Where(c =>
+            {
+                long locks = LocksOf(c);
+                for (int i = 0; i < m_Spots.Count; i++)
+                {
+                    if (m_SummonRound[i] == 0 || i == CurrentOf(c)) continue;
+                    bool locked = LockUntil(locks, i) >= round;
+                    bool showed = (shownMask & (1 << i)) != 0;
+                    if (locked == showed) return false;
+                }
+                return true;
+            }));
+            if (kept.Count > 0) m_Cases = kept;
+        }
+
+        // Summoned spots and what is known about their locks.
+        public List<SpotLock> Locks()
+        {
+            var list = new List<SpotLock>();
+            for (int i = 0; i < m_Spots.Count; i++)
+            {
+                if (m_SummonRound[i] == 0) continue;
+                var until = new HashSet<int>(m_Cases.Select(c => LockUntil(LocksOf(c), i)));
+                if (until.Count == 0) continue;
+                int lockedCount = until.Count(u => u >= m_Round);
+                if (lockedCount == 0 && until.Max() < m_Round - 1) continue; // long over
+                list.Add(new SpotLock
+                {
+                    Name = m_Spots[i].Name,
+                    HackedRound = m_SummonRound[i],
+                    AgainRounds = until.OrderBy(u => u).ToList(),
+                    LockedNow = lockedCount == until.Count,
+                    MaybeLockedNow = lockedCount > 0 && lockedCount < until.Count,
+                });
+            }
+            return list;
+        }
+
+        public int LockStateOf(string name)
+        {
+            var l = Locks().FirstOrDefault(x => x.Name == name);
+            return l == null ? 0 : l.LockedNow ? 2 : l.MaybeLockedNow ? 1 : 0;
+        }
+
         // Spot states for the panel, plus whether the next move starts a new
         // cycle: "YES", "MAYBE" or "NO".
         public List<KeyValuePair<string, SpotState>> View(out string newCycle)
@@ -326,13 +544,15 @@ namespace BoxAverageTracker
             foreach (long c in m_Cases)
             {
                 int cur = CurrentOf(c), ahead = AheadOf(c);
-                if (ahead != 0)
+                int locked = LockedMask(LocksOf(c), m_Round);
+                int open = ahead & ~locked;
+                if (open != 0)
                 {
-                    canBeNext |= ahead;
+                    canBeNext |= open;
                 }
                 else
                 {
-                    canBeNext |= AllMask & ~(1 << cur);
+                    canBeNext |= AllMask & ~locked & ~(1 << cur);
                     fresh++;
                 }
             }

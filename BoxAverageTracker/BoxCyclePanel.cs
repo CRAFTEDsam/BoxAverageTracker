@@ -10,12 +10,31 @@ using System.Windows.Media;
 
 namespace BoxAverageTracker
 {
-    // One name in a cycle panel (box spots, later powerups).
+    // One chip in a cycle panel (box spots, PaP spots, powerups).
+    // Kind: next (green), later (orange), used (red, struck through),
+    // locked (purple: a Moon box spot locked by a summon), maybe (light purple).
     public class CycleEntry
     {
         public string Name { get; set; }
+        public string Kind { get; set; } = "next";
         public Brush Color { get; set; }
-        public double Opacity { get; set; }
+        public Brush Background { get; set; }
+        public TextDecorationCollection Decorations { get; set; }
+        public double Opacity { get; set; } = 1.0;
+
+        public static CycleEntry Chip(string name, string kind)
+        {
+            var e = new CycleEntry { Name = name, Kind = kind };
+            switch (kind)
+            {
+                case "later": e.Color = MainWindow.ChipLaterText; e.Background = MainWindow.ChipLaterBack; break;
+                case "used": e.Color = MainWindow.ChipUsedText; e.Background = MainWindow.ChipUsedBack; e.Decorations = TextDecorations.Strikethrough; break;
+                case "locked": e.Color = MainWindow.ChipLockedText; e.Background = MainWindow.ChipLockedBack; break;
+                case "maybe": e.Color = MainWindow.ChipMaybeText; e.Background = MainWindow.ChipMaybeBack; break;
+                default: e.Kind = "next"; e.Color = MainWindow.ChipNextText; e.Background = MainWindow.ChipNextBack; break;
+            }
+            return e;
+        }
     }
 
     // "Box cycle" panel (Black Ops 1). Reads where the box is from game
@@ -23,8 +42,15 @@ namespace BoxAverageTracker
     // the player can see: the box's current spot and the spots it has been to.
     public partial class MainWindow
     {
-        private static readonly Brush CycleNextBrush = FrozenBrush(140, 255, 140);
-        private static readonly Brush CycleUsedBrush = FrozenBrush(160, 160, 160);
+        private static readonly Brush CycleNextBrush = FrozenBrush(123, 224, 138);
+        private static readonly Brush CycleUsedBrush = FrozenBrush(240, 138, 138);
+
+        // Chip colours (design option A).
+        public static readonly Brush ChipNextText = FrozenBrush(123, 224, 138), ChipNextBack = FrozenBrush(18, 48, 26);
+        public static readonly Brush ChipLaterText = FrozenBrush(242, 163, 58), ChipLaterBack = FrozenBrush(58, 40, 16);
+        public static readonly Brush ChipUsedText = FrozenBrush(240, 138, 138), ChipUsedBack = FrozenBrush(58, 21, 23);
+        public static readonly Brush ChipLockedText = FrozenBrush(197, 155, 255), ChipLockedBack = FrozenBrush(42, 26, 63);
+        public static readonly Brush ChipMaybeText = FrozenBrush(214, 190, 255), ChipMaybeBack = FrozenBrush(32, 24, 46);
 
         private static Brush FrozenBrush(byte r, byte g, byte b)
         {
@@ -219,10 +245,7 @@ namespace BoxAverageTracker
                 return;
             }
 
-            m_BoxCycle.Update(entities, m_CycleNames, mapId);
-            PublishBoxCycle();
-
-            // The round only matters when a drop happens; read it a few times a second.
+            // The round: read a few times a second.
             if (++m_RoundReadTick >= 3)
             {
                 m_RoundReadTick = 0;
@@ -230,6 +253,9 @@ namespace BoxAverageTracker
                 if (round > 0) m_Round = round;
                 NotePerkIcon(T5Round.PerkIconSeen, m_Round);
             }
+
+            m_BoxCycle.Update(entities, m_CycleNames, mapId, m_Round);
+            PublishBoxCycle();
             UpdateDropCycle(entities, mapId, m_Round);
         }
 
@@ -256,12 +282,13 @@ namespace BoxAverageTracker
 
         private void PublishBoxCycle()
         {
-            string status;
+            string status, title, subtitle = "";
             var entries = new List<CycleEntry>();
+            var locks = new List<StatRow>();
 
             if (!m_BoxCycle.HasSpots)
             {
-                status = "no moving box on this map";
+                status = title = "No moving box on this map";
             }
             else
             {
@@ -270,22 +297,45 @@ namespace BoxAverageTracker
                     : m_BoxCycle.Moving ? "moving from " + m_BoxCycle.CurrentName
                     : m_BoxCycle.CurrentName != null ? "at " + m_BoxCycle.CurrentName
                     : "looking for the box";
+                title = m_BoxCycle.FireSale ? "Fire Sale" : "Box " + where;
+                if (m_BoxCycle.SummonedAt != null) title += "  ·  summoned at " + m_BoxCycle.SummonedAt;
 
                 string cycleText = newCycle == "YES" ? "  (next move starts a new cycle)"
                     : newCycle == "MAYBE" ? "  (next move may start a new cycle)"
                     : "";
                 status = where + cycleText;
+                subtitle = "Next move can go to" + (newCycle == "YES" ? " (new cycle)" : newCycle == "MAYBE" ? " (may be a new cycle)" : "");
 
                 foreach (var kv in view)
                 {
                     if (kv.Value == BoxCycleTracker.SpotState.Current) continue;
                     bool next = kv.Value == BoxCycleTracker.SpotState.CanBeNext;
-                    entries.Add(new CycleEntry { Name = kv.Key, Color = next ? CycleNextBrush : CycleUsedBrush, Opacity = next ? 1.0 : 0.35 });
+                    int lockState = m_BoxCycle.LockStateOf(kv.Key);
+                    string kind = lockState == 2 ? "locked" : lockState == 1 && !next ? "maybe" : next ? "next" : "used";
+                    string name = lockState == 2 ? kv.Key + " (locked)" : lockState == 1 ? kv.Key + " (maybe locked)" : kv.Key;
+                    entries.Add(CycleEntry.Chip(name, kind));
+                }
+
+                foreach (var l in m_BoxCycle.Locks())
+                {
+                    int now = m_Round;
+                    var again = l.AgainRounds;
+                    string rounds = again.Count == 1 ? "round " + again[0] : "round " + string.Join(", ", again.Take(again.Count - 1)) + " or " + again[again.Count - 1];
+                    int minLeft = Math.Max(0, again.Min() - now), maxLeft = Math.Max(0, again.Max() - now);
+                    string left = maxLeft == 0 ? "can be hacked again now"
+                        : minLeft == maxLeft ? minLeft + (minLeft == 1 ? " round" : " rounds") + " left"
+                        : minLeft + "-" + maxLeft + " rounds left";
+                    locks.Add(new StatRow
+                    {
+                        Label = l.Name + " · hacked round " + l.HackedRound,
+                        Value = "again " + rounds + " · " + left,
+                        Color = l.LockedNow ? ChipLockedText : ChipMaybeText,
+                    });
                 }
             }
 
             // Only touch the window when something changed.
-            string signature = status + "|" + string.Join(",", entries.Select(e => e.Name + (e.Opacity >= 1 ? "+" : "-")));
+            string signature = status + "|" + title + "|" + string.Join(",", entries.Select(e => e.Name + e.Kind)) + "|" + string.Join(",", locks.Select(l => l.Label + l.Value));
             if (signature == m_BoxCycleShown)
             {
                 return;
@@ -293,6 +343,13 @@ namespace BoxAverageTracker
             m_BoxCycleShown = signature;
 
             BoxCycleStatus = status;
+            Dispatcher.Invoke(() =>
+            {
+                SetValue(BoxTitleProperty, title);
+                SetValue(BoxSubtitleProperty, subtitle);
+                SetValue(BoxLocksProperty, new ObservableCollection<StatRow>(locks));
+                SetValue(ShowBoxLocksProperty, locks.Count > 0);
+            });
             BoxCycleEntries = new ObservableCollection<CycleEntry>(entries);
         }
 
@@ -302,8 +359,11 @@ namespace BoxAverageTracker
         private void AddBoxCycleToSnapshot(Action<string, string> add)
         {
             add("box_cycle.status", (string)GetValue(BoxCycleStatusProperty));
+            add("box_cycle.title", (string)GetValue(BoxTitleProperty));
+            add("box_cycle.subtitle", (string)GetValue(BoxSubtitleProperty));
             var entries = (ObservableCollection<CycleEntry>)GetValue(BoxCycleEntriesProperty);
-            add("box_cycle.spots", string.Join(";", entries.Select(e => e.Name.Replace(";", " ").Replace(":", " ") + ":" + (e.Opacity >= 1 ? "next" : "used"))));
+            add("box_cycle.spots", EncodeChips(entries));
+            add("box_cycle.locks", EncodeRows((ObservableCollection<StatRow>)GetValue(BoxLocksProperty)));
         }
 
         private void ApplyBoxCycleFromSnapshot(Dictionary<string, string> values)
@@ -313,18 +373,13 @@ namespace BoxAverageTracker
                 return;
             }
 
-            var entries = new List<CycleEntry>();
-            if (values.TryGetValue("box_cycle.spots", out string spots) && spots.Length > 0)
-            {
-                foreach (string part in spots.Split(';'))
-                {
-                    int colon = part.LastIndexOf(':');
-                    if (colon <= 0) continue;
-                    bool next = part.Substring(colon + 1) == "next";
-                    entries.Add(new CycleEntry { Name = part.Substring(0, colon), Color = next ? CycleNextBrush : CycleUsedBrush, Opacity = next ? 1.0 : 0.35 });
-                }
-            }
+            var entries = DecodeChips(values.TryGetValue("box_cycle.spots", out string spots) ? spots : "");
+            var locks = DecodeRows(values.TryGetValue("box_cycle.locks", out string lockText) ? lockText : "", ChipLockedText);
 
+            SetValue(BoxTitleProperty, values.TryGetValue("box_cycle.title", out string title) ? title : status);
+            SetValue(BoxSubtitleProperty, values.TryGetValue("box_cycle.subtitle", out string sub) ? sub : "");
+            SetValue(BoxLocksProperty, new ObservableCollection<StatRow>(locks));
+            SetValue(ShowBoxLocksProperty, locks.Count > 0);
             SetValue(BoxCycleStatusProperty, status);
             SetValue(BoxCycleEntriesProperty, new ObservableCollection<CycleEntry>(entries));
         }

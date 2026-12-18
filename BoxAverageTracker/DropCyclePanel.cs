@@ -549,6 +549,76 @@ namespace BoxAverageTracker
         }
 
         // "Special rounds" line: what a player counting by hand would know.
+        public class SpecialSection
+        {
+            public string Title = "";
+            public List<KeyValuePair<string, string>> Rows = new List<KeyValuePair<string, string>>();
+            public string BigLabel = "";
+            public string BigValue = "";
+            public string Note = "";
+        }
+
+        // The special-round section for the panel (same facts as SpecialSummary).
+        public SpecialSection BuildSpecial(string mapId, int round)
+        {
+            var s = new SpecialSection();
+            if (mapId == CotdMapId)
+            {
+                var confirmed = Cycle.ConfirmedGeorgeMaxes;
+                int lastRound = confirmed.Count > 0 ? confirmed[confirmed.Count - 1].Round : 0;
+                s.Title = "George";
+                s.Rows.Add(new KeyValuePair<string, string>("Last George max", confirmed.Count == 0 ? "none" : lastRound > 0 ? "round " + lastRound : "unknown"));
+                s.Rows.Add(new KeyValuePair<string, string>("Next George max", NextGeorgeMax(lastRound, round)));
+                int undecided = Cycle.UndecidedMaxes;
+                s.Rows.Add(new KeyValuePair<string, string>("George maxes", confirmed.Count + (undecided > 0 ? " · " + undecided + " not known yet" : "")));
+
+                string shock = GeorgeShockLine(lastRound, round);
+                const string prefix = "Shocked kills left: ";
+                if (shock.StartsWith(prefix))
+                {
+                    s.BigLabel = "Shocked kills left";
+                    s.BigValue = shock.Substring(prefix.Length).Split(' ')[0];
+                    s.Note = "A George max is certain within 19 shocked kills once one is due";
+                }
+                else if (shock.Length > 0)
+                {
+                    s.Note = shock.Replace("Shocked kills: ", "");
+                }
+                return s;
+            }
+
+            if (mapId == MoonMapId)
+            {
+                s.Title = "Astronaut";
+                s.Rows.Add(new KeyValuePair<string, string>("Last astronaut", m_AstroLastRound > 0 ? "round " + m_AstroLastRound : m_KnowsFromStart ? "none" : "unknown"));
+                string summary = AstronautSummary(round);
+                int n = summary.IndexOf("next: ");
+                string next = n >= 0 ? summary.Substring(n + 6).Split(new[] { "  ·  " }, StringSplitOptions.None)[0] : "";
+                s.Rows.Add(new KeyValuePair<string, string>("Next", next));
+                s.Rows.Add(new KeyValuePair<string, string>("Spawns after", "25-75% of the round's zombies"));
+                return s;
+            }
+
+            if (!SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
+            {
+                return null;
+            }
+            int last = LastSpecialRound();
+            string kind = special[1];
+            s.Title = char.ToUpper(kind[0]) + kind.Substring(1) + " rounds";
+            s.Rows.Add(new KeyValuePair<string, string>("Last " + kind + " round", last > 0 ? "round " + last : m_KnowsFromStart ? "none" : "unknown"));
+            s.Rows.Add(new KeyValuePair<string, string>("Next " + kind + " round", NextSpecial(kind, last, round)));
+            s.Rows.Add(new KeyValuePair<string, string>("Special maxes", m_SpecialMaxes.ToString()));
+            return s;
+        }
+
+        // Moon panel state.
+        public int MoonLightsGreen => Math.Max(0, m_LightsGreen);
+        public bool? MoonGateOpen => m_GateOpen;
+        public double? MoonSecondsLeft => m_GateTimerStart == null ? (double?)null : Math.Max(0, MoonGateSeconds - (DateTime.UtcNow - m_GateTimerStart.Value).TotalSeconds);
+        public int DropsLeft(string mapId) => Math.Max(0, DropLimit(mapId) - m_DropsSinceReset);
+        public static int DropLimit(string mapId) => mapId == "zombie_cod5_factory" ? 3 : 4;
+
         public string SpecialSummary(string mapId, int round)
         {
             if (mapId == CotdMapId)
@@ -1078,18 +1148,25 @@ namespace BoxAverageTracker
                 switch (kv.Value)
                 {
                     case DropCycleTracker.DropState.CanBeNext:
-                        entries.Add(new CycleEntry { Name = DropWatcher.Pretty(kv.Key), Color = CycleNextBrush, Opacity = 1.0 });
+                        entries.Add(CycleEntry.Chip(DropWatcher.Pretty(kv.Key), "next"));
                         break;
                     case DropCycleTracker.DropState.Later:
-                        entries.Add(new CycleEntry { Name = DropWatcher.Pretty(kv.Key), Color = CycleLaterBrush, Opacity = 1.0 });
+                        entries.Add(CycleEntry.Chip(DropWatcher.Pretty(kv.Key), "later"));
                         break;
                     default:
-                        entries.Add(new CycleEntry { Name = DropWatcher.Pretty(kv.Key), Color = CycleUsedBrush, Opacity = 0.35 });
+                        entries.Add(CycleEntry.Chip(DropWatcher.Pretty(kv.Key), "used"));
                         break;
                 }
             }
 
-            string last = m_Drops.LastEvent.Length > 0 ? "last: " + m_Drops.LastEvent : "";
+            string last = m_Drops.LastEvent.Length > 0 ? "Last: " + m_Drops.LastEvent : "";
+            string dropTitle = newCycle == "YES" ? "Next drop: new cycle" : newCycle == "MAYBE" ? "Next drop: may start a new cycle" : "Next drop: this cycle";
+            int seen = m_Drops.Cycle.DropsSeen;
+            string dropCount = seen == 1 ? "1 drop seen" : seen + " drops seen";
+
+            // These change every second or so (timers): always refresh them.
+            PublishSpecial(mapId);
+            PublishMoon(mapId);
 
             // Special rounds and their Max Ammos (George's on Call of the Dead
             // only once the drops have proven them, never guessed).
@@ -1100,7 +1177,7 @@ namespace BoxAverageTracker
             string moonDrops = moon ? m_Drops.MoonDropsText(mapId) : "";
             string moonGate = moon ? m_Drops.MoonTeleporterLine() : "";
 
-            string signature = status + "|" + last + "|" + george + "|" + moon + teleported + moonDrops + moonGate + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
+            string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + moon + teleported + moonDrops + moonGate + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)
             {
                 return;
@@ -1109,6 +1186,8 @@ namespace BoxAverageTracker
 
             DropCycleStatus = status;
             DropCycleLast = last;
+            SetOnUi(DropTitleProperty, dropTitle);
+            SetOnUi(DropCountProperty, dropCount);
             DropCycleGeorge = george;
             Dispatcher.Invoke(() =>
             {
@@ -1120,11 +1199,7 @@ namespace BoxAverageTracker
             DropCycleEntries = new ObservableCollection<CycleEntry>(entries);
         }
 
-        private static string StateCode(CycleEntry e)
-        {
-            if (e.Opacity < 1) return "used";
-            return e.Color == CycleLaterBrush ? "later" : "next";
-        }
+        private static string StateCode(CycleEntry e) => e.Kind;
 
         // Link sharing (called from TrackerLink)
         private void AddDropCycleToSnapshot(Action<string, string> add)
@@ -1137,7 +1212,8 @@ namespace BoxAverageTracker
             add("moon.drops", (string)GetValue(MoonDropsProperty));
             add("moon.teleporter", (string)GetValue(MoonTeleporterProperty));
             var entries = (ObservableCollection<CycleEntry>)GetValue(DropCycleEntriesProperty);
-            add("drop_cycle.drops", string.Join(";", entries.Select(e => e.Name.Replace(";", " ").Replace(":", " ") + ":" + StateCode(e))));
+            add("drop_cycle.drops", EncodeChips(entries));
+            AddPanelsToSnapshot(add);
         }
 
         private void ApplyDropCycleFromSnapshot(Dictionary<string, string> values)
@@ -1147,20 +1223,7 @@ namespace BoxAverageTracker
                 return;
             }
 
-            var entries = new List<CycleEntry>();
-            if (values.TryGetValue("drop_cycle.drops", out string drops) && drops.Length > 0)
-            {
-                foreach (string part in drops.Split(';'))
-                {
-                    int colon = part.LastIndexOf(':');
-                    if (colon <= 0) continue;
-                    string state = part.Substring(colon + 1);
-                    string name = part.Substring(0, colon);
-                    if (state == "next") entries.Add(new CycleEntry { Name = name, Color = CycleNextBrush, Opacity = 1.0 });
-                    else if (state == "later") entries.Add(new CycleEntry { Name = name, Color = CycleLaterBrush, Opacity = 1.0 });
-                    else entries.Add(new CycleEntry { Name = name, Color = CycleUsedBrush, Opacity = 0.35 });
-                }
-            }
+            var entries = DecodeChips(values.TryGetValue("drop_cycle.drops", out string drops) ? drops : "");
 
             SetValue(DropCycleStatusProperty, status);
             SetValue(DropCycleLastProperty, values.TryGetValue("drop_cycle.last", out string last) ? last : "");
@@ -1170,6 +1233,7 @@ namespace BoxAverageTracker
             SetValue(MoonDropsProperty, values.TryGetValue("moon.drops", out string md) ? md : "");
             SetValue(MoonTeleporterProperty, values.TryGetValue("moon.teleporter", out string mg) ? mg : "");
             SetValue(DropCycleEntriesProperty, new ObservableCollection<CycleEntry>(entries));
+            ApplyPanelsFromSnapshot(values);
         }
     }
 }

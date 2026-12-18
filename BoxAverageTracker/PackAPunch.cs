@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 
@@ -44,7 +45,32 @@ namespace BoxAverageTracker
         }
 
         // Returns the line to show ("" when not on Call of the Dead).
+        // For the panel: title, spots it can go to next, and the spot it left
+        // or is at (cannot be next).
+        public string Title { get; private set; } = "";
+        public List<string> NextNames { get; } = new List<string>();
+        public string NotNextName { get; private set; }
+
         public string Update(List<T5Entity> entities, T5NameCache names, string mapId, bool powerOn, BoxCycleTracker box)
+        {
+            string text = UpdateText(entities, names, mapId, powerOn, box);
+            NextNames.Clear();
+            NotNextName = null;
+            if (mapId != MapId) { Title = ""; return text; }
+            if (!powerOn) { Title = "Pack-a-Punch comes out after power"; return text; }
+
+            var from = m_Current ?? m_LastLanded;
+            Title = m_Current != null ? "Pack-a-Punch at " + m_Current.Name
+                : m_LastLanded != null ? "Pack-a-Punch moving (left " + m_LastLanded.Name + ")"
+                : "Pack-a-Punch moving";
+            foreach (var s in m_Spots) if (s != from) NextNames.Add(s.Name);
+            int unseen = SpotCount - m_Spots.Count;
+            if (unseen > 0) NextNames.Add(unseen == 1 ? "spot not seen yet" : unseen + " spots not seen yet");
+            NotNextName = from?.Name;
+            return text;
+        }
+
+        private string UpdateText(List<T5Entity> entities, T5NameCache names, string mapId, bool powerOn, BoxCycleTracker box)
         {
             if (mapId != MapId)
             {
@@ -170,6 +196,13 @@ namespace BoxAverageTracker
             {
                 m_PapShown = text;
                 PapStatus = text;
+                var chips = m_Pap.NextNames.Select(n => CycleEntry.Chip(n, "next")).ToList();
+                if (m_Pap.NotNextName != null) chips.Add(CycleEntry.Chip(m_Pap.NotNextName, "used"));
+                Dispatcher.Invoke(() =>
+                {
+                    SetValue(PapTitleProperty, m_Pap.Title);
+                    SetValue(PapEntriesProperty, new ObservableCollection<CycleEntry>(chips));
+                });
             }
         }
 
@@ -178,6 +211,11 @@ namespace BoxAverageTracker
             m_Pap.Reset();
             m_PapShown = null;
             PapStatus = "";
+            Dispatcher.Invoke(() =>
+            {
+                SetValue(PapTitleProperty, "");
+                SetValue(PapEntriesProperty, new ObservableCollection<CycleEntry>());
+            });
         }
 
         private void AddPapToSnapshot(Action<string, string> add)
