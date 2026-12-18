@@ -45,8 +45,10 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] *Reset this map's weapons to default* restores the built-in list.
 
 **Box cycle**
-- [ ] Box spot names are correct for the map (write down where the box actually is).
-- [ ] After each teddy bear, the panel shows the box at its new spot, and the green chips match what is still possible.
+- [ ] The panel **never shows where the box is**: every spot is always listed, and you find the box yourself.
+- [ ] Spot names are correct for the map (write down where the box actually is).
+- [ ] At the start it says "Use the box to start tracking" until someone uses the box.
+- [ ] After a teddy bear, the chips stay as they were ("Box moved: updates once it is used at its new spot") until someone uses the box at its new spot; then the green chips match what is still possible. **If the chips change before anyone has used the box at its new spot, report it.**
 - [ ] The first cycle can start anywhere, so early on many spots stay green. That is expected. It should narrow down as the box moves.
 - [ ] "Next move may start a new cycle" appears when it should.
 - [ ] Fire Sale does not count as a box move.

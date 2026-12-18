@@ -166,8 +166,80 @@ namespace BoxAverageTracker
             public bool MaybeLockedNow;     // locked in some cases
         }
 
+        // What players know: where the box is only once it has been used
+        // there (a weapon or teddy bear floats up out of it). Until then the
+        // panel keeps showing the cycle as it was at the last use, so it
+        // never tells anyone where the box went before they find it.
+        private int m_RevealedSpot = -1;
+        private List<KeyValuePair<string, SpotState>> m_ShownView;
+        private string m_ShownNewCycle = "";
+        private HashSet<int> m_SpinEntities = new HashSet<int>();
+
+        public bool EverUsed => m_RevealedSpot >= 0;
+        public bool MovedSinceUsed => m_RevealedSpot >= 0 && (Moving || m_Current != m_RevealedSpot);
+
+        private static bool IsSpinModel(string model) =>
+            model.StartsWith("t5_weapon") || model.StartsWith("weapon_") || model == "zombie_teddybear";
+
+        // A weapon or teddy appearing above the real box (not in a fire sale,
+        // not a summoned box): someone is using it, so its spot is known.
+        private void DetectUse(List<T5Entity> entities, T5NameCache names)
+        {
+            var near = new HashSet<int>();
+            bool used = false;
+            if (m_Current >= 0 && !FireSale && !Moving)
+            {
+                var spot = m_Spots[m_Current];
+                foreach (var e in entities)
+                {
+                    if (Math.Abs(e.X - spot.X) > 30 || Math.Abs(e.Y - spot.Y) > 30) continue;
+                    float dz = e.Z - spot.Z;
+                    if (dz < 15 || dz > 90 || !IsSpinModel(names.Model(e.ModelIndex))) continue;
+                    near.Add(e.Number);
+                    if (!m_SpinEntities.Contains(e.Number)) used = true;
+                }
+            }
+            m_SpinEntities = near;
+            if (used)
+            {
+                m_RevealedSpot = m_Current;
+                m_ShownView = View(out m_ShownNewCycle);
+            }
+        }
+
+        // The panel's view: every spot, nothing about where the box is now.
+        // pending: the box has moved since it was last used (or has never
+        // been used), so this is the cycle as players last knew it.
+        public List<KeyValuePair<string, SpotState>> PlayerView(out string newCycle, out bool pending)
+        {
+            List<KeyValuePair<string, SpotState>> view;
+            if (m_RevealedSpot < 0)
+            {
+                newCycle = "";
+                pending = true;
+                return m_Spots.Select(s => new KeyValuePair<string, SpotState>(s.Name, SpotState.CanBeNext)).ToList();
+            }
+            if (MovedSinceUsed && m_ShownView != null)
+            {
+                view = m_ShownView;
+                newCycle = m_ShownNewCycle;
+                pending = true;
+            }
+            else
+            {
+                view = View(out newCycle);
+                pending = false;
+            }
+            // The spot it was last used at is simply used this cycle.
+            return view.Select(kv => new KeyValuePair<string, SpotState>(kv.Key, kv.Value == SpotState.Current ? SpotState.NotNext : kv.Value)).ToList();
+        }
+
         public void Reset()
         {
+            m_RevealedSpot = -1;
+            m_ShownView = null;
+            m_ShownNewCycle = "";
+            m_SpinEntities = new HashSet<int>();
             m_Hackable = false;
             Array.Clear(m_SummonRound, 0, m_SummonRound.Length);
             m_Round = 0;
@@ -248,6 +320,9 @@ namespace BoxAverageTracker
             }
 
             m_PreviousCount = shown.Count;
+            int beforeRevealed = m_RevealedSpot;
+            DetectUse(entities, names);
+            if (beforeRevealed != m_RevealedSpot) return true;
             return before != Moving || beforeFs != FireSale || beforeCurrent != m_Current || beforeSummon != m_SummonSpot;
         }
 
