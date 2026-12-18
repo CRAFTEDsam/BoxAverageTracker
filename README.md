@@ -20,5 +20,17 @@ Note: Black Ops II support is currently experimental.
 - Ability to show your total trades.
 - Toggle for both best and worst trades, this is configurable by setting the "Max" slider to any amount that you want to show.
 
+## Linking with a co-op partner (experimental)
+Like LiveSplit's linked timers: one player hosts, and their partners' trackers show the host's numbers live, so nobody has to call them out.
+
+1. Both players join the same VPN (Radmin VPN, ZeroTier, Hamachi...).
+2. Optional but recommended: both players set the same code with right click > Link with co-op partner > Set link code...
+3. Host: right click > Link with co-op partner > Host (share my tracker). Windows may ask to allow the tracker through the firewall; allow it on private networks.
+4. Partner: right click > Link with co-op partner > Connect to host... and enter the host's VPN IP (add `:port` if the host changed it).
+
+The blue line under "Box hits" shows the link status. The default port is 47115 (`LinkPort=` in `ApplicationConfig.txt`).
+
+While linked, the partner's tracker shows the host's numbers and does not count on its own. When the link ends, the partner's own numbers come back. The link is display-only: the partner only sends a hello with the link code, and nothing received over the link can control either tracker or the game. Without a link code, anyone who can reach the host's IP and port can view the host's tracker, so use a code and keep the port closed on your router.
+
 ## Credits
 - Furret for making the original.

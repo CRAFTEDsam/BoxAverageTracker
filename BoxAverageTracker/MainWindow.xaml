@@ -48,6 +48,12 @@
 			<MenuItem Header="Set best trades font..." Click="SetBestTradesFont" IsCheckable="False"/>
 			<MenuItem Header="Set worst trades font..." Click="SetWorstTradesFont" IsCheckable="False"/>
 			<MenuItem Header="Set averages font..." Click="SetWeaponAveragesFont" IsCheckable="False"/>
+			<MenuItem Header="Link with co-op partner">
+				<MenuItem Header="Host (share my tracker)" Click="LinkHostClick" IsCheckable="False"/>
+				<MenuItem Header="Connect to host..." Click="LinkConnectClick" IsCheckable="False"/>
+				<MenuItem Header="Set link code..." Click="LinkSetCodeClick" IsCheckable="False"/>
+				<MenuItem Header="Disconnect" Click="LinkDisconnectClick" IsCheckable="False"/>
+			</MenuItem>
 			<MenuItem Header="Counting..." Click="ShowCounting" IsCheckable="False"/>
 			<MenuItem Header="Trading..." Click="ShowTrading" IsCheckable="False"/>
 			<MenuItem Header="Load game" Click="LoadGame" IsCheckable="False"/>
@@ -88,6 +94,10 @@
 								   Foreground="Orange"
 								   FontSize="15"/>
 					</StackPanel>
+
+					<TextBlock Text="{Binding LinkStatusString}"
+							   Foreground="DeepSkyBlue"
+							   FontSize="15"/>
 
 					<StackPanel Orientation="Horizontal">
 						<TextBlock Text="  Current box : "

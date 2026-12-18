@@ -524,6 +524,8 @@ namespace BoxAverageTracker
 
         private void UpdateTradesStrings()
         {
+            if (IsShowingHostData) return;
+
             if (m_TradeHits.Count == 0)
             {
                 WorstTradesString = "0";
@@ -788,6 +790,17 @@ namespace BoxAverageTracker
                 {
                     Thread.Sleep(50);
                     GameConnectedString = string.Empty;
+
+                    // Linked to a host: show their numbers, don't count our own.
+                    if (m_LinkResyncTracking)
+                    {
+                        m_LinkResyncTracking = false;
+                        break; // re-read the game before counting again
+                    }
+                    if (IsShowingHostData)
+                    {
+                        continue;
+                    }
 
                     var mapId = game.MapId;
                     var mapData = BoxTracker.GetMapDataById(mapId);
@@ -1397,6 +1410,8 @@ namespace BoxAverageTracker
 
         private void RefreshWeaponAverages()
         {
+            if (IsShowingHostData) return;
+
             var weaponAverages = new ObservableCollection<KeyValuePair<string, float>>();
 
             foreach (var wtd in m_WeaponsToDisplay)
@@ -1717,6 +1732,8 @@ namespace BoxAverageTracker
             ShowBestTrades = bool.Parse(showBestTrades);
             MaxTradesCount = int.Parse(maxTradesCount);
 
+            LoadLinkConfig(fileText);
+
             ConfigLoaded = true;
         }
 
@@ -1781,6 +1798,7 @@ namespace BoxAverageTracker
             toWrite.WriteLine("ShowWorstTrades=" + ShowWorstTrades);
             toWrite.WriteLine("ShowBestTrades=" + ShowBestTrades);
             toWrite.WriteLine("MaxTradesCount=" + MaxTradesCount);
+            SaveLinkConfig(toWrite);
 
             File.WriteAllText(createdFilepath, toWrite.ToString());
         }
