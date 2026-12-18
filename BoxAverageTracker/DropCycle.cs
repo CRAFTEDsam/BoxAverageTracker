@@ -364,11 +364,24 @@ namespace BoxAverageTracker
         // Returns the round it was put on.
         public int MarkGeorgeMax(int round) => MarkGeorgeMax(round, out _);
 
+        // Returns the round it was put on, or -g if George already has a max
+        // on round g close enough that a second can't be his (nothing changes).
         public int MarkGeorgeMax(int round, out bool usedRoundDrop)
         {
             usedRoundDrop = false;
+            // George maxes are at least 4 rounds apart: one already marked or
+            // proven on this round or the 3 before it means this press is a
+            // repeat (or a mistake), so leave everything as it is.
+            if (round > 0)
+            {
+                var near = m_State.George.Where(g => g.Round > 0 && Math.Abs(round - g.Round) < 4).ToList();
+                if (near.Count > 0) return -near.Max(g => g.Round);
+            }
             int i = m_Events.FindLastIndex(e => IsCycleCount(e) && e.Powerup == "full_ammo" && e.Round == round && round > 0);
-            if (i < 0) i = m_Events.FindLastIndex(e => e.Kind == EventKind.Possible && e.Powerup == "full_ammo");
+            // Else the newest undecided blue-zombie Max Ammo, if it's recent
+            // enough to be the one the player means (this round or the 3 before).
+            if (i < 0) i = m_Events.FindLastIndex(e => e.Kind == EventKind.Possible && e.Powerup == "full_ammo"
+                && (round <= 0 || e.Round <= 0 || round - e.Round < 4));
             if (i >= 0)
             {
                 int r = m_Events[i].Round > 0 ? m_Events[i].Round : round;
