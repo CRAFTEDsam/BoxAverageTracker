@@ -76,14 +76,14 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 
 ### Call of the Dead
 
-- [ ] **Blue-zombie Max Ammo:** is not added to the cycle; a box appears under the drops: *Max Ammo from a blue zombie (round N). Was it George's?* **George max** adds it to the George count only; **Cycle max** adds it to the cycle in its place in the order, even after other drops. No automatic George guessing any more (the rules below about deciding blue Maxes no longer apply).
+- [ ] **Shocked-zombie Max Ammo:** is not added to the cycle; a box appears under the drops: *Max Ammo from a shocked zombie (round N). Was it George's?* **George max** adds it to the George count only; **Cycle max** adds it to the cycle in its place in the order, even after other drops. No automatic George guessing any more (the rules below about deciding shocked-zombie Maxes no longer apply).
 - [ ] **Box names:** Power, Lighthouse, Mule Kick, PHD, Stamin-Up, Spawn.
 - [ ] **Pack-a-Punch** always lists Stamin-Up, Juggernog and Spawn. Tracking starts when power is on and PaP first comes up. It only says where PaP is **after** it has fully risen and stopped (not while underground or rising): that spot shows grey "(here)". While it moves, the spot it left is red; the other two are green.
 - [ ] **George section:**
   - Last George max, next George max (shown as rounds like "12, 13+"), George max count.
-  - A blue-zombie Max Ammo is marked "George's or the cycle's" until later drops (or 19 shocked kills) prove which it was. **Write down every blue-zombie Max Ammo and its round.**
-  - No shocked-kill counter or 19-kill box on screen (removed). The tracker still counts blue-zombie kills inside, to decide blue Max Ammos. The 19-kill rule only applies while every blue-zombie kill since George's max could unlock happened within 1000 units of a player (a kill with nobody near is logged `SHOCK-KILL ... unseen` and turns the rule off until the next George max). It also settles a blue Max Ammo the drops alone can never decide: with exactly one undecided blue Max Ammo since George's max could unlock and 19 shocked kills since (none giving another blue Max Ammo), it was George's, and the George round and count update. With the entity log on, each blue zombie is logged (`SHOCK-ON`, then `SHOCK-KILL`).
-  - **George max rules the tracker uses on its own:** (1) a blue Max Ammo when Max Ammo is already used this cycle (and the cycle isn't finished) is George's; (2) only 4 cycle drops per round, so a blue Max Ammo past that is George's (George's Max Ammo, his Wunderwaffe/perk bottle and the Easter egg Wunderwaffe don't count toward the 4); (3) George gives at most one max per round, and none in the 3 rounds after one. Examples to test: *Nuke, Max (blue), Fire Sale, Insta, Max (blue)* in one round → George maxes goes up by 1 (it can't tell which Max was his, but the cycle stays right); *three blue Maxes in one round across a reshuffle* → 1 George max.
+  - A shocked-zombie Max Ammo is marked "George's or the cycle's" until later drops (or 19 shocked kills) prove which it was. **Write down every shocked-zombie Max Ammo and its round.**
+  - No shocked-kill counter or 19-kill box on screen (removed). The tracker still counts shocked-zombie kills inside, to decide shocked-zombie Max Ammos. The 19-kill rule only applies while every blue-zombie kill since George's max could unlock happened within 1000 units of a player (a kill with nobody near is logged `SHOCK-KILL ... unseen` and turns the rule off until the next George max). It also settles a shocked-zombie Max Ammo the drops alone can never decide: with exactly one undecided shocked-zombie Max Ammo since George's max could unlock and 19 shocked kills since (none giving another shocked-zombie Max Ammo), it was George's, and the George round and count update. With the entity log on, each shocked zombie is logged (`SHOCK-ON`, then `SHOCK-KILL`).
+  - **George max rules the tracker uses on its own:** (1) a shocked-zombie Max Ammo when Max Ammo is already used this cycle (and the cycle isn't finished) is George's; (2) only 4 cycle drops per round, so a shocked-zombie Max Ammo past that is George's (George's Max Ammo, his Wunderwaffe/perk bottle and the Easter egg Wunderwaffe don't count toward the 4); (3) George gives at most one max per round, and none in the 3 rounds after one. Examples to test: *Nuke, Max (blue), Fire Sale, Insta, Max (blue)* in one round → George maxes goes up by 1 (it can't tell which Max was his, but the cycle stays right); *three shocked-zombie Maxes in one round across a reshuffle* → 1 George max.
   - **Mark George max** button (Call of the Dead): press it when you know for sure a Max Ammo was George's. It takes that Max Ammo out of the drop cycle (this round's counted Max Ammo, or else the newest "George's or the cycle's" one) and counts it as a confirmed George max. If the max wasn't counted (nobody went near it), it just records the George max for this round. Pressing it again (or within 3 rounds of a George max already marked or proven) changes nothing and says "George max already marked", since George can't give two maxes that close together.
   - George's own Wunderwaffe / Death Machine drop (with a perk bottle) is left out. Picking up a Wunderwaffe (George's or the Easter egg's) must **not** make Death Machine show as not allowed: the game uses the Death Machine model for the Wunderwaffe powerup, so watch for this.
   - **Wunderwaffe:** a Max Ammo from a shocked zombie killed by the Wunderwaffe is recorded as George's straight away (Wunderwaffe kills never give cycle drops). Not within ~20 s after a Nuke is grabbed (Nuke kills look the same to the tracker). The entity log shows `health=-666` on the `SHOCK-KILL` line.
@@ -130,7 +130,7 @@ For each issue, please send:
 
 Especially useful notes to write down during a game:
 - The order the box went to each spot.
-- Every drop in order, and which ones came from a blue zombie, George, a special round, a teleporter, a QED or the Hacker.
+- Every drop in order, and which ones came from a shocked zombie, George, a special round, a teleporter, a QED or the Hacker.
 - Where Pack-a-Punch landed each time (CotD).
 
 ## Known limits
@@ -139,9 +139,9 @@ Especially useful notes to write down during a game:
 - If the app is opened mid-game, some things are shown as unknown until they happen again (power round, first special round, Quick Revive bought).
 
 - [ ] **Pack-a-Punch colours (Call of the Dead):** the spot it's at shows red "(here)"; while it's moving or gone, that spot shows orange.
-- [ ] **Double drop:** the same powerup twice in a row means a new cycle started with it. A second Max Ammo from a blue zombie is George's instead.
+- [ ] **Double drop:** the same powerup twice in a row means a new cycle started with it. A second Max Ammo from a shocked zombie is George's instead.
 - [ ] **Strat tester:** with the power on from the start, a Fire Sale before the box has moved switches the tracker to strat tester rules for that game: Fire Sale counts as allowed from then on (except during a Fire Sale). "Last:" says so and the log shows `STRAT-TESTER`. A restart goes back to normal rules. The tracker must be open before the map loads for this.
-  - Call of the Dead on the strat tester (power on, start round set high): George's first max can unlock any round from 2 up to 3 after the start round, so no blue Max Ammo is called George's or "not possible" from the 19-kill or round rules until that has passed.
+  - Call of the Dead on the strat tester (power on, start round set high): George's first max can unlock any round from 2 up to 3 after the start round, so no shocked-zombie Max Ammo is called George's or "not possible" from the 19-kill or round rules until that has passed.
 - [ ] **Game history file:** each game (and each restart) writes a text file in the **Game history** folder next to the exe, named after the map and start time. It lists the drops by round (oldest first, with George's / maybe marks) and the box order (each move and its spot), and updates as the game goes. Same rule as the panel: only drops someone was near, picked up or marked, and box spots once hit. Check it matches what happened, and that fixes (removing or adding a drop) show up in it.
 - [ ] **Drop history (in the app, off by default):** turn it on in *Cycle panel options (BO1) → Drop history*. every drop the tracker counted (near, picked up or marked), grouped by round, newest first. Grey = from the cycle, light purple = George's or the cycle's, blue = George's. Drops nobody saw must **not** appear.
   - **Double-click** an entry to remove that exact drop (even an old one): the cycle is rebuilt without it.
@@ -151,8 +151,8 @@ Especially useful notes to write down during a game:
 - [ ] Clicking drop icons, history entries and the buttons never freezes the window.
 
 ### Shocked zombies (Call of the Dead)
-The tracker now reads the shocked flag from the place the probe found. With the entity log on, each blue zombie should give a `SHOCK-ON` line, then `SHOCK-KILL` (with its health) when it dies. Please check:
-- [ ] `SHOCK-ON` appears when George shocks zombies (roughly one per blue zombie).
-- [ ] Killing a blue zombie gives `SHOCK-KILL` in the log.
-- [ ] A Max Ammo from a blue zombie shows "George's or the cycle's" (or George's, by the rules).
+The tracker now reads the shocked flag from the place the probe found. With the entity log on, each shocked zombie should give a `SHOCK-ON` line, then `SHOCK-KILL` (with its health) when it dies. Please check:
+- [ ] `SHOCK-ON` appears when George shocks zombies (roughly one per shocked zombie).
+- [ ] Killing a shocked zombie gives `SHOCK-KILL` in the log.
+- [ ] A Max Ammo from a shocked zombie shows "George's or the cycle's" (or George's, by the rules).
 - [ ] Note the `health=` on `SHOCK-KILL` lines for Wunderwaffe kills (should be -666).

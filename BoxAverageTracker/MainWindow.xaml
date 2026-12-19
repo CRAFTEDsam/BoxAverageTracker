@@ -471,12 +471,12 @@
 		</Grid>
 		<ItemsControl ItemsSource="{Binding DropCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
 		<Border Background="#172A36" BorderBrush="#2F5E7A" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,8,0,0"
-			Visibility="{Binding BlueMaxQuestion, Converter={StaticResource TextToVis}}">
+			Visibility="{Binding ShockedMaxQuestion, Converter={StaticResource TextToVis}}">
 			<StackPanel Orientation="Vertical">
-				<TextBlock Text="{Binding BlueMaxQuestion}" FontSize="14" FontWeight="SemiBold" Foreground="#C9CFCD" TextWrapping="Wrap" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
+				<TextBlock Text="{Binding ShockedMaxQuestion}" FontSize="14" FontWeight="SemiBold" Foreground="#C9CFCD" TextWrapping="Wrap" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
 				<TextBlock Text="Was it George's?" FontSize="13" Foreground="#8A9290" Margin="0,2,0,6" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
 				<StackPanel Orientation="Horizontal">
-				<Button Click="BlueMaxGeorgeClick" Margin="0,0,8,0" Cursor="Hand">
+				<Button Click="ShockedMaxGeorgeClick" Margin="0,0,8,0" Cursor="Hand">
 					<Button.Template>
 						<ControlTemplate TargetType="Button">
 							<Border x:Name="Bd" Background="#1E3A4C" CornerRadius="6" Padding="10,5">
@@ -488,7 +488,7 @@
 						</ControlTemplate>
 					</Button.Template>
 				</Button>
-				<Button Click="BlueMaxCycleClick" Margin="0" Cursor="Hand">
+				<Button Click="ShockedMaxCycleClick" Margin="0" Cursor="Hand">
 					<Button.Template>
 						<ControlTemplate TargetType="Button">
 							<Border x:Name="Bd" Background="#23282A" CornerRadius="6" Padding="10,5">

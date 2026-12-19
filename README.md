@@ -74,7 +74,7 @@ The cycle rebuilds itself after every fix.
 - Corrects itself when drops stop lining up (for example after a missed drop).
 
 ### George maxes (Call of the Dead)
-No guessing: **you decide.** A Max Ammo that drops from a shocked (blue) zombie is **not** added to the drop cycle on its own. A box pops up under the drops: *Max Ammo from a blue zombie (round N). Was it George's?*
+No guessing: **you decide.** A Max Ammo that drops from a shocked zombie is **not** added to the drop cycle on its own. A box pops up under the drops: *Max Ammo from a shocked zombie (round N). Was it George's?*
 - **George max:** it's counted as George's and stays out of the cycle.
 - **Cycle max:** it's added to the drop cycle, in its place in the order (even if other drops came before you answered).
 
@@ -116,7 +116,7 @@ The link is display-only: nothing received over it can control either tracker or
 The rule everything follows: **the tracker only shows what a player could work out by hand from what they see and hear in game, plus the game's own rules.** It never shows hidden information. For example:
 - **Box:** the box's spot only appears after someone hits it there. After a teddy bear, the new spot stays hidden until it's hit.
 - **Drops:** a drop only counts if a player was near it, picked it up, or you marked it. A drop that spawned and timed out where nobody could see it is ignored, exactly as if you'd never known about it.
-- **George maxes:** the tracker never reads which Max was George's from the game. (Tools that hook into the game's scripts can, which shows information players don't have.) It only points out a Max Ammo from a blue zombie, which you can see in game, and **you** decide whether it was George's.
+- **George maxes:** the tracker never reads which Max was George's from the game. (Tools that hook into the game's scripts can, which shows information players don't have.) It only points out a Max Ammo from a shocked zombie, which you can see in game, and **you** decide whether it was George's.
 - **Special rounds and George's next max:** shown as the range the game's rules allow, never the real round the game picked.
 - **No hidden counters:** there is no shocked-kill counter or any other number you couldn't keep yourself.
 - **Game history file:** follows the same rule.
