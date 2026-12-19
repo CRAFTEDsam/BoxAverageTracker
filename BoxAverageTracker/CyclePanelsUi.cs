@@ -12,6 +12,11 @@ namespace BoxAverageTracker
     {
         public string Label { get; set; }
         public string Value { get; set; }
+        // Optional split of Label for the hack-lock rows: the spot's name in
+        // bold, then a grey detail ("· hacked round 14").
+        private string m_Name;
+        public string Name { get => m_Name ?? Label; set => m_Name = value; }
+        public string Detail { get; set; }
         public Brush Color { get; set; }
     }
 
@@ -25,6 +30,7 @@ namespace BoxAverageTracker
         // Box
         public static DependencyProperty BoxTitleProperty = Prop("BoxTitle", "Box: waiting for Black Ops 1");
         public static DependencyProperty BoxSubtitleProperty = Prop("BoxSubtitle", "");
+        public static DependencyProperty BoxSummonedProperty = Prop("BoxSummoned", "");
         public static DependencyProperty BoxLocksProperty = Prop("BoxLocks", new ObservableCollection<StatRow>());
         public static DependencyProperty ShowBoxLocksProperty = Prop("ShowBoxLocks", false);
 

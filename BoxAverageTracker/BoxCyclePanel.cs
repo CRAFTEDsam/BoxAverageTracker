@@ -442,7 +442,7 @@ namespace BoxAverageTracker
 
         private void PublishBoxCycle()
         {
-            string status, title, subtitle = "";
+            string status, title, subtitle = "", summoned = "";
             var entries = new List<CycleEntry>();
             var locks = new List<StatRow>();
 
@@ -460,13 +460,13 @@ namespace BoxAverageTracker
                     : here != null ? "Box at " + here
                     : m_BoxCycle.EverUsed ? "Box moved"
                     : "Box location unknown";
-                if (m_BoxCycle.SummonedAt != null) title += "  ·  summoned at " + m_BoxCycle.SummonedAt;
+                summoned = m_BoxCycle.SummonedAt != null ? "summoned at " + m_BoxCycle.SummonedAt : "";
 
                 string cycleText = newCycle == "YES" ? " (new cycle)" : newCycle == "MAYBE" ? " (may be a new cycle)" : "";
                 subtitle = !m_BoxCycle.EverUsed ? "Hit the box to start tracking"
                     : pending ? ""
                     : "Next move can go to" + cycleText;
-                status = subtitle.Length > 0 ? title + ": " + subtitle : title;
+                status = (subtitle.Length > 0 ? title + ": " + subtitle : title) + (summoned.Length > 0 ? " (" + summoned + ")" : "");
 
                 foreach (var kv in view)
                 {
@@ -494,6 +494,8 @@ namespace BoxAverageTracker
                     locks.Add(new StatRow
                     {
                         Label = l.Name + " · hacked round " + l.HackedRound,
+                        Name = l.Name,
+                        Detail = "· hacked round " + l.HackedRound,
                         Value = "again " + rounds + " · " + left,
                         Color = l.LockedNow ? ChipLockedText : ChipMaybeText,
                     });
@@ -501,7 +503,7 @@ namespace BoxAverageTracker
             }
 
             // Only touch the window when something changed.
-            string signature = status + "|" + title + "|" + string.Join(",", entries.Select(e => e.Name + e.Kind)) + "|" + string.Join(",", locks.Select(l => l.Label + l.Value));
+            string signature = status + "|" + title + "|" + summoned + "|" + string.Join(",", entries.Select(e => e.Name + e.Kind)) + "|" + string.Join(",", locks.Select(l => l.Label + l.Value));
             if (signature == m_BoxCycleShown)
             {
                 return;
@@ -513,6 +515,7 @@ namespace BoxAverageTracker
             {
                 SetValue(BoxTitleProperty, title);
                 SetValue(BoxSubtitleProperty, subtitle);
+                SetValue(BoxSummonedProperty, summoned);
                 SetValue(BoxLocksProperty, new ObservableCollection<StatRow>(locks));
                 SetValue(ShowBoxLocksProperty, locks.Count > 0);
             });
@@ -527,6 +530,7 @@ namespace BoxAverageTracker
             add("box_cycle.status", (string)GetValue(BoxCycleStatusProperty));
             add("box_cycle.title", (string)GetValue(BoxTitleProperty));
             add("box_cycle.subtitle", (string)GetValue(BoxSubtitleProperty));
+            add("box_cycle.summoned", (string)GetValue(BoxSummonedProperty));
             var entries = (ObservableCollection<CycleEntry>)GetValue(BoxCycleEntriesProperty);
             add("box_cycle.spots", EncodeChips(entries));
             add("box_cycle.locks", EncodeRows((ObservableCollection<StatRow>)GetValue(BoxLocksProperty)));
@@ -544,6 +548,7 @@ namespace BoxAverageTracker
 
             SetValue(BoxTitleProperty, values.TryGetValue("box_cycle.title", out string title) ? title : status);
             SetValue(BoxSubtitleProperty, values.TryGetValue("box_cycle.subtitle", out string sub) ? sub : "");
+            SetValue(BoxSummonedProperty, values.TryGetValue("box_cycle.summoned", out string summonedAt) ? summonedAt : "");
             SetValue(BoxLocksProperty, new ObservableCollection<StatRow>(locks));
             SetValue(ShowBoxLocksProperty, locks.Count > 0);
             SetValue(BoxCycleStatusProperty, status);

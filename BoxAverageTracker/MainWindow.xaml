@@ -149,9 +149,12 @@
 			<StackPanel Orientation="Vertical" Margin="0,4,0,0">
 				<StackPanel Orientation="Horizontal">
 					<Ellipse Width="8" Height="8" Fill="{Binding Color}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-					<TextBlock Text="{Binding Label}" FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}"/>
+					<TextBlock FontSize="14" TextWrapping="Wrap" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}">
+						<Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}"/>
+						<Run Text="{Binding Detail, Mode=OneWay}" Foreground="#8A9290"/>
+					</TextBlock>
 				</StackPanel>
-				<TextBlock FontWeight="SemiBold" Text="{Binding Value}" FontSize="14.5" Foreground="{Binding Color}" Margin="14,1,0,0" TextWrapping="Wrap" FontFamily="{StaticResource NumFont}"/>
+				<TextBlock FontWeight="SemiBold" Text="{Binding Value}" FontSize="14" Foreground="{Binding Color}" Margin="14,1,0,0" TextWrapping="Wrap" FontFamily="{StaticResource NumFont}"/>
 			</StackPanel>
 		</DataTemplate>
 	</local:FlowColumns.Resources>
@@ -420,6 +423,7 @@
 		<Grid>
 			<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 			<TextBlock Text="{Binding BoxTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+			<TextBlock Grid.Column="1" Text="{Binding BoxSummoned}" FontSize="13" FontWeight="SemiBold" Foreground="#C59BFF" Margin="10,0,0,0" VerticalAlignment="Bottom" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Visibility="{Binding BoxSummoned, Converter={StaticResource TextToVis}}"/>
 		</Grid>
 		<TextBlock FontWeight="SemiBold" Text="{Binding BoxSubtitle}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,4,0,6" Visibility="{Binding BoxSubtitle, Converter={StaticResource TextToVis}}"/>
 		<ItemsControl ItemsSource="{Binding BoxCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
