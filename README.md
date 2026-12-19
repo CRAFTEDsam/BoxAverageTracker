@@ -23,7 +23,7 @@ Unzip it anywhere and run `T5CT.exe`. Windows with .NET Framework 4.7.2 or later
 |---|---|
 | Green | Can be next |
 | Red, struck through | Already used this cycle |
-| Orange | Not allowed right now: a Death Machine still held, or a Fire Sale still on, carried over into a new cycle |
+| Orange | Currently active, so it can't spawn until it runs out: a Death Machine you're holding, or a Fire Sale that's on |
 | Blue | A George max |
 | Orange "(here)" | Where the box is (only once it has been hit there), and where Pack-a-Punch is |
 | Purple (Moon) | Box spot locked by a Hacker summon |
