@@ -744,15 +744,30 @@ namespace BoxAverageTracker
             if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z =>
                 (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance))
             {
-                Do(seen, () => ShockedMaxQuestions.Add(new ShockedMaxQuestion { EventIndex = Cycle.EventCount, Round = seen.Round, Allowed = seen.AllowedAtSpawn }));
+                Do(seen, () => ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = seen.Spawned, Round = seen.Round, Allowed = seen.AllowedAtSpawn, Reason = "from a shocked zombie" }));
                 Do(seen, () => LastEvent = "Max Ammo from a shocked zombie: George max or cycle max?");
                 return true;
             }
 
             seen.FromCycle = true;
-            Do(seen, () => m_DropsSinceReset++);
-            Do(seen, () => Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn));
-            Do(seen, () => LastEvent = Pretty(seen.Powerup));
+            Do(seen, () =>
+            {
+                // Call of the Dead: a Max Ammo right after another Max Ammo
+                // may be George's (his shock wasn't seen), so it doesn't
+                // start a new cycle on its own: the player is asked.
+                if (mapId == CotdMapId && seen.Powerup == "full_ammo"
+                    && Cycle.LastCountedBefore(Cycle.IndexForTime(seen.Spawned)) == "full_ammo")
+                {
+                    ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = seen.Spawned, Round = seen.Round, Allowed = seen.AllowedAtSpawn, Reason = "right after another Max Ammo" });
+                    LastEvent = "Max Ammo right after another Max Ammo: George max or cycle max?";
+                    return;
+                }
+                // Counted at its place in the order (by when it spawned), so a
+                // drop picked up late isn't read as coming after later drops.
+                Cycle.OnDropAt(seen.Powerup, seen.AllowedAtSpawn, seen.Round, seen.Spawned, out bool used, out _);
+                if (used) m_DropsSinceReset++;
+                LastEvent = Pretty(seen.Powerup);
+            });
             return true;
         }
 
@@ -833,9 +848,9 @@ namespace BoxAverageTracker
         }
 
         // Shocked-zombie Max Ammos waiting for the player's answer.
-        // EventIndex: where in the drop history it would go (the drops counted
-        // before it); Allowed: what could drop when it spawned.
-        public class ShockedMaxQuestion { public int EventIndex; public int Round; public int[] Allowed; }
+        // Spawned: when it dropped, so a "Cycle max" answer goes back to its
+        // place in the order; Allowed: what could drop when it spawned.
+        public class ShockedMaxQuestion { public DateTime Spawned; public int Round; public int[] Allowed; public string Reason; }
         public readonly List<ShockedMaxQuestion> ShockedMaxQuestions = new List<ShockedMaxQuestion>();
 
         // The player's answer for the oldest question.
@@ -851,19 +866,8 @@ namespace BoxAverageTracker
                 return;
             }
             // Cycle max: into the cycle at its place in the order.
-            int at = Math.Min(q.EventIndex, Cycle.EventCount);
-            if (at == Cycle.EventCount)
-            {
-                Cycle.OnDrop("full_ammo", q.Allowed);
-                if (q.Round == Cycle.CurrentRound) m_DropsSinceReset++;
-            }
-            else
-            {
-                if (!Cycle.InsertBefore(at, "full_ammo", out bool used, q.Round, q.Allowed)) return;
-                if (used) m_DropsSinceReset++;
-                // Questions still waiting go after it: one place later.
-                foreach (var other in ShockedMaxQuestions) if (other.EventIndex >= at) other.EventIndex++;
-            }
+            Cycle.OnDropAt("full_ammo", q.Allowed, q.Round, q.Spawned, out bool used, out _);
+            if (used) m_DropsSinceReset++;
             LastEvent = "Max Ammo (round " + q.Round + ") counted as a cycle drop";
         }
 
@@ -1585,7 +1589,7 @@ namespace BoxAverageTracker
 
             var questions = m_Drops.ShockedMaxQuestions;
             string question = questions.Count == 0 ? ""
-                : "Max Ammo from a shocked zombie (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
+                : "Max Ammo " + questions[0].Reason + " (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
 
             string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + question + "|" + moon + teleported + moonDrops + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)

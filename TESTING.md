@@ -57,6 +57,8 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 **Drop cycle**
 - [ ] Every cycle drop appears, including one you pick up the instant it spawns (e.g. a drop spawning inside you).
 - [ ] Drops that are **not** from the cycle are left out: special round Max Ammos, perk bottles, etc.
+- [ ] **Late pickup:** get a drop near you, leave a different one far away, get another near you, then go pick up the far one. The far one should go in between (check the drop history), not after.
+- [ ] **Call of the Dead, two Max Ammos in a row:** the second one brings up the George max / Cycle max box instead of starting a new cycle.
 - [ ] **Carpenter (automatic):** no toggle. Carpenter is faded green until one drops this cycle (then red). With every other drop used, the title says "Next drop: Carpenter or new cycle". A Carpenter drop is counted on its own. In a game where Carpenter is skipped (keep windows boarded), the next cycle should still start correctly.
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
