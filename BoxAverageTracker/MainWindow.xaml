@@ -644,7 +644,7 @@
 	</StackPanel>
 	<StackPanel Orientation="Horizontal" Margin="0,0,12,4">
 		<Border Width="8" Height="8" CornerRadius="2" Background="#F2A33A" Margin="0,0,5,0" VerticalAlignment="Center"/>
-		<TextBlock FontWeight="SemiBold" Text="not allowed yet" FontSize="12.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" />
+		<TextBlock FontWeight="SemiBold" Text="here now / active, can't drop" FontSize="12.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" />
 	</StackPanel>
 	<StackPanel Orientation="Horizontal" Margin="0,0,12,4">
 		<Border Width="8" Height="8" CornerRadius="2" Background="#F08A8A" Margin="0,0,5,0" VerticalAlignment="Center"/>
