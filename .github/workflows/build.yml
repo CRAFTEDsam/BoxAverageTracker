@@ -23,10 +23,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BoxAverageTracker
+          name: T5CT
           path: |
-            BoxAverageTracker/bin/Release/BoxAverageTracker.exe
-            BoxAverageTracker/bin/Release/BoxAverageTracker.exe.config
+            BoxAverageTracker/bin/Release/T5CT.exe
+            BoxAverageTracker/bin/Release/T5CT.exe.config
             TESTING.md
           if-no-files-found: error
 
@@ -35,8 +35,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory release | Out-Null
-          Copy-Item BoxAverageTracker/bin/Release/BoxAverageTracker.exe release/T5CT.exe
-          Copy-Item BoxAverageTracker/bin/Release/BoxAverageTracker.exe.config release/T5CT.exe.config
+          Copy-Item BoxAverageTracker/bin/Release/T5CT.exe release/
+          Copy-Item BoxAverageTracker/bin/Release/T5CT.exe.config release/
           Copy-Item README.md release/
           Compress-Archive -Path release/* -DestinationPath T5CT.zip
 
