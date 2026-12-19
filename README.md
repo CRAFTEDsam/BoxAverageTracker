@@ -67,9 +67,12 @@ The cycle rebuilds itself after every fix.
   - Moon: QED drops, Hacker swaps and the Biodome jump pad powerup
   - Shangri-La monkeys changing a drop (it counts as what it first dropped as)
   - Call of the Dead: George's death drop (Wunderwaffe / Death Machine with its perk bottle) and the Easter egg Wunderwaffe
-- Game rules built in: a double drop starts a new cycle, Fire Sale needs the box to have moved, Death Machine needs power (or Quick Revive bought in solo), and Carpenter is only listed once one has dropped.
+- Game rules built in: a double drop starts a new cycle, Fire Sale needs the box to have moved, and Death Machine needs power (or Quick Revive bought in solo).
+- **Carpenters toggle** (the *Carps on / off* button above the drops, every map): Carpenter only drops when 5 windows are torn down, which the tracker can't see, so you choose.
+  - **On:** Carpenter is a normal part of the cycle.
+  - **Off:** the tracker treats Carpenter as never dropping. If you do get one, leave it off and click the Carpenter icon to add that one to the current cycle.
 - **Strat tester** detection: power on at the start plus a Fire Sale before the box moved means Fire Sale is allowed for that game.
-- Corrects itself when drops stop lining up (a missed drop, or a skipped Carpenter).
+- Corrects itself when drops stop lining up (for example after a missed drop).
 
 ### George maxes (Call of the Dead)
 A Max Ammo from a shocked (blue) zombie can be George's or a cycle drop. The tracker keeps both possibilities open and settles it only with rules a player could apply:

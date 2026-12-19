@@ -57,7 +57,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 **Drop cycle**
 - [ ] Every cycle drop appears, including one you pick up the instant it spawns (e.g. a drop spawning inside you).
 - [ ] Drops that are **not** from the cycle are left out (the "Last:" line says why): special round Max Ammos, perk bottles, etc.
-- [ ] **Carpenter** is always a faded chip. It stays grey (not part of the cycle shown) until a Carpenter has dropped or been marked; after that it shows its cycle colour, still faded.
+- [ ] **Carpenters toggle** (*Carps on / off* above the drops, and in *Cycle panel options*): on, Carpenter is a normal cycle drop; off, it's a faded grey chip, a Carpenter that drops isn't counted, and clicking the Carpenter icon adds one to the current cycle (it turns red). Remembered after restarting.
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
 - [ ] **Unseen drops stay hidden.** A drop only appears on the tracker once a player has been near it (roughly the same area) or picked it up. Test: get a Nuke far from other zombies, or let a drop spawn on the other side of the map and despawn without anyone going near it. The tracker must **not** show it (no chip change, no "Last:" line). "Near" means within 192 game units (1 unit ≈ 1 inch, so about 4.9 m), measured from your feet to the drop's centre.
@@ -133,7 +133,7 @@ Especially useful notes to write down during a game:
 
 ## Known limits
 
-- Carpenter is left off the list (treated as skipped) until one drops, because the tracker can't see broken windows.
+- The tracker can't see broken windows, so the Carpenters toggle says whether Carpenter is part of the cycle.
 - If the app is opened mid-game, some things are shown as unknown until they happen again (power round, first special round, Quick Revive bought).
 
 - [ ] **Pack-a-Punch colours (Call of the Dead):** the spot it's at shows red "(here)"; while it's moving or gone, that spot shows orange.
