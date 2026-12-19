@@ -428,8 +428,12 @@ namespace BoxAverageTracker
                         // Until a Carpenter drops it is treated as never allowed
                         // (skipped whenever its turn comes) and kept off the list;
                         // a Carpenter dropping proves otherwise, and from then on
-                        // it is unknown and listed.
-                        a[i] = CarpenterListed ? DropCycleTracker.Unknown : DropCycleTracker.NotAllowed;
+                        // it is listed.
+                        // Once one has dropped, it is treated as allowed: a skipped
+                        // Carpenter is rare, and the cycle corrects itself when the
+                        // drops stop lining up. (As unknown, every time it was one of
+                        // the drops left the whole cycle showed as "may be next".)
+                        a[i] = CarpenterListed ? DropCycleTracker.Allowed : DropCycleTracker.NotAllowed;
                         break;
 
                     case "all_revive":  // needs someone down: not tracked
