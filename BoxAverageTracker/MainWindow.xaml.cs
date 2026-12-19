@@ -1623,7 +1623,7 @@ namespace BoxAverageTracker
 
         private void AboutClick(object sender, RoutedEventArgs e)
         {
-            System.Windows.Forms.MessageBox.Show("Version 2.3", "About", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Information);
+            System.Windows.Forms.MessageBox.Show("BO1 Cycle Tracker v1.0 (CRAFTEDsam)\nBased on Box Average Tracker 2.3 by Evelyn", "About", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Information);
         }
 
         string GetConfigValue(string[] configText, string key, string defaultValue)

@@ -1,45 +1,141 @@
-# BoxAverageTracker
-An automatic mystery box stats tracker for T5 & T6.
+# BoxAverageTracker: BO1 Cycle Tracker v1.0
 
-## [DOWNLOAD](https://github.com/EvelynYuki/BoxAverageTracker/releases/download/2.3/BoxAverageTracker.exe)
+An automatic mystery box stats tracker for Black Ops 1 and Black Ops 2 Zombies, with live **box cycle**, **drop cycle** and **George max** tracking for Black Ops 1.
 
-## Using the Tracker
-1. Simply open it along side the game.
-2. Once you have all your weapons, right click it and click "Finish Setup".
-3. If using Plutonium, make sure you are on the [Competitive version](https://b2.wtf/tools/competitive-launcher) for it to work.
+This is a fork of [EvelynYuki/BoxAverageTracker](https://github.com/EvelynYuki/BoxAverageTracker). All of Evelyn's box stats are still here; the cycle tracking for BO1 is new.
 
-Note: Black Ops II support is currently experimental.
+## [DOWNLOAD (v1.0)](https://github.com/CRAFTEDsam/BoxAverageTracker/releases/latest/download/BoxAverageTracker.zip)
 
-## What's New?
-- As of version 2.1, the tracker will automatically detect what game you are playing, so that it supports multiple games in one.
-- Ability to display the amount of hits that your current trade is.
-	- You can customize what weapons are being tracked as "traded".
-- Ability to display the amount of hits that you have on the current box.
-- "Setup Finished" is now a toggle.
-- Each section's font can be adjusted individually.
-- Ability to show your total trades.
-- Toggle for both best and worst trades, this is configurable by setting the "Max" slider to any amount that you want to show.
+Unzip it anywhere and run `BoxAverageTracker.exe`. Windows with .NET Framework 4.7.2 or later (already on Windows 10 and 11).
 
-## Linking with a co-op partner (experimental)
-Like LiveSplit's linked timers: one player hosts, and their partners' trackers show the host's numbers live, so nobody has to call them out.
+---
 
+## How to use
+
+1. Start the tracker **before** loading into a map if you can. A few things (the first box spot, the power-on round, strat tester detection) can only be known if the tracker saw them happen. Opened mid-game, those show as unknown until they happen again.
+2. Start Black Ops 1 (Steam or the competitive launcher). The tracker finds the game on its own.
+3. Once you have your weapons, click **Finish setup** (top right) or right-click → *Setup finished?*.
+4. Right-click the window for everything else.
+
+### Colours
+
+| Colour | Means |
+|---|---|
+| Green | Can be next |
+| Red, struck through | Already used this cycle |
+| Orange | Not allowed right now: a Death Machine still held, or a Fire Sale still on, carried over into a new cycle |
+| Light purple | A Max Ammo that was George's or the cycle's (not known yet) |
+| Blue | A George max |
+| Grey "(here)" | Where the box is (only once it has been hit there) |
+| Purple (Moon) | Box spot locked by a Hacker summon |
+
+### Fixing a mistake by hand
+
+- **Click** a drop icon: you saw that drop but the tracker didn't (too far away). It's counted.
+- **Double-click** a drop icon: remove the last drop of that type (it wasn't from the cycle).
+- **Mark George max** (Call of the Dead): you know a Max Ammo was George's. It's taken out of the cycle.
+- **Drop history** (right-click → *Cycle panel options (BO1)* → *Drop history*): every counted drop by round. Double-click one to remove it, right-click to add a missed drop before it, or mark a Max Ammo as George's.
+- **Moon drops left**: the − / + buttons fix the count if a drop was missed or counted twice.
+
+The cycle rebuilds itself after every fix.
+
+---
+
+## Features
+
+### Box stats (Evelyn's original, BO1 and BO2)
+- Box hit averages, current box hits, current trade hits, total trades, best and worst trades.
+- Per-map weapon lists for *Counting...* and *Trading...* (saved in `MapWeapons.txt`).
+- Individual fonts for every stat, and a *Classic layout* option for Evelyn's original look.
+
+### Box cycle (BO1)
+- Every box spot for the map, with the spots the box can still go to this cycle.
+- The box's spot is only shown **after it has been hit there**. After a teddy bear it just says "Box moved" until someone hits the box at its new spot.
+- Follows the game's reshuffle rule: when a new cycle starts with the spot the box is leaving, that spot is skipped.
+- Fire Sales don't count as box moves.
+- Moon: Hacker box-lock summons shown in purple.
+
+### Drop cycle (BO1)
+- The powerups still to come in the current cycle, as icons, with the per-round drop limit (4 a round, 3 on Der Riese).
+- A drop counts when a player was near it (192 units), picked it up, or you clicked it. A drop that times out with nobody near is ignored, as if it never dropped.
+- Drops that never come from the cycle are left out automatically:
+  - perk bottles, Bonfire Sales, bonus points
+  - special round drops: dog rounds (Shi No Numa, Der Riese, Kino), monkey rounds (Ascension), thief rounds (Five)
+  - Der Riese teleporter drops from round 11 on
+  - Kino secret-room drops (by their 4 fixed spots)
+  - the Ascension rocket Double Points
+  - Moon: QED drops, Hacker swaps and the Biodome jump pad powerup
+  - Shangri-La monkeys changing a drop (it counts as what it first dropped as)
+  - Call of the Dead: George's death drop (Wunderwaffe / Death Machine with its perk bottle) and the Easter egg Wunderwaffe
+- Game rules built in: a double drop starts a new cycle, Fire Sale needs the box to have moved, Death Machine needs power (or Quick Revive bought in solo), and Carpenter is only listed once one has dropped.
+- **Strat tester** detection: power on at the start plus a Fire Sale before the box moved means Fire Sale is allowed for that game.
+- Corrects itself when drops stop lining up (a missed drop, or a skipped Carpenter).
+
+### George maxes (Call of the Dead)
+A Max Ammo from a shocked (blue) zombie can be George's or a cycle drop. The tracker keeps both possibilities open and settles it only with rules a player could apply:
+- Max Ammo already dropped this cycle: George's.
+- More than 4 cycle drops in a round: the extra Max is George's.
+- George's maxes are at least 4 rounds apart.
+- A flung or Wunderwaffe-killed shocked zombie can't give a cycle drop, so its Max is George's.
+- Later drops: another Max Ammo in the same cycle means the earlier one was George's. The cycle finishing without one means it was the cycle's.
+- The 19-kill rule: once George's max is due, it is certain within 19 shocked kills. It is only used while every shocked kill since happened within 1000 units of a player.
+
+It also shows the last George max round, the count, and the rounds the next one can come on (from the game's 1–3 / 4–5 round rules).
+
+### Other map features (BO1)
+- **Special rounds**: last dog / monkey / thief round and the rounds the next one can come on, from the game's rules (never the real value).
+- **Call of the Dead Pack-a-Punch**: its spot (red while there, orange while moving).
+- **Moon**: "teleported this round" and drops left this round.
+
+### Game history files
+Each game writes a text file to the **Game history** folder next to the exe: drops by round (with George's / maybe marks) and the box order. Same rule as the window: only drops someone saw, and box spots once hit.
+
+### Layout
+- The window fits any shape. Drag it tall and narrow, square, or short and wide like a stream banner, and the sections rearrange into columns.
+- Auto-fit height, *Reset window size*, and a toggle for every section (*Cycle panel options (BO1)*).
+
+### Co-op link (experimental)
+One player hosts, and their partners' trackers show the host's numbers live, like LiveSplit's linked timers.
 1. Both players join the same VPN (Radmin VPN, ZeroTier, Hamachi...).
-2. Optional but recommended: both players set the same code with right click > Link with co-op partner > Set link code...
-3. Host: right click > Link with co-op partner > Host (share my tracker). Windows may ask to allow the tracker through the firewall; allow it on private networks.
-4. Partner: right click > Link with co-op partner > Connect to host... and enter the host's VPN IP (add `:port` if the host changed it).
+2. Recommended: both set the same code (right-click → *Link with co-op partner* → *Set link code...*).
+3. Host: *Link with co-op partner* → *Host (share my tracker)*. Allow it through the firewall on private networks.
+4. Partner: *Link with co-op partner* → *Connect to host...* and enter the host's VPN IP.
 
-The blue line under "Box hits" shows the link status. The default port is 47115 (`LinkPort=` in `ApplicationConfig.txt`).
+The link is display-only: nothing received over it can control either tracker or the game. The default port is 47115 (`LinkPort=` in `ApplicationConfig.txt`).
 
-While linked, the partner's tracker shows the host's numbers and does not count on its own. When the link ends, the partner's own numbers come back. The link is display-only: the partner only sends a hello with the link code, and nothing received over the link can control either tracker or the game. Without a link code, anyone who can reach the host's IP and port can view the host's tracker, so use a code and keep the port closed on your router.
+---
 
-## Entity log (BO1, testing only)
-Groundwork for drop cycle and box location tracking, read from outside the game like the rest of the tracker. Right click > "Debug: log entities (BO1)" writes `EntityLog_<date>.txt` next to the tracker with the map's model list and every script model that spawns, disappears, or is hidden or shown (powerups, box pieces, rubble), with positions. It only reads memory. In co-op it needs to run on the host's PC.
+## Does it break competitive rules?
 
-## Cycle panels (BO1)
-Right-click → **Cycle panel options (BO1)** turns each part on or off: Moon box hack locks, Call of the Dead Pack-a-Punch, the last drop line, special rounds (dogs, monkeys, thief, George), the shocked kills counter, and Moon's teleported / drops left and teleporter timer. The window opens at a default size and fits its height to what is showing; drag its edges to resize (dragging the height turns auto-fit off, **Reset window size** brings it back).
+**It is built so that it shouldn't.** Two things matter: *how* it gets its information, and *what* it shows you.
 
-## Weapons per map
-Changes made in **Counting...** and **Trading...** are saved for that map (`MapWeapons.txt` next to the app) and used again next time instead of the defaults. **Reset this map's weapons to default** goes back to the built-in list.
+### How it works
+- **It only reads the game's memory, from outside the game,** the same way Evelyn's original tracker and most speedrun tools (LiveSplit autosplitters) do. It opens the game with read-only access.
+- **It never writes to the game,** never injects code, never hooks into the game's scripts, and never changes any game or mod files.
+- **No mod or in-game script is needed.** Your game stays exactly as it is.
+
+### What it shows
+The rule everything follows: **the tracker only shows what a player could work out by hand from what they see and hear in game, plus the game's own rules.** It never shows hidden information. For example:
+- **Box:** the box's spot only appears after someone hits it there. After a teddy bear, the new spot stays hidden until it's hit.
+- **Drops:** a drop only counts if a player was near it, picked it up, or you marked it. A drop that spawned and timed out where nobody could see it is ignored, exactly as if you'd never known about it.
+- **George maxes:** the tracker doesn't read which Max was George's from the game. (Tools that hook into the game's scripts can, which shows information players don't have.) It works it out only from the drops you saw and the rules above, the same reasoning a player can do by hand. When it can't be known, it says so.
+- **Special rounds and George's next max:** shown as the range the game's rules allow, never the real round the game picked.
+- **No hidden counters:** there is no shocked-kill counter or any other number you couldn't keep yourself.
+- **Game history file:** follows the same rule.
+
+If you ever see the tracker show something you could **not** have worked out yourself, please report it as a bug. That is the most important kind of bug for this project.
+
+**Please note:** each leaderboard and its moderators decide what is allowed in a run. This tracker is designed to stay within the usual rules for external, read-only tools, but check with the leaderboard you submit to before using it in a run.
+
+---
+
+## Debug: entity log (BO1)
+Right-click → *Debug: log entities (BO1)* writes `EntityLog_<date>.txt` next to the tracker: the drops it counted (`DROP-COUNTED`), drops nobody saw (`DROP-UNNOTICED`), shocked zombies on Call of the Dead (`SHOCK-ON` / `SHOCK-KILL`) and other map entities. It only reads memory. Send it with any bug report. In co-op it needs to run on the host's PC.
+
+## Building from source
+Open `BoxAverageTracker.sln` in Visual Studio (or run `msbuild BoxAverageTracker.sln /p:Configuration=Release`). Targets .NET Framework 4.7.2.
 
 ## Credits
 - Furret for making the original.
+- [Evelyn](https://github.com/EvelynYuki/BoxAverageTracker) for the box stats tracker this builds on.
+- CRAFTEDsam for the BO1 cycle tracking.
