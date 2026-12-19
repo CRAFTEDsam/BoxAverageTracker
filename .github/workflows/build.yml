@@ -3,8 +3,9 @@ name: Build exe
 on:
   push:
     branches: [ build-exe ]
-    tags: [ 'v*' ]
   workflow_dispatch:
+  release:
+    types: [ published ]
 
 permissions:
   contents: write
@@ -30,17 +31,17 @@ jobs:
           if-no-files-found: error
 
       - name: Package release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release'
         shell: pwsh
         run: |
           New-Item -ItemType Directory release | Out-Null
-          Copy-Item BoxAverageTracker/bin/Release/BoxAverageTracker.exe release/
-          Copy-Item BoxAverageTracker/bin/Release/BoxAverageTracker.exe.config release/
+          Copy-Item BoxAverageTracker/bin/Release/BoxAverageTracker.exe release/T5CT.exe
+          Copy-Item BoxAverageTracker/bin/Release/BoxAverageTracker.exe.config release/T5CT.exe.config
           Copy-Item README.md release/
-          Compress-Archive -Path release/* -DestinationPath BoxAverageTracker.zip
+          Compress-Archive -Path release/* -DestinationPath T5CT.zip
 
-      - name: Create GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach files to the release
+        if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" BoxAverageTracker.zip BoxAverageTracker/bin/Release/BoxAverageTracker.exe --title "BO1 Cycle Tracker ${{ github.ref_name }}" --notes-file RELEASE_NOTES.md
+        run: gh release upload "${{ github.event.release.tag_name }}" T5CT.zip release/T5CT.exe --clobber
