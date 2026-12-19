@@ -42,7 +42,6 @@
 				<Separator/>
 				<MenuItem Header="Box hack locks (Moon)" IsCheckable="True" IsChecked="{Binding OptBoxLocks, Mode=TwoWay}"/>
 				<MenuItem Header="Pack-a-Punch spot (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptPap, Mode=TwoWay}"/>
-				<MenuItem Header="Carpenters in the cycle (all maps)" IsCheckable="True" IsChecked="{Binding OptCarpenters, Mode=TwoWay}"/>
 				<MenuItem Header="Drop history" IsCheckable="True" IsChecked="{Binding OptDropHistory, Mode=TwoWay}"/>
 				<MenuItem Header="Box order" IsCheckable="True" IsChecked="{Binding OptBoxHistory, Mode=TwoWay}"/>
 				<MenuItem Header="Special rounds (dogs, monkeys, thief, George)" IsCheckable="True" IsChecked="{Binding OptSpecial, Mode=TwoWay}"/>
@@ -449,23 +448,6 @@
 		<Grid Margin="0,0,0,6">
 			<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 			<TextBlock Text="{Binding DropTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-			<ToggleButton Grid.Column="1" IsChecked="{Binding OptCarpenters, Mode=TwoWay}" Cursor="Hand" Margin="8,0,8,0" VerticalAlignment="Bottom"
-				ToolTip="On: Carpenter is part of the cycle. Off: it's treated as never dropping; click the Carpenter icon to add one you got.">
-				<ToggleButton.Template>
-					<ControlTemplate TargetType="ToggleButton">
-						<Border x:Name="Bd" Background="#23282A" CornerRadius="5" Padding="7,2">
-							<TextBlock x:Name="Txt" Text="Carps off" FontSize="12.5" FontWeight="SemiBold" Foreground="#8A9290"/>
-						</Border>
-						<ControlTemplate.Triggers>
-							<Trigger Property="IsChecked" Value="True">
-								<Setter TargetName="Txt" Property="Text" Value="Carps on"/>
-								<Setter TargetName="Txt" Property="Foreground" Value="#3BD16F"/>
-								<Setter TargetName="Bd" Property="Background" Value="#1B3326"/>
-							</Trigger>
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</ToggleButton.Template>
-			</ToggleButton>
 			<TextBlock FontWeight="SemiBold" Text="{Binding DropCount}" FontSize="13.5" FontFamily="{StaticResource NumFont}" Foreground="#8A9290" Grid.Column="2" VerticalAlignment="Bottom"/>
 		</Grid>
 		<ItemsControl ItemsSource="{Binding DropCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
