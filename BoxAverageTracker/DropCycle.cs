@@ -88,7 +88,7 @@ namespace BoxAverageTracker
         // resets (each round, and Moon teleports): powerup_drop() in
         // _zombiemode_powerups.gsc, zombie_powerup_drop_max_per_round = 4
         // (3 on Der Riese). George's Max Ammo and special-round drops don't
-        // count. So past the limit a blue-zombie Max Ammo must be George's.
+        // count. So past the limit a shocked-zombie Max Ammo must be George's.
         public int RoundLimit { get; private set; } = 4;
         private class Event
         {
@@ -122,7 +122,7 @@ namespace BoxAverageTracker
 
         // George Max Ammos the drops have proven (never guessed).
         public IReadOnlyList<GeorgeMax> ConfirmedGeorgeMaxes => m_State.George;
-        // Blue-zombie Max Ammos not yet known to be George's or the cycle's.
+        // Shocked-zombie Max Ammos not yet known to be George's or the cycle's.
         public int UndecidedMaxes
         {
             get
@@ -140,9 +140,9 @@ namespace BoxAverageTracker
             return n;
         }
 
-        // Rounds of open blue-zombie Max Ammos where one of them was George's
+        // Rounds of open shocked-zombie Max Ammos where one of them was George's
         // for sure, even though which one isn't known (e.g. 5 drops in a
-        // round with two blue Max Ammos: one is the cycle's, one George's).
+        // round with two shocked-zombie Max Ammos: one is the cycle's, one George's).
         public List<int> SureGeorgeOpenRounds =>
             m_State.OpenRounds.Distinct().Where(r => r > 0 && m_State.Cases.All(k =>
                 Enumerable.Range(0, m_State.OpenRounds.Count).Any(j => m_State.OpenRounds[j] == r && (k & (1 << (TagShift + j))) == 0))).ToList();
@@ -158,7 +158,7 @@ namespace BoxAverageTracker
                 return m_State.George.Count > 0 ? -1 : 0; // -1: one dropped, round not known
             }
         }
-        // Open blue-zombie Max Ammo rounds that still leave George's timing unknown.
+        // Open shocked-zombie Max Ammo rounds that still leave George's timing unknown.
         public IReadOnlyList<int> UncertainMaxRounds
         {
             get { var sure = SureGeorgeOpenRounds; return m_State.OpenRounds.Where(r => !sure.Contains(r)).ToList(); }
@@ -374,7 +374,7 @@ namespace BoxAverageTracker
 
         // The player knows a Max Ammo was George's: it comes out of the cycle
         // and counts as a confirmed George max. Takes this round's counted
-        // Max Ammo, or else the newest undecided blue-zombie one; if none was
+        // Max Ammo, or else the newest undecided shocked-zombie one; if none was
         // counted (nobody near it), just records the George max.
         // Returns the round it was put on.
         public int MarkGeorgeMax(int round) => MarkGeorgeMax(round, out _);
@@ -393,7 +393,7 @@ namespace BoxAverageTracker
                 if (near.Count > 0) return -near.Max(g => g.Round);
             }
             int i = m_Events.FindLastIndex(e => IsCycleCount(e) && e.Powerup == "full_ammo" && e.Round == round && round > 0);
-            // Else the newest undecided blue-zombie Max Ammo, if it's recent
+            // Else the newest undecided shocked-zombie Max Ammo, if it's recent
             // enough to be the one the player means (this round or the 3 before).
             if (i < 0) i = m_Events.FindLastIndex(e => e.Kind == EventKind.Possible && e.Powerup == "full_ammo"
                 && (round <= 0 || e.Round <= 0 || round - e.Round < 4));
