@@ -375,6 +375,7 @@ namespace BoxAverageTracker
             m_PowerRoundHigh = 0;
             m_ZombiesStarted = false;
             m_ShockKills.Clear();
+            m_ShockIgnored.Clear();
             m_UnseenKillRounds.Clear();
             m_PerkRound = 0;
             m_PowerRoundPending = false;
@@ -1113,6 +1114,10 @@ namespace BoxAverageTracker
         private void TrackElectrified(List<T5Entity> entities, T5NameCache names, DateTime now, int round)
         {
             var live = new Dictionary<int, T5Entity>();
+            // George shocks only zombies within 256 units of himself
+            // (director_electric_buff_range), so a zombie first seen shocked
+            // far from him wasn't shocked by him: don't count it.
+            var georges = entities.Where(e => { string m = names.Model(e.ModelIndex); return m.StartsWith("c_zom_george"); }).ToList();
             foreach (var ent in entities)
             {
                 if (ent.Number < MaxPlayers) continue; // never a player
@@ -1129,6 +1134,14 @@ namespace BoxAverageTracker
                     // dead, but those were never George's blue zombies.
                     string body = names.Model(ent.ModelIndex);
                     if (!body.StartsWith("c_zom_") || body.Contains("george") || ent.Health <= 0) continue;
+                    float nearestGeorge = georges.Count == 0 ? float.MaxValue : georges.Min(g => Dist(g.X, g.Y, g.Z, ent.X, ent.Y, ent.Z));
+                    if (nearestGeorge > ShockGeorgeDistance)
+                    {
+                        if (m_ShockIgnored.Add(ent.Number))
+                            ShockLog?.Invoke("SHOCK-IGNORED ent=" + ent.Number + " george=" + (georges.Count == 0 ? "none" : ((int)nearestGeorge).ToString())
+                                + " loop=" + ent.LoopSound + " flags=" + flags + " model=" + body);
+                        continue;
+                    }
                     z = new Electrified();
                     m_Electrified[ent.Number] = z;
                     ShockLog?.Invoke("SHOCK-ON ent=" + ent.Number + " health=" + ent.Health + " loop=" + ent.LoopSound + " flags=" + flags + " model=" + body);
@@ -1194,6 +1207,8 @@ namespace BoxAverageTracker
         // George's Max Ammo: rolls 10%, +5% per miss, on each electrified kill
         // while unlocked, so the 19th such kill always drops it.
         private const int GeorgeCertainKills = 19;
+        private const float ShockGeorgeDistance = 450f; // 256 in the script, plus movement between scans
+        private readonly HashSet<int> m_ShockIgnored = new HashSet<int>();
         // Debug: shocked-zombie events for the entity log.
         public static Action<string> ShockLog;
         private readonly Dictionary<int, int> m_ShockKills = new Dictionary<int, int>();
