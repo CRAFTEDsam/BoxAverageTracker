@@ -363,6 +363,7 @@ namespace BoxAverageTracker
         {
             m_Powerups.Clear();
             m_RecentPerkBottles.Clear();
+            m_GonePending.Clear();
             m_Electrified.Clear();
             m_QedLive.Clear();
             m_Players.Clear();
@@ -562,7 +563,10 @@ namespace BoxAverageTracker
 
                 // Moon's Hacker on a "zombie" powerup: deleted and a new one
                 // spawned right where it was. Not a new drop.
-                var replaced = m_Powerups.Where(kv => kv.Key != ent.Number && !powerupNumbers.Contains(kv.Key)
+                // Only on Moon: elsewhere a drop picked up as the next one
+                // spawns on the same spot (players standing in one place) must
+                // not hide the new one.
+                var replaced = mapId != MoonMapId ? null : m_Powerups.Where(kv => kv.Key != ent.Number && !powerupNumbers.Contains(kv.Key)
                     && Dist(kv.Value, seen) <= ReplacedDistance).Select(kv => kv.Value).FirstOrDefault();
                 if (replaced != null)
                 {
@@ -592,30 +596,24 @@ namespace BoxAverageTracker
                     m_NukeKillsUntil = now.AddSeconds(NukeKillSeconds);
                 // Picked up: a player right where it was.
                 if (!gone.Noticed && PlayerWithin(gone.LastX, gone.LastY, gone.LastZ, PickupDistance)) gone.Noticed = true;
-                if (!gone.Classified)
+                if (!gone.Classified && NeedsPerkCheck(gone, mapId) && (now - gone.Spawned).TotalSeconds < GeorgePairSeconds)
                 {
-                    Classify(gone, mapId);
+                    // Call of the Dead: a Death Machine look-alike picked up at
+                    // once. George's death drop puts its perk bottle down a
+                    // moment later, so wait for it before deciding.
+                    m_GonePending.Add(Tuple.Create(gone, now));
+                    continue;
                 }
-                // A Death Machine picked up blocks another for 30 s. The
-                // Wunderwaffe powerup (George's, the Easter egg's) uses the
-                // same model (add_zombie_powerup "tesla", "zombie_pickup_minigun")
-                // but doesn't turn the Death Machine on, so only a cycle one counts.
-                if (gone.Current == "minigun" && gone.FromCycle)
-                {
-                    double life = (now - gone.Spawned).TotalSeconds;
-                    if (life < PickedUpBeforeSeconds) m_DeathMachineUntil = now.AddSeconds(DeathMachineSeconds);
-                    else m_DeathMachineUnsureUntil = now.AddSeconds(DeathMachineSeconds);
-                }
-                changed |= ApplyIfNoticed(gone); // not noticed: as if it never dropped
-                if (!gone.Applied)
-                {
-                    m_Unnoticed.Add(Tuple.Create(gone, now));
-                    ShockLog?.Invoke("DROP-UNNOTICED " + gone.Powerup + " players=" + m_Players.Count
-                        + " nearest=" + (m_Players.Count == 0 ? "none" : ((int)m_Players.Values.Min(p => Dist(p.X, p.Y, p.Z, gone.LastX, gone.LastY, gone.LastZ))).ToString()));
-                }
+                changed |= FinishGone(gone, now, mapId);
             }
 
-            foreach (var seen in m_Powerups.Values.Where(s => !s.Classified && (now - s.Spawned).TotalSeconds >= ClassifyDelaySeconds).ToList())
+            foreach (var t in m_GonePending.Where(t => (now - t.Item1.Spawned).TotalSeconds >= GeorgePairSeconds).ToList())
+            {
+                m_GonePending.Remove(t);
+                changed |= FinishGone(t.Item1, t.Item2, mapId);
+            }
+
+            foreach (var seen in m_Powerups.Values.Where(s => !s.Classified && (now - s.Spawned).TotalSeconds >= (NeedsPerkCheck(s, mapId) ? GeorgePairSeconds : ClassifyDelaySeconds)).ToList())
             {
                 Classify(seen, mapId);
                 changed |= ApplyIfNoticed(seen);
@@ -623,6 +621,49 @@ namespace BoxAverageTracker
 
             m_RecentPerkBottles.RemoveAll(p => (now - p.Spawned).TotalSeconds > 10);
             m_Unnoticed.RemoveAll(t => (now - t.Item2).TotalSeconds > 60);
+            return changed;
+        }
+
+        // Call of the Dead: George's death drop (Death Machine / Wunderwaffe
+        // model) only shows as his once its perk bottle appears beside it.
+        private static bool NeedsPerkCheck(Seen seen, string mapId) => mapId == CotdMapId && seen.Powerup == "minigun";
+        private readonly List<Tuple<Seen, DateTime>> m_GonePending = new List<Tuple<Seen, DateTime>>();
+
+        // A powerup that went away: count it (if noticed) and note what its
+        // pickup means.
+        private bool FinishGone(Seen gone, DateTime goneAt, string mapId)
+        {
+            bool changed = false;
+            if (!gone.Classified)
+            {
+                Classify(gone, mapId);
+            }
+            // A Death Machine picked up blocks another for 30 s. The
+            // Wunderwaffe powerup (George's, the Easter egg's) uses the
+            // same model (add_zombie_powerup "tesla", "zombie_pickup_minigun")
+            // but doesn't turn the Death Machine on, so only a cycle one counts.
+            if (gone.Current == "minigun" && gone.FromCycle)
+            {
+                double life = (goneAt - gone.Spawned).TotalSeconds;
+                if (life < PickedUpBeforeSeconds) m_DeathMachineUntil = goneAt.AddSeconds(DeathMachineSeconds);
+                else m_DeathMachineUnsureUntil = goneAt.AddSeconds(DeathMachineSeconds);
+            }
+            // George's death drop picked up: a real Death Machine also blocks
+            // a cycle one for 30 s, a Wunderwaffe doesn't, and they look the
+            // same, so a cycle Death Machine is unknown for that time.
+            else if (gone.Current == "minigun" && mapId == CotdMapId && gone.Noticed
+                && (goneAt - gone.Spawned).TotalSeconds < PickedUpBeforeSeconds)
+            {
+                var until = goneAt.AddSeconds(DeathMachineSeconds);
+                if (until > m_DeathMachineUnsureUntil) m_DeathMachineUnsureUntil = until;
+            }
+            changed |= ApplyIfNoticed(gone); // not noticed: as if it never dropped
+            if (!gone.Applied)
+            {
+                m_Unnoticed.Add(Tuple.Create(gone, goneAt));
+                ShockLog?.Invoke("DROP-UNNOTICED " + gone.Powerup + " players=" + m_Players.Count
+                    + " nearest=" + (m_Players.Count == 0 ? "none" : ((int)m_Players.Values.Min(p => Dist(p.X, p.Y, p.Z, gone.LastX, gone.LastY, gone.LastZ))).ToString()));
+            }
             return changed;
         }
 
