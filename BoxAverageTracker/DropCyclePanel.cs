@@ -415,6 +415,8 @@ namespace BoxAverageTracker
         }
 
         // What is allowed right now, per pool entry, from visible things.
+        public bool DeathMachineHeld => DateTime.UtcNow < m_DeathMachineUntil;
+
         public int[] AllowedNow(BoxCycleTracker box)
         {
             var now = DateTime.UtcNow;
@@ -1650,7 +1652,12 @@ namespace BoxAverageTracker
                         entries.Add(DropChip(kv.Key, "next"));
                         break;
                     case DropCycleTracker.DropState.Later:
-                        entries.Add(DropChip(kv.Key, "later"));
+                        // Orange only while a Death Machine is held or a Fire
+                        // Sale is on. Other reasons it can't come yet (box not
+                        // moved, power off) show it as still to come.
+                        bool active = (kv.Key == "minigun" && m_Drops.DeathMachineHeld)
+                            || (kv.Key == "fire_sale" && m_BoxCycle.FireSale);
+                        entries.Add(DropChip(kv.Key, active ? "later" : "next"));
                         break;
                     default:
                         entries.Add(DropChip(kv.Key, "used"));
