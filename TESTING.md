@@ -23,7 +23,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 | Colour | Means |
 |---|---|
 | Green | Can be next |
-| Orange | Still to come this cycle, but not allowed right now (e.g. Death Machine before power) |
+| Orange | Currently active, so it can't spawn until it runs out: a Death Machine you're holding, or a Fire Sale that's on |
 | Red, struck through | Already used this cycle |
 | Orange "(here)" | Where the box is (only once it has been hit there), and where Pack-a-Punch is |
 | Purple (Moon only) | Box spot locked by a Hacker summon |
