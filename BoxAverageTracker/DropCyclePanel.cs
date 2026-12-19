@@ -319,13 +319,26 @@ namespace BoxAverageTracker
         public bool TeleportedThisRound { get; private set; }
 
         // Moon: the teleporter to No Man's Land (zombie_moon_teleporter.gsc
-        // teleporter_to_nml_power_down). It closes when players arrive on the
-        // Moon, waits for the next round to start, then 2:00, with its 4
-        // lights going green every 30 s; it opens with the 4th.
+        // teleporter_to_nml_power_down). When players arrive on the Moon its
+        // lights go red and it closes. It then waits for a round start
+        // ("between_round_over"), then 2:00 of game time, with its 4 lights
+        // going green every 30 s; it opens with the 4th.
+        //  - First arrival of the game (from the start in No Man's Land): the
+        //    round loop restarts, and that restart's round start comes about
+        //    19.3 s after the lights go red (measured: 19.1-19.7 s).
+        //  - Every later arrival waits one more round start first
+        //    (teleporter_used and first_teleporter_use): the restart, then
+        //    the end of the next full round.
+        // All in game time, so it stops while the game is paused.
         private const double MoonGateSeconds = 120.0;
+        private const double MoonRestartSeconds = 19.3;
         private bool? m_GateOpen;
         private int m_GateClosedRound;
-        private DateTime? m_GateTimerStart;
+        private double? m_GateTimerStart;   // game seconds
+        private double? m_GateRedAt;        // game seconds the lights went red
+        private bool m_GateNeedsNextRound;  // later arrival: wait for the round after the restart
+        private int m_GateArrivals;
+        private double m_GameSeconds;
         private int m_LightsGreen = -1;
         private DateTime m_ResetAt;
 
@@ -353,6 +366,9 @@ namespace BoxAverageTracker
             m_GateOpen = null;
             m_GateClosedRound = 0;
             m_GateTimerStart = null;
+            m_GateRedAt = null;
+            m_GateNeedsNextRound = false;
+            m_GateArrivals = 0;
             m_LightsGreen = -1;
             m_ResetAt = DateTime.UtcNow;
             m_EggRewardSeen = false;
@@ -442,6 +458,9 @@ namespace BoxAverageTracker
         {
             if (round > 0) Cycle.CurrentRound = round;
             var now = DateTime.UtcNow;
+            // Game time: 20 per second (the Moon gate lights, 30 s apart, are 600 apart).
+            int gameTime = BoxTracker.currentGame?.TimeCount ?? 0;
+            if (gameTime > 0) m_GameSeconds = gameTime / 20.0;
             bool changed = false;
 
             // Power: perk machines switch to their "_on" model. Pack-a-Punch uses
@@ -868,7 +887,7 @@ namespace BoxAverageTracker
         // Moon panel state.
         public int MoonLightsGreen => Math.Max(0, m_LightsGreen);
         public bool? MoonGateOpen => m_GateOpen;
-        public double? MoonSecondsLeft => m_GateTimerStart == null ? (double?)null : Math.Max(0, MoonGateSeconds - (DateTime.UtcNow - m_GateTimerStart.Value).TotalSeconds);
+        public double? MoonSecondsLeft => m_GateTimerStart == null ? (double?)null : Math.Max(0, MoonGateSeconds - (m_GameSeconds - m_GateTimerStart.Value));
         // Moon "Drops left" − / + buttons: a drop the player saw or heard but
         // can't mark (or one counted that wasn't from the cycle).
         public void AdjustDropsLeft(string mapId, int change) =>
@@ -1055,41 +1074,63 @@ namespace BoxAverageTracker
             // Start of a game watched from the start: open until players first
             // come to the Moon.
             if (m_GateOpen == null && m_KnowsFromStart) m_GateOpen = true;
-
-            // Back on the Moon: closed, waiting for the next round.
-            if (teleported && m_Players.Values.Any(p => Dist(p.X, p.Y, p.Z, lx, ly, lz) <= MoonPadDistance))
-            {
-                m_GateOpen = false;
-                m_GateClosedRound = round > 0 ? round : 1;
-                m_GateTimerStart = null;
-            }
+            double t = m_GameSeconds;
 
             int greenCount = lights.Values.Count(g => g);
+            // The first seconds of a game: the lights switch on (red, then
+            // green) as the gate opens. Not a timer.
+            if (t > 0 && t < 15)
+            {
+                m_LightsGreen = greenCount;
+                return;
+            }
             if (greenCount != m_LightsGreen)
             {
                 if (greenCount == lights.Count)
                 {
                     m_GateOpen = true;            // all green: open
                     m_GateTimerStart = null;
+                    m_GateRedAt = null;
+                    m_GateNeedsNextRound = false;
                 }
                 else if (greenCount > 0)
                 {
                     m_GateOpen = false;           // light k: k x 30 s into the 2:00
-                    m_GateTimerStart = now.AddSeconds(-greenCount * MoonGateSeconds / 4);
+                    m_GateTimerStart = t - greenCount * MoonGateSeconds / 4;
+                    m_GateRedAt = null;
+                    m_GateNeedsNextRound = false;
                 }
                 else if (m_LightsGreen == lights.Count)
                 {
-                    m_GateOpen = false;           // went red: closed again
-                    if (m_GateClosedRound == 0 || m_GateTimerStart != null) m_GateClosedRound = round > 0 ? round : 1;
-                    m_GateTimerStart = null;
+                    // Went red: players arrived on the Moon.
+                    m_GateOpen = false;
+                    m_GateArrivals++;
+                    bool first = m_GateArrivals == 1 && m_KnowsFromStart;
+                    m_GateRedAt = t;
+                    m_GateNeedsNextRound = !first;
+                    m_GateTimerStart = first ? t + MoonRestartSeconds : (double?)null;
+                    m_GateClosedRound = 0;
+                }
+                else if (m_LightsGreen < 0)
+                {
+                    // Tracker started with the lights red: closed, timing unknown
+                    // until the next round starts.
+                    m_GateOpen = false;
+                    m_GateClosedRound = round > 0 ? round : 1;
                 }
                 m_LightsGreen = greenCount;
             }
 
-            // The 2:00 starts when the next round starts after it closed.
+            // A later arrival: once the restart is over, the 2:00 starts at
+            // the next round start (the round number going up).
+            if (m_GateNeedsNextRound && m_GateRedAt != null && m_GateClosedRound == 0 && t >= m_GateRedAt.Value + MoonRestartSeconds + 5)
+            {
+                m_GateClosedRound = round > 0 ? round : 1;
+            }
             if (m_GateOpen == false && m_GateTimerStart == null && m_GateClosedRound > 0 && round > m_GateClosedRound)
             {
-                m_GateTimerStart = now;
+                m_GateTimerStart = t;
+                m_GateNeedsNextRound = false;
             }
         }
 
@@ -1098,7 +1139,7 @@ namespace BoxAverageTracker
             if (m_GateOpen == true) return "Teleporter to No Man's Land: open";
             if (m_GateTimerStart != null)
             {
-                double left = MoonGateSeconds - (DateTime.UtcNow - m_GateTimerStart.Value).TotalSeconds;
+                double left = MoonGateSeconds - (m_GameSeconds - m_GateTimerStart.Value);
                 if (left <= 0) return "Teleporter to No Man's Land: opening";
                 var t = TimeSpan.FromSeconds(Math.Ceiling(left));
                 return string.Format("Teleporter to No Man's Land: opens in {0}:{1:00}", (int)t.TotalMinutes, t.Seconds);
