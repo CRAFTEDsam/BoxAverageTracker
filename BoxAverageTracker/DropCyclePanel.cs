@@ -239,6 +239,14 @@ namespace BoxAverageTracker
         private int m_AstroLastRound;
         private int m_AstroDiedRound;
 
+        // Moon: "teleported this round" box and the drop limit.
+        public string MoonDropsText(string mapId)
+        {
+            int limit = mapId == "zombie_cod5_factory" ? 3 : 4;
+            int left = Math.Max(0, limit - m_DropsSinceReset);
+            return "Drops left this round: " + left + " of " + limit + (TeleportedThisRound ? " (reset by the teleport)" : "");
+        }
+
         // Moon: the Biodome jump pad powerup (zombie_moon_jump_pad.gsc
         // moon_biodome_powerup_temptation). Every 60-180 s while the Biodome is
         // open, a powerup floats around a jump pad, switching between Fire
@@ -563,8 +571,12 @@ namespace BoxAverageTracker
                 // (nuke_powerup: 0.1-0.7 s apart), also with health + 666.
                 if (gone.Current == "nuke" && (now - gone.Spawned).TotalSeconds < PickedUpBeforeSeconds)
                     m_NukeKillsUntil = now.AddSeconds(NukeKillSeconds);
-                // Picked up: a player right where it was.
+                // Picked up: a player right where it was. Also any drop gone
+                // well before its ~26 s timeout: someone picked it up, and a
+                // pickup is seen and heard by everyone (announcer, HUD icon),
+                // even if the player positions missed it.
                 if (!gone.Noticed && PlayerWithin(gone.LastX, gone.LastY, gone.LastZ, PickupDistance)) gone.Noticed = true;
+                if (!gone.Noticed && (now - gone.Spawned).TotalSeconds < PickedUpBeforeSeconds) gone.Noticed = true;
                 if (!gone.Classified && NeedsPerkCheck(gone, mapId) && (now - gone.Spawned).TotalSeconds < GeorgePairSeconds)
                 {
                     // Call of the Dead: a Death Machine look-alike picked up at
