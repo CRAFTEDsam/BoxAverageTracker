@@ -173,7 +173,16 @@ namespace BoxAverageTracker
         {
             if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.Decide, Round = round, GeorgeAnswer = george });
             int j = m_State.OpenRounds.IndexOf(round);
-            if (j < 0) return false;
+            if (j < 0)
+            {
+                // One the cycle can never settle (both versions have the same
+                // future): the answer only changes George's count and round.
+                int u = m_State.Unknowable.IndexOf(round);
+                if (u < 0) return false;
+                m_State.Unknowable.RemoveAt(u);
+                if (george) m_State.George.Add(new GeorgeMax { Round = round });
+                return true;
+            }
             int tag = 1 << (TagShift + j);
             var kept = new HashSet<int>(m_State.Cases.Where(k => ((k & tag) != 0) != george));
             if (kept.Count == 0) return false;
