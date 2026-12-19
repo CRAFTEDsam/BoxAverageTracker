@@ -115,7 +115,9 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
   - The summoned spot shows **purple (locked)** with the round it was hacked and "again round X, Y or Z" (the lock is a hidden 2, 3 or 4 rounds; the tracker keeps all three until moves or a Fire Sale prove which).
   - While a spot is locked, box moves still match the panel.
 - [ ] **This round:** *TELEPORTED* lights up green after a teleport (either direction); *Drops left* resets to 4 after each teleport and each new round. It only counts drops someone got near (192 units) or marked, like the drop list. Use **−** for a drop you saw or heard but can't mark, **+** to give one back. Double-click-removing a drop from this round, or marking it George's, gives its slot back too.
-- [ ] **Teleporter to No Man's Land:** after you come back to the Moon it says it opens 2:00 after the next round starts; the countdown matches the 4 lights on the pad.
+- [ ] **Teleporter to No Man's Land:** the countdown matches the 4 lights on the pad (one goes green every 30 s), and it stops while the game is paused.
+  - First trip to the Moon (from the start): it counts down from about 2:19 as soon as the lights go red (the round restart takes about 19 s, then the 2:00).
+  - Every later return: it says it opens 2:00 after the next round starts, and starts counting when the next full round after the return starts.
 
 ---
 
