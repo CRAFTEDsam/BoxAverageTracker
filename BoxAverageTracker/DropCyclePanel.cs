@@ -204,6 +204,13 @@ namespace BoxAverageTracker
         private readonly HashSet<int> m_NormalEnemyRounds = new HashSet<int>();
         private int m_SpecialMaxes;
         private int m_PowerRound;
+        // Power on at the start (strat tester): the mod can move the round
+        // (e.g. 1 -> 20) before the game starts, and George's unlock round is
+        // counted from whatever round it was when the power went on. So the
+        // power round is anywhere from m_PowerRound to m_PowerRoundHigh (the
+        // round when the first zombie appeared).
+        private int m_PowerRoundHigh;
+        private bool m_ZombiesStarted;
         private int m_PerkRound;    // round the first perk was seen (0: not yet / unknown)
         private bool m_PowerRoundPending, m_PerkRoundPending; // seen, round not read yet
         private bool m_PerkSeen;
@@ -385,6 +392,8 @@ namespace BoxAverageTracker
             m_NormalEnemyRounds.Clear();
             m_SpecialMaxes = 0;
             m_PowerRound = 0;
+            m_PowerRoundHigh = 0;
+            m_ZombiesStarted = false;
             m_ShockKills.Clear();
             m_UnseenKillRounds.Clear();
             m_PerkRound = 0;
@@ -478,6 +487,12 @@ namespace BoxAverageTracker
             }
             m_Scanned = true;
             if (m_PowerRoundPending && round > 0) { m_PowerRound = round; m_PowerRoundPending = false; }
+            if (!m_ZombiesStarted)
+            {
+                if (PowerAtStart && round > 0) m_PowerRoundHigh = Math.Max(m_PowerRoundHigh, round);
+                if (entities.Any(e => { string m = names.Model(e.ModelIndex); return m.StartsWith("c_zom_") && !m.Contains("george"); }))
+                    m_ZombiesStarted = true;
+            }
             if (m_PerkRoundPending && round > 0) { m_PerkRound = round; m_PerkRoundPending = false; }
 
             TrackSpecialEnemies(entities, names, mapId, round, now);
@@ -947,6 +962,7 @@ namespace BoxAverageTracker
             // Already possible (unlocked, not dropped yet, not ruled out).
             if (round > 0 && options[0] <= round) return "possible this round";
             if (options.Count == 1) return "round " + options[0] + "+";
+            if (options.Count > 3) return "round " + options[0] + " to " + options[options.Count - 1] + "+";
             return "round " + string.Join(", ", options) + "+";
         }
 
@@ -1282,7 +1298,10 @@ namespace BoxAverageTracker
         {
             if (lastConfirmed > 0) return new List<int> { lastConfirmed + 4, lastConfirmed + 5 };
             if (!PowerOn || m_PowerRound == 0) return null;
-            return new List<int> { m_PowerRound + 1, m_PowerRound + 2, m_PowerRound + 3 };
+            int high = Math.Max(m_PowerRound, m_PowerRoundHigh);
+            var rounds = new List<int>();
+            for (int r = m_PowerRound + 1; r <= high + 3; r++) rounds.Add(r);
+            return rounds;
         }
 
         // Unlock rounds still possible: one is ruled out once 19 electrified
