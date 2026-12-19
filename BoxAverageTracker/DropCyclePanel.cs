@@ -1131,7 +1131,7 @@ namespace BoxAverageTracker
                     if (!body.StartsWith("c_zom_") || body.Contains("george") || ent.Health <= 0) continue;
                     z = new Electrified();
                     m_Electrified[ent.Number] = z;
-                    ShockLog?.Invoke("SHOCK-ON ent=" + ent.Number + " health=" + ent.Health + " model=" + body);
+                    ShockLog?.Invoke("SHOCK-ON ent=" + ent.Number + " health=" + ent.Health + " loop=" + ent.LoopSound + " flags=" + flags + " model=" + body);
                 }
                 z.X = ent.X; z.Y = ent.Y; z.Z = ent.Z;
                 z.LastSeen = now;

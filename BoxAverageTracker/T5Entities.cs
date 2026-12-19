@@ -20,6 +20,7 @@ namespace BoxAverageTracker
         public ushort TargetnameId; // targetname (map-placed entities)
         public int Health;          // health (entity field table: +0x184)
         public int ClientFlags;     // script client flags (setclientflag): bit n = flag n, +0xB4
+        public int LoopSound;       // looping sound (playloopsound), +0xB0
     }
 
     // Reads the server entity list of Black Ops 1 (the build detected by
@@ -125,6 +126,7 @@ namespace BoxAverageTracker
                     TargetnameId = BitConverter.ToUInt16(block, o + OffsetTargetname),
                     Health = BitConverter.ToInt32(block, o + OffsetHealth),
                     ClientFlags = BitConverter.ToInt32(block, o + OffsetClientFlags),
+                    LoopSound = BitConverter.ToInt32(block, o + 0xB0),
                 });
             }
             return list;
