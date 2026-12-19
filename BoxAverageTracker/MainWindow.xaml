@@ -47,7 +47,6 @@
 				<MenuItem Header="Box order" IsCheckable="True" IsChecked="{Binding OptBoxHistory, Mode=TwoWay}"/>
 				<MenuItem Header="Special rounds (dogs, monkeys, thief, George)" IsCheckable="True" IsChecked="{Binding OptSpecial, Mode=TwoWay}"/>
 				<MenuItem Header="Teleported and drops left (Moon)" IsCheckable="True" IsChecked="{Binding OptMoonRound, Mode=TwoWay}"/>
-				<MenuItem Header="Teleporter timer (Moon)" IsCheckable="True" IsChecked="{Binding OptMoonTeleporter, Mode=TwoWay}"/>
 			</MenuItem>
 			<MenuItem StaysOpenOnClick="True">
 				<MenuItem.Header>
@@ -559,22 +558,6 @@
 				</Border>
 			</Grid>
 		</StackPanel>
-		<Border CornerRadius="8" Padding="12,10" Background="#14191B" Margin="0,10,0,0" Visibility="{Binding OptMoonTeleporter, Converter={StaticResource BoolToVis}}">
-			<Grid>
-				<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-				<StackPanel Orientation="Vertical">
-					<TextBlock Text="Teleporter to No Man's Land" FontSize="14" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" />
-					<ItemsControl ItemsSource="{Binding MoonLights}" Margin="0,6,0,0">
-						<ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-						<ItemsControl.ItemTemplate><DataTemplate><Ellipse Width="16" Height="16" Margin="0,0,6,0" Fill="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate>
-					</ItemsControl>
-				</StackPanel>
-				<StackPanel Grid.Column="1" Orientation="Vertical" VerticalAlignment="Center">
-					<TextBlock FontWeight="SemiBold" Text="{Binding MoonTimerLabel}" FontSize="12.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" TextAlignment="Right" Visibility="{Binding MoonTimerLabel, Converter={StaticResource TextToVis}}"/>
-					<TextBlock Text="{Binding MoonTimerValue}" FontSize="22" FontFamily="{StaticResource NumFont}" Foreground="#6FB7E8" FontWeight="Bold" TextAlignment="Right"/>
-				</StackPanel>
-			</Grid>
-		</Border>
 	</StackPanel>
 	</StackPanel>
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">

@@ -325,28 +325,6 @@ namespace BoxAverageTracker
         private int m_DropsSinceReset;
         public bool TeleportedThisRound { get; private set; }
 
-        // Moon: the teleporter to No Man's Land (zombie_moon_teleporter.gsc
-        // teleporter_to_nml_power_down). When players arrive on the Moon its
-        // lights go red and it closes. It then waits for a round start
-        // ("between_round_over"), then 2:00 of game time, with its 4 lights
-        // going green every 30 s; it opens with the 4th.
-        //  - First arrival of the game (from the start in No Man's Land): the
-        //    round loop restarts, and that restart's round start comes about
-        //    19.3 s after the lights go red (measured: 19.1-19.7 s).
-        //  - Every later arrival waits one more round start first
-        //    (teleporter_used and first_teleporter_use): the restart, then
-        //    the end of the next full round.
-        // All in game time, so it stops while the game is paused.
-        private const double MoonGateSeconds = 120.0;
-        private const double MoonRestartSeconds = 19.3;
-        private bool? m_GateOpen;
-        private int m_GateClosedRound;
-        private double? m_GateTimerStart;   // game seconds
-        private double? m_GateRedAt;        // game seconds the lights went red
-        private bool m_GateNeedsNextRound;  // later arrival: wait for the round after the restart
-        private int m_GateArrivals;
-        private double m_GameSeconds;
-        private int m_LightsGreen = -1;
         private DateTime m_ResetAt;
 
         private DateTime m_DeathMachineUntil = DateTime.MinValue;
@@ -371,13 +349,6 @@ namespace BoxAverageTracker
             m_LimitRound = 0;
             m_DropsSinceReset = 0;
             TeleportedThisRound = false;
-            m_GateOpen = null;
-            m_GateClosedRound = 0;
-            m_GateTimerStart = null;
-            m_GateRedAt = null;
-            m_GateNeedsNextRound = false;
-            m_GateArrivals = 0;
-            m_LightsGreen = -1;
             m_ResetAt = DateTime.UtcNow;
             m_EggRewardSeen = false;
             m_AstroLastRound = 0;
@@ -470,9 +441,6 @@ namespace BoxAverageTracker
         {
             if (round > 0) Cycle.CurrentRound = round;
             var now = DateTime.UtcNow;
-            // Game time: 20 per second (the Moon gate lights, 30 s apart, are 600 apart).
-            int gameTime = BoxTracker.currentGame?.TimeCount ?? 0;
-            if (gameTime > 0) m_GameSeconds = gameTime / 20.0;
             bool changed = false;
 
             // Power: perk machines switch to their "_on" model. Pack-a-Punch uses
@@ -524,7 +492,6 @@ namespace BoxAverageTracker
             if (mapId == MoonMapId)
             {
                 TrackAstronaut(entities, names, round);
-                TrackMoonGate(entities, names, round, now, teleportedNow);
             }
 
             m_LastBox = box;
@@ -948,12 +915,6 @@ namespace BoxAverageTracker
         }
 
         // Moon panel state.
-        public int MoonLightsGreen => Math.Max(0, m_LightsGreen);
-        public bool? MoonGateOpen => m_GateOpen;
-        // No countdown until the 2:00 has started (after the first arrival
-        // it starts at the restart's round start, about 19 s later).
-        private bool GateCounting => m_GateTimerStart != null && m_GameSeconds >= m_GateTimerStart.Value;
-        public double? MoonSecondsLeft => !GateCounting ? (double?)null : Math.Max(0, MoonGateSeconds - (m_GameSeconds - m_GateTimerStart.Value));
         // Moon "Drops left" − / + buttons: a drop the player saw or heard but
         // can't mark (or one counted that wasn't from the cycle).
         public void AdjustDropsLeft(string mapId, int change) =>
@@ -1114,116 +1075,6 @@ namespace BoxAverageTracker
             return teleported;
         }
 
-        // Gate state from the 4 lights and from teleports (the gate's own
-        // height didn't show whether it was open):
-        //  - arriving back on the Moon (a teleport that lands players by the
-        //    lights) closes it; the 2:00 starts when the next round starts;
-        //  - light k going green means k x 30 s of the 2:00 have passed;
-        //  - all 4 green: open.
-        private const float MoonPadDistance = 1000f;
-
-        private void TrackMoonGate(List<T5Entity> entities, T5NameCache names, int round, DateTime now, bool teleported)
-        {
-            var lights = new Dictionary<string, bool>();
-            float lx = 0, ly = 0, lz = 0; int lcount = 0;
-            foreach (var e in entities)
-            {
-                if (e.TargetnameId == 0) continue;
-                string name = names.Classname(e.TargetnameId);
-                if (!name.StartsWith("zapper_teleport_opening_")) continue;
-                bool green = names.Model(e.ModelIndex).EndsWith("_green");
-                lights[name] = lights.TryGetValue(name, out bool g) ? g || green : green;
-                lx += e.X; ly += e.Y; lz += e.Z; lcount++;
-            }
-            if (lights.Count == 0) return;
-            lx /= lcount; ly /= lcount; lz /= lcount;
-
-            // Start of a game watched from the start: open until players first
-            // come to the Moon.
-            if (m_GateOpen == null && m_KnowsFromStart) m_GateOpen = true;
-            double t = m_GameSeconds;
-
-            int greenCount = lights.Values.Count(g => g);
-            // The first seconds of a game: the lights switch on (red, then
-            // green) as the gate opens. Not a timer.
-            if (t > 0 && t < 15)
-            {
-                m_LightsGreen = greenCount;
-                return;
-            }
-            if (greenCount != m_LightsGreen)
-            {
-                if (greenCount == lights.Count)
-                {
-                    m_GateOpen = true;            // all green: open
-                    m_GateTimerStart = null;
-                    m_GateRedAt = null;
-                    m_GateNeedsNextRound = false;
-                }
-                else if (greenCount > 0)
-                {
-                    m_GateOpen = false;           // light k: k x 30 s into the 2:00
-                    m_GateTimerStart = t - greenCount * MoonGateSeconds / 4;
-                    m_GateRedAt = null;
-                    m_GateNeedsNextRound = false;
-                }
-                else if (m_LightsGreen == lights.Count)
-                {
-                    // Went red: players arrived on the Moon.
-                    m_GateOpen = false;
-                    m_GateArrivals++;
-                    bool first = m_GateArrivals == 1 && m_KnowsFromStart;
-                    m_GateRedAt = t;
-                    m_GateNeedsNextRound = !first;
-                    m_GateTimerStart = first ? t + MoonRestartSeconds : (double?)null;
-                    m_GateClosedRound = 0;
-                }
-                else if (m_LightsGreen < 0)
-                {
-                    // Tracker started with the lights red: closed, timing unknown
-                    // until the next round starts.
-                    m_GateOpen = false;
-                    m_GateClosedRound = round > 0 ? round : 1;
-                }
-                m_LightsGreen = greenCount;
-            }
-
-            // A later arrival: once the restart is over, the 2:00 starts at
-            // the next round start (the round number going up).
-            if (m_GateNeedsNextRound && m_GateRedAt != null && m_GateClosedRound == 0 && t >= m_GateRedAt.Value + MoonRestartSeconds + 5)
-            {
-                m_GateClosedRound = round > 0 ? round : 1;
-            }
-            if (m_GateOpen == false && m_GateTimerStart == null && m_GateClosedRound > 0 && round > m_GateClosedRound)
-            {
-                m_GateTimerStart = t;
-                m_GateNeedsNextRound = false;
-            }
-        }
-
-        private string MoonTeleporterText()
-        {
-            if (m_GateOpen == true) return "Teleporter to No Man's Land: open";
-            if (GateCounting)
-            {
-                double left = MoonGateSeconds - (m_GameSeconds - m_GateTimerStart.Value);
-                if (left <= 0) return "Teleporter to No Man's Land: opening";
-                var t = TimeSpan.FromSeconds(Math.Ceiling(left));
-                return string.Format("Teleporter to No Man's Land: opens in {0}:{1:00}", (int)t.TotalMinutes, t.Seconds);
-            }
-            if (m_GateOpen == false) return "Teleporter to No Man's Land: closed, opens 2:00 after the next round starts";
-            return "";
-        }
-
-        // Moon: "teleported this round" box and the drop limit.
-        public string MoonDropsText(string mapId)
-        {
-            int limit = mapId == "zombie_cod5_factory" ? 3 : 4;
-            int left = Math.Max(0, limit - m_DropsSinceReset);
-            return "Drops left this round: " + left + " of " + limit + (TeleportedThisRound ? " (reset by the teleport)" : "");
-        }
-
-        public string MoonTeleporterLine() => MoonTeleporterText();
 
         private void TrackQeds(List<T5Entity> entities, T5NameCache names, DateTime now)
         {
@@ -1450,7 +1301,6 @@ namespace BoxAverageTracker
         public static DependencyProperty ShowMoonProperty = DependencyProperty.Register("ShowMoon", typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
         public static DependencyProperty MoonTeleportedProperty = DependencyProperty.Register("MoonTeleported", typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
         public static DependencyProperty MoonDropsProperty = DependencyProperty.Register("MoonDrops", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
-        public static DependencyProperty MoonTeleporterProperty = DependencyProperty.Register("MoonTeleporter", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
         public static DependencyProperty DropCycleGeorgeProperty = DependencyProperty.Register("DropCycleGeorge", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
 
         public bool ShowDropCycle
@@ -1685,9 +1535,8 @@ namespace BoxAverageTracker
             bool moon = mapId == "zombie_moon";
             bool teleported = moon && m_Drops.TeleportedThisRound;
             string moonDrops = moon ? m_Drops.MoonDropsText(mapId) : "";
-            string moonGate = moon ? m_Drops.MoonTeleporterLine() : "";
 
-            string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + moon + teleported + moonDrops + moonGate + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
+            string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + moon + teleported + moonDrops + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)
             {
                 return;
@@ -1704,7 +1553,6 @@ namespace BoxAverageTracker
                 SetValue(ShowMoonProperty, moon);
                 SetValue(MoonTeleportedProperty, teleported);
                 SetValue(MoonDropsProperty, moonDrops);
-                SetValue(MoonTeleporterProperty, moonGate);
             });
             DropCycleEntries = new ObservableCollection<CycleEntry>(entries);
             PublishDropHistory();
@@ -1730,7 +1578,6 @@ namespace BoxAverageTracker
             add("moon.show", (bool)GetValue(ShowMoonProperty) ? "1" : "0");
             add("moon.teleported", (bool)GetValue(MoonTeleportedProperty) ? "1" : "0");
             add("moon.drops", (string)GetValue(MoonDropsProperty));
-            add("moon.teleporter", (string)GetValue(MoonTeleporterProperty));
             var entries = (ObservableCollection<CycleEntry>)GetValue(DropCycleEntriesProperty);
             add("drop_cycle.drops", EncodeChips(entries));
             AddPanelsToSnapshot(add);
@@ -1751,7 +1598,6 @@ namespace BoxAverageTracker
             SetValue(ShowMoonProperty, values.TryGetValue("moon.show", out string ms) && ms == "1");
             SetValue(MoonTeleportedProperty, values.TryGetValue("moon.teleported", out string mt) && mt == "1");
             SetValue(MoonDropsProperty, values.TryGetValue("moon.drops", out string md) ? md : "");
-            SetValue(MoonTeleporterProperty, values.TryGetValue("moon.teleporter", out string mg) ? mg : "");
             SetValue(DropCycleEntriesProperty, new ObservableCollection<CycleEntry>(entries));
             ApplyPanelsFromSnapshot(values);
         }
