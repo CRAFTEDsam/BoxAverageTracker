@@ -761,13 +761,18 @@ namespace BoxAverageTracker
 
             foreach (var ent in entities)
             {
-                if (ent.ActorPointer == 0 || ent.Hidden || ent.Number < MaxPlayers) continue; // living AI only, not corpses or players
-                if (names.Model(ent.ModelIndex).StartsWith(special[0]))
+                if (ent.Hidden || ent.Number < MaxPlayers) continue; // not players
+                string model = names.Model(ent.ModelIndex);
+                // Living ones only: corpses have no health left. The actor
+                // pointer alone let last round's zombie corpses count as
+                // normal zombies in a dog round, and could miss the dogs.
+                if (model.StartsWith(special[0]))
                 {
+                    if (ent.Health <= 0) continue;
                     m_SpecialLastSeen = now;
                     if (round > 0) m_SpecialEnemyRounds.Add(round);
                 }
-                else if (round > 0)
+                else if (round > 0 && ent.ActorPointer != 0 && ent.Health > 0)
                 {
                     m_NormalEnemyRounds.Add(round);
                 }
