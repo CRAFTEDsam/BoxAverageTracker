@@ -24,7 +24,6 @@ Unzip it anywhere and run `T5CT.exe`. Windows with .NET Framework 4.7.2 or later
 | Green | Can be next |
 | Red, struck through | Already used this cycle |
 | Orange | Not allowed right now: a Death Machine still held, or a Fire Sale still on, carried over into a new cycle |
-| Light purple | A Max Ammo that was George's or the cycle's (not known yet) |
 | Blue | A George max |
 | Grey "(here)" | Where the box is (only once it has been hit there) |
 | Purple (Moon) | Box spot locked by a Hacker summon |
@@ -75,15 +74,11 @@ The cycle rebuilds itself after every fix.
 - Corrects itself when drops stop lining up (for example after a missed drop).
 
 ### George maxes (Call of the Dead)
-A Max Ammo from a shocked (blue) zombie can be George's or a cycle drop. The tracker keeps both possibilities open and settles it only with rules a player could apply:
-- Max Ammo already dropped this cycle: George's.
-- More than 4 cycle drops in a round: the extra Max is George's.
-- George's maxes are at least 4 rounds apart.
-- A flung or Wunderwaffe-killed shocked zombie can't give a cycle drop, so its Max is George's.
-- Later drops: another Max Ammo in the same cycle means the earlier one was George's. The cycle finishing without one means it was the cycle's.
-- The 19-kill rule: once George's max is due, it is certain within 19 shocked kills. It is only used while every shocked kill since happened within 1000 units of a player.
+No guessing: **you decide.** A Max Ammo that drops from a shocked (blue) zombie counts as a normal cycle drop, and a box pops up under the drops: *Max Ammo from a blue zombie (round N). Was it George's?*
+- **George max:** it's taken out of the drop cycle and counted as George's.
+- **Cycle max:** it stays a cycle drop.
 
-It also shows the last George max round, the count, and the rounds the next one can come on (from the game's 1–3 / 4–5 round rules).
+If several come before you answer, they queue up oldest first. The George section shows the last George max round, the count, and the rounds the next one can come on (from the game's 1–3 / 4–5 round rules). **Mark George max** is still there for a Max you know was George's.
 
 ### Other map features (BO1)
 - **Special rounds**: last dog / monkey / thief round and the rounds the next one can come on, from the game's rules (never the real value).
@@ -91,7 +86,7 @@ It also shows the last George max round, the count, and the rounds the next one 
 - **Moon**: "teleported this round" and drops left this round.
 
 ### Game history files
-Each game writes a text file to the **Game history** folder next to the exe: drops by round (with George's / maybe marks) and the box order. Same rule as the window: only drops someone saw, and box spots once hit.
+Each game writes a text file to the **Game history** folder next to the exe: drops by round (George maxes marked) and the box order. Same rule as the window: only drops someone saw, and box spots once hit.
 
 ### Layout
 - The window fits any shape. Drag it tall and narrow, square, or short and wide like a stream banner, and the sections rearrange into columns.
@@ -121,7 +116,7 @@ The link is display-only: nothing received over it can control either tracker or
 The rule everything follows: **the tracker only shows what a player could work out by hand from what they see and hear in game, plus the game's own rules.** It never shows hidden information. For example:
 - **Box:** the box's spot only appears after someone hits it there. After a teddy bear, the new spot stays hidden until it's hit.
 - **Drops:** a drop only counts if a player was near it, picked it up, or you marked it. A drop that spawned and timed out where nobody could see it is ignored, exactly as if you'd never known about it.
-- **George maxes:** the tracker doesn't read which Max was George's from the game. (Tools that hook into the game's scripts can, which shows information players don't have.) It works it out only from the drops you saw and the rules above, the same reasoning a player can do by hand. When it can't be known, it says so.
+- **George maxes:** the tracker never reads which Max was George's from the game. (Tools that hook into the game's scripts can, which shows information players don't have.) It only points out a Max Ammo from a blue zombie, which you can see in game, and **you** decide whether it was George's.
 - **Special rounds and George's next max:** shown as the range the game's rules allow, never the real round the game picked.
 - **No hidden counters:** there is no shocked-kill counter or any other number you couldn't keep yourself.
 - **Game history file:** follows the same rule.

@@ -378,6 +378,7 @@ namespace BoxAverageTracker
             m_PowerRoundHigh = 0;
             m_ZombiesStarted = false;
             m_ShockKills.Clear();
+            BlueMaxQuestions.Clear();
             m_UnseenKillRounds.Clear();
             m_PerkRound = 0;
             m_PowerRoundPending = false;
@@ -486,7 +487,6 @@ namespace BoxAverageTracker
             if (mapId == CotdMapId)
             {
                 TrackElectrified(entities, names, now, round);
-                changed |= DecideBlueMaxByKills();
             }
 
             TrackQeds(entities, names, now);
@@ -748,37 +748,18 @@ namespace BoxAverageTracker
                 return true;
             }
 
-            // From a shocked zombie the flinger launched or the Wunderwaffe
-            // killed: those never drop cycle powerups, so it can only be George's.
-            var noCycle = m_Electrified.Values.FirstOrDefault(z => (z.Flung || z.Wunderwaffe) &&
-                (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= FlungDistance);
-            if (mapId == CotdMapId && seen.Powerup == "full_ammo" && noCycle != null)
-            {
-                int r = seen.Round;
-                string how = noCycle.Wunderwaffe ? "a blue zombie killed by the Wunderwaffe" : "a flung blue zombie";
-                Do(seen, () => Cycle.ConfirmGeorgeMax(r));
-                Do(seen, () => LastEvent = "Max Ammo from " + how + " (George's)");
-                return true;
-            }
-
-            if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z =>
-                (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance)
-                && GeorgeMaxImpossible(seen.Round))
-            {
-                // George's Max Ammo cannot be unlocked now, so it is the cycle's.
-                seen.FromCycle = true;
-                Do(seen, () => m_DropsSinceReset++);
-                Do(seen, () => Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn));
-                Do(seen, () => LastEvent = "Max Ammo from a blue zombie (cycle: George's max is not possible this round)");
-                return true;
-            }
-
+            // Call of the Dead, Max Ammo from a shocked (blue) zombie: no
+            // guessing. It counts as a normal cycle drop and the player is asked
+            // whether it was George's; answering "George max" takes it out of
+            // the cycle.
             if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z =>
                 (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance))
             {
-                // George's or the cycle's: not knowable, so keep both.
-                Do(seen, () => Cycle.OnPossibleDrop(seen.Powerup, seen.AllowedAtSpawn, seen.Round));
-                Do(seen, () => LastEvent = "Max Ammo from a blue zombie (George's or the cycle's)");
+                seen.FromCycle = true;
+                Do(seen, () => m_DropsSinceReset++);
+                Do(seen, () => Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn));
+                Do(seen, () => BlueMaxQuestions.Add(new BlueMaxQuestion { EventIndex = Cycle.EventCount - 1, Round = seen.Round }));
+                Do(seen, () => LastEvent = "Max Ammo from a blue zombie: George max or cycle max?");
                 return true;
             }
 
@@ -864,6 +845,33 @@ namespace BoxAverageTracker
             }
             if (used && m_DropsSinceReset > 0) m_DropsSinceReset--;
             LastEvent = "George max marked from the history";
+        }
+
+        // Blue-zombie Max Ammos waiting for the player's answer.
+        public class BlueMaxQuestion { public int EventIndex; public int Round; }
+        public readonly List<BlueMaxQuestion> BlueMaxQuestions = new List<BlueMaxQuestion>();
+
+        // The player's answer for the oldest question.
+        public void AnswerBlueMax(bool george)
+        {
+            if (BlueMaxQuestions.Count == 0) return;
+            var q = BlueMaxQuestions[0];
+            BlueMaxQuestions.RemoveAt(0);
+            if (!george)
+            {
+                LastEvent = "Max Ammo (round " + q.Round + ") kept as a cycle drop";
+                return;
+            }
+            // The drop it was about: by its place in the history, or (if the
+            // history was edited since) the newest cycle Max Ammo of that round.
+            var items = Cycle.History();
+            var item = items.FirstOrDefault(h => h.Index == q.EventIndex && h.Powerup == "full_ammo" && h.Kind == "cycle")
+                ?? items.LastOrDefault(h => h.Powerup == "full_ammo" && h.Kind == "cycle" && h.Round == q.Round);
+            if (item == null) { LastEvent = "that Max Ammo is no longer in the history: nothing changed"; return; }
+            MarkGeorgeHistory(item.Index);
+            if (LastEvent.StartsWith("George max marked")) LastEvent = "George max (round " + q.Round + ") taken out of the cycle";
+            // Later questions point after it: their places shift by none (the
+            // event stays, only its kind changes), so nothing to fix up.
         }
 
         // "George max" button: the player knows a Max Ammo was George's.
@@ -1419,6 +1427,23 @@ namespace BoxAverageTracker
             } });
         }
 
+        public static DependencyProperty BlueMaxQuestionProperty = DependencyProperty.Register("BlueMaxQuestion", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
+
+        // Answer to "George max or cycle max?" for a blue-zombie Max Ammo.
+        private void BlueMaxGeorgeClick(object sender, RoutedEventArgs e) => AnswerBlueMax(true);
+        private void BlueMaxCycleClick(object sender, RoutedEventArgs e) => AnswerBlueMax(false);
+
+        private void AnswerBlueMax(bool george)
+        {
+            // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
+                m_Drops.AnswerBlueMax(george);
+                m_DropCycleShown = null;
+                m_SpecialShown = null;
+                PublishDropCycle(m_CycleMapId);
+            } });
+        }
+
         private void MarkGeorgeMaxClick(object sender, RoutedEventArgs e)
         {
             // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
@@ -1580,7 +1605,11 @@ namespace BoxAverageTracker
             bool teleported = moon && m_Drops.TeleportedThisRound;
             string moonDrops = moon ? m_Drops.MoonDropsText(mapId) : "";
 
-            string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + moon + teleported + moonDrops + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
+            var questions = m_Drops.BlueMaxQuestions;
+            string question = questions.Count == 0 ? ""
+                : "Max Ammo from a blue zombie (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
+
+            string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + question + "|" + moon + teleported + moonDrops + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)
             {
                 return;
@@ -1594,6 +1623,7 @@ namespace BoxAverageTracker
             DropCycleGeorge = george;
             Dispatcher.Invoke(() =>
             {
+                SetValue(BlueMaxQuestionProperty, question);
                 SetValue(ShowMoonProperty, moon);
                 SetValue(MoonTeleportedProperty, teleported);
                 SetValue(MoonDropsProperty, moonDrops);
