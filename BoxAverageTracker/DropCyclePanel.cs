@@ -1441,16 +1441,6 @@ namespace BoxAverageTracker
             } });
         }
 
-        private void MarkGeorgeMaxClick(object sender, RoutedEventArgs e)
-        {
-            // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
-            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
-                m_Drops.MarkGeorgeMax(m_Round);
-                m_DropCycleShown = null;
-                m_SpecialShown = null;
-                PublishDropCycle(m_CycleMapId);
-            } });
-        }
 
         private void MarkDropSeen(string powerup)
         {

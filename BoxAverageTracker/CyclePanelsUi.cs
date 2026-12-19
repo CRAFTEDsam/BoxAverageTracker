@@ -46,7 +46,6 @@ namespace BoxAverageTracker
         public static DependencyProperty ShowSpecialProperty = Prop("ShowSpecial", false);
         public static DependencyProperty SpecialTitleProperty = Prop("SpecialTitle", "");
         public static DependencyProperty SpecialRowsProperty = Prop("SpecialRows", new ObservableCollection<StatRow>());
-        public static DependencyProperty ShowGeorgeButtonProperty = Prop("ShowGeorgeButton", false);
         public static DependencyProperty SpecialNoteProperty = Prop("SpecialNote", "");
 
         // Moon
@@ -69,7 +68,6 @@ namespace BoxAverageTracker
             Dispatcher.Invoke(() =>
             {
                 SetValue(ShowSpecialProperty, s != null);
-                SetValue(ShowGeorgeButtonProperty, mapId == "zombie_coast");
                 SetValue(SpecialTitleProperty, s?.Title ?? "");
                 SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>((s?.Rows ?? new List<KeyValuePair<string, string>>())
                     .Select(r => new StatRow { Label = r.Key, Value = r.Value, Color = RowValueBrush })));
