@@ -42,7 +42,6 @@
 				<Separator/>
 				<MenuItem Header="Box hack locks (Moon)" IsCheckable="True" IsChecked="{Binding OptBoxLocks, Mode=TwoWay}"/>
 				<MenuItem Header="Pack-a-Punch spot (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptPap, Mode=TwoWay}"/>
-				<MenuItem Header="Last drop line" IsCheckable="True" IsChecked="{Binding OptLastDrop, Mode=TwoWay}"/>
 				<MenuItem Header="Carpenters in the cycle (all maps)" IsCheckable="True" IsChecked="{Binding OptCarpenters, Mode=TwoWay}"/>
 				<MenuItem Header="Drop history" IsCheckable="True" IsChecked="{Binding OptDropHistory, Mode=TwoWay}"/>
 				<MenuItem Header="Box order" IsCheckable="True" IsChecked="{Binding OptBoxHistory, Mode=TwoWay}"/>
@@ -502,9 +501,6 @@
 				</Button>
 				</StackPanel>
 			</StackPanel>
-		</Border>
-		<Border Visibility="{Binding OptLastDrop, Converter={StaticResource BoolToVis}}">
-			<TextBlock FontWeight="SemiBold" Text="{Binding DropCycleLast}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="{Binding DropCycleLast, Converter={StaticResource TextToVis}}"/>
 		</Border>
 	</StackPanel>
 	</StackPanel>
