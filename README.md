@@ -74,9 +74,9 @@ The cycle rebuilds itself after every fix.
 - Corrects itself when drops stop lining up (for example after a missed drop).
 
 ### George maxes (Call of the Dead)
-No guessing: **you decide.** A Max Ammo that drops from a shocked (blue) zombie counts as a normal cycle drop, and a box pops up under the drops: *Max Ammo from a blue zombie (round N). Was it George's?*
-- **George max:** it's taken out of the drop cycle and counted as George's.
-- **Cycle max:** it stays a cycle drop.
+No guessing: **you decide.** A Max Ammo that drops from a shocked (blue) zombie is **not** added to the drop cycle on its own. A box pops up under the drops: *Max Ammo from a blue zombie (round N). Was it George's?*
+- **George max:** it's counted as George's and stays out of the cycle.
+- **Cycle max:** it's added to the drop cycle, in its place in the order (even if other drops came before you answered).
 
 If several come before you answer, they queue up oldest first. The George section shows the last George max round, the count, and the rounds the next one can come on (from the game's 1–3 / 4–5 round rules). **Mark George max** is still there for a Max you know was George's.
 

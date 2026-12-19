@@ -749,16 +749,13 @@ namespace BoxAverageTracker
             }
 
             // Call of the Dead, Max Ammo from a shocked (blue) zombie: no
-            // guessing. It counts as a normal cycle drop and the player is asked
-            // whether it was George's; answering "George max" takes it out of
-            // the cycle.
+            // guessing, and not counted yet. The player is asked whether it was
+            // George's; only "Cycle max" puts it into the cycle (at its place
+            // in the order), "George max" records it as George's.
             if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z =>
                 (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance))
             {
-                seen.FromCycle = true;
-                Do(seen, () => m_DropsSinceReset++);
-                Do(seen, () => Cycle.OnDrop(seen.Powerup, seen.AllowedAtSpawn));
-                Do(seen, () => BlueMaxQuestions.Add(new BlueMaxQuestion { EventIndex = Cycle.EventCount - 1, Round = seen.Round }));
+                Do(seen, () => BlueMaxQuestions.Add(new BlueMaxQuestion { EventIndex = Cycle.EventCount, Round = seen.Round, Allowed = seen.AllowedAtSpawn }));
                 Do(seen, () => LastEvent = "Max Ammo from a blue zombie: George max or cycle max?");
                 return true;
             }
@@ -848,7 +845,9 @@ namespace BoxAverageTracker
         }
 
         // Blue-zombie Max Ammos waiting for the player's answer.
-        public class BlueMaxQuestion { public int EventIndex; public int Round; }
+        // EventIndex: where in the drop history it would go (the drops counted
+        // before it); Allowed: what could drop when it spawned.
+        public class BlueMaxQuestion { public int EventIndex; public int Round; public int[] Allowed; }
         public readonly List<BlueMaxQuestion> BlueMaxQuestions = new List<BlueMaxQuestion>();
 
         // The player's answer for the oldest question.
@@ -857,21 +856,27 @@ namespace BoxAverageTracker
             if (BlueMaxQuestions.Count == 0) return;
             var q = BlueMaxQuestions[0];
             BlueMaxQuestions.RemoveAt(0);
-            if (!george)
+            if (george)
             {
-                LastEvent = "Max Ammo (round " + q.Round + ") kept as a cycle drop";
+                Cycle.ConfirmGeorgeMax(q.Round);
+                LastEvent = "George max (round " + q.Round + ")";
                 return;
             }
-            // The drop it was about: by its place in the history, or (if the
-            // history was edited since) the newest cycle Max Ammo of that round.
-            var items = Cycle.History();
-            var item = items.FirstOrDefault(h => h.Index == q.EventIndex && h.Powerup == "full_ammo" && h.Kind == "cycle")
-                ?? items.LastOrDefault(h => h.Powerup == "full_ammo" && h.Kind == "cycle" && h.Round == q.Round);
-            if (item == null) { LastEvent = "that Max Ammo is no longer in the history: nothing changed"; return; }
-            MarkGeorgeHistory(item.Index);
-            if (LastEvent.StartsWith("George max marked")) LastEvent = "George max (round " + q.Round + ") taken out of the cycle";
-            // Later questions point after it: their places shift by none (the
-            // event stays, only its kind changes), so nothing to fix up.
+            // Cycle max: into the cycle at its place in the order.
+            int at = Math.Min(q.EventIndex, Cycle.EventCount);
+            if (at == Cycle.EventCount)
+            {
+                Cycle.OnDrop("full_ammo", q.Allowed);
+                if (q.Round == Cycle.CurrentRound) m_DropsSinceReset++;
+            }
+            else
+            {
+                if (!Cycle.InsertBefore(at, "full_ammo", out bool used, q.Round, q.Allowed)) return;
+                if (used) m_DropsSinceReset++;
+                // Questions still waiting go after it: one place later.
+                foreach (var other in BlueMaxQuestions) if (other.EventIndex >= at) other.EventIndex++;
+            }
+            LastEvent = "Max Ammo (round " + q.Round + ") counted as a cycle drop";
         }
 
         // "George max" button: the player knows a Max Ammo was George's.
