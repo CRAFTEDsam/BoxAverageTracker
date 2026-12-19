@@ -67,6 +67,7 @@ The cycle rebuilds itself after every fix.
   - Shangri-La monkeys changing a drop (it counts as what it first dropped as)
   - Call of the Dead: George's death drop (Wunderwaffe / Death Machine with its perk bottle) and the Easter egg Wunderwaffe
 - Game rules built in: a double drop starts a new cycle, Fire Sale needs the box to have moved, and Death Machine needs power (or Quick Revive bought in solo).
+- **Drops in the order they spawned:** a drop that is noticed late (for example one far away that you pick up after a later drop) is put back at its place in the order. So Nuke, a Double Points far away, then another Nuke reads as one cycle ending and the next starting, not as a double Nuke.
 - **Carpenters, automatically** (every map): the game skips Carpenter when fewer than 5 windows are fully torn down. The tracker doesn't read the windows (you can't see them all in game), so it works it out from the drops you see:
   - Until a Carpenter drops this cycle, its icon is faded green: it may or may not come.
   - Once every other drop is used, the title says **"Next drop: Carpenter or new cycle"**. A Carpenter then means it was in this cycle; anything else starts a new cycle and shows it was skipped.
@@ -74,7 +75,7 @@ The cycle rebuilds itself after every fix.
 - Corrects itself when drops stop lining up (for example after a missed drop).
 
 ### George maxes (Call of the Dead)
-No guessing: **you decide.** A Max Ammo that drops from a shocked zombie is **not** added to the drop cycle on its own. A box pops up under the drops: *Max Ammo from a shocked zombie (round N). Was it George's?*
+No guessing: **you decide.** A Max Ammo that drops from a shocked zombie is **not** added to the drop cycle on its own. A box pops up under the drops: *Max Ammo from a shocked zombie (round N). Was it George's?* The same box comes up for a Max Ammo **right after another Max Ammo** (George's shock may not have been seen), so two Max Ammos in a row never start a new cycle on their own on Call of the Dead.
 - **George max:** it's counted as George's and stays out of the cycle.
 - **Cycle max:** it's added to the drop cycle, in its place in the order (even if other drops came before you answered).
 

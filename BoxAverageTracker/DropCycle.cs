@@ -97,6 +97,7 @@ namespace BoxAverageTracker
             public int[] Allowed;
             public int Round;
             public bool GeorgeAnswer;
+            public DateTime Time;   // when the drop spawned (or the round started); MinValue = not known
         }
         private readonly List<Event> m_Events = new List<Event>();
         private State m_Start = NewState();
@@ -225,7 +226,7 @@ namespace BoxAverageTracker
         // The game's drop count went back to 0 (new round, Moon teleport).
         public void OnDropCountReset()
         {
-            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.CountReset });
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.CountReset, Time = DateTime.UtcNow });
             m_State.LimitCount = 0;
             for (int j = 0; j < m_State.OpenThisPeriod.Count; j++) m_State.OpenThisPeriod[j] = false;
             Resolve();
@@ -262,9 +263,11 @@ namespace BoxAverageTracker
 
         private static int BitCount(int v) { int n = 0; while (v != 0) { v &= v - 1; n++; } return n; }
 
-        public void OnDrop(string powerup, int[] allowed)
+        public void OnDrop(string powerup, int[] allowed) => OnDrop(powerup, allowed, DateTime.MinValue);
+
+        public void OnDrop(string powerup, int[] allowed, DateTime spawned)
         {
-            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = (int[])allowed.Clone(), Round = CurrentRound });
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = (int[])allowed.Clone(), Round = CurrentRound, Time = spawned });
             Save(powerup);
             int d = EnsureInPool(powerup, ref allowed);
             var next = Step(m_State.Cases, d, allowed);
@@ -333,7 +336,7 @@ namespace BoxAverageTracker
         // the flinger launched, which never drops cycle powerups).
         public void ConfirmGeorgeMax(int round)
         {
-            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = round });
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = round, Time = DateTime.UtcNow });
             Save("full_ammo");
             m_State.George.Add(new GeorgeMax { Round = round });
             ApplyRoundLimit();
@@ -401,7 +404,7 @@ namespace BoxAverageTracker
             {
                 int r = m_Events[i].Round > 0 ? m_Events[i].Round : round;
                 usedRoundDrop = CountedThisPeriod(i);
-                m_Events[i] = new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = r };
+                m_Events[i] = new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = r, Time = m_Events[i].Time };
                 Rebuild();
                 return r;
             }
@@ -453,13 +456,48 @@ namespace BoxAverageTracker
         }
 
         // A drop nobody saw, just before the drop at index (or at the end).
-        public bool InsertBefore(int index, string powerup, out bool usedRoundDrop, int atRound = -1, int[] allowedThen = null)
+        // Where a drop that spawned at this time belongs: before every
+        // counted event that came after it. A drop noticed late (picked up
+        // after a later drop was seen) goes back to its place in the order,
+        // so it isn't read as a double drop.
+        public int IndexForTime(DateTime spawned)
+        {
+            int i = m_Events.Count;
+            while (i > 0 && m_Events[i - 1].Time != DateTime.MinValue && m_Events[i - 1].Time > spawned) i--;
+            return i;
+        }
+
+        // The last powerup counted from the cycle before this index, or null.
+        public string LastCountedBefore(int index)
+        {
+            for (int i = Math.Min(index, m_Events.Count) - 1; i >= 0; i--)
+            {
+                var e = m_Events[i];
+                if (e.Kind == EventKind.Drop || e.Kind == EventKind.Possible) return e.Powerup;
+            }
+            return null;
+        }
+
+        // A cycle drop that spawned at this time, put at its place in the order.
+        public void OnDropAt(string powerup, int[] allowed, int round, DateTime spawned, out bool usedRoundDrop, out int index)
+        {
+            index = IndexForTime(spawned);
+            if (index >= m_Events.Count)
+            {
+                usedRoundDrop = true;
+                OnDrop(powerup, allowed, spawned);
+                return;
+            }
+            InsertBefore(index, powerup, out usedRoundDrop, round, allowed, spawned);
+        }
+
+        public bool InsertBefore(int index, string powerup, out bool usedRoundDrop, int atRound = -1, int[] allowedThen = null, DateTime spawned = default(DateTime))
         {
             usedRoundDrop = false;
             if (index < 0 || index > m_Events.Count) return false;
             int round = atRound >= 0 ? atRound : index < m_Events.Count ? m_Events[index].Round : CurrentRound;
             var allowed = allowedThen ?? m_Pool.Select(p => NeverSkipped.Contains(p) ? Allowed : Unknown).ToArray();
-            m_Events.Insert(index, new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = allowed, Round = round });
+            m_Events.Insert(index, new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = allowed, Round = round, Time = spawned });
             usedRoundDrop = CountedThisPeriod(index);
             Rebuild();
             return true;
@@ -476,7 +514,7 @@ namespace BoxAverageTracker
             if (e.Powerup != "full_ammo" || !IsCycleCount(e)) return false;
             if (e.Round > 0 && m_Events.Where((x, j) => j != index && x.Kind == EventKind.George && x.Round > 0).Any(x => Math.Abs(x.Round - e.Round) < 4)) return false;
             usedRoundDrop = CountedThisPeriod(index);
-            m_Events[index] = new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = e.Round };
+            m_Events[index] = new Event { Kind = EventKind.George, Powerup = "full_ammo", Round = e.Round, Time = e.Time };
             Rebuild();
             return true;
         }
