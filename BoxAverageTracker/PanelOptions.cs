@@ -21,7 +21,6 @@ namespace BoxAverageTracker
         public static DependencyProperty OptLastDropProperty = SavedOption("OptLastDrop", true);
         public static DependencyProperty OptSpecialProperty = SavedOption("OptSpecial", true);
         public static DependencyProperty OptMoonRoundProperty = SavedOption("OptMoonRound", true);
-        public static DependencyProperty OptMoonTeleporterProperty = SavedOption("OptMoonTeleporter", true);
         public static DependencyProperty OptLegendProperty = SavedOption("OptLegend", true);
         // Evelyn's original layout (her fonts per stat) instead of the panel design.
         public static DependencyProperty ClassicLayoutProperty = SavedOption("ClassicLayout", false);
@@ -37,7 +36,6 @@ namespace BoxAverageTracker
             (OptLastDropProperty, "OptLastDrop"),
             (OptSpecialProperty, "OptSpecial"),
             (OptMoonRoundProperty, "OptMoonRound"),
-            (OptMoonTeleporterProperty, "OptMoonTeleporter"),
             (OptLegendProperty, "OptLegend"),
             (ClassicLayoutProperty, "ClassicLayout"),
             (OptDropHistoryProperty, "OptDropHistory"),

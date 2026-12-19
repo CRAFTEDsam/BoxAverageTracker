@@ -46,12 +46,7 @@ namespace BoxAverageTracker
         // Moon
         public static DependencyProperty MoonDropsLeftProperty = Prop("MoonDropsLeft", "");
         public static DependencyProperty MoonDropsLimitProperty = Prop("MoonDropsLimit", "");
-        public static DependencyProperty MoonTimerLabelProperty = Prop("MoonTimerLabel", "");
-        public static DependencyProperty MoonTimerValueProperty = Prop("MoonTimerValue", "");
-        public static DependencyProperty MoonLightsProperty = Prop("MoonLights", new ObservableCollection<Brush>());
 
-        private static readonly Brush LightGreen = FrozenBrush(59, 209, 111);
-        private static readonly Brush LightRed = FrozenBrush(90, 34, 36);
         private static readonly Brush RowValueBrush = FrozenBrush(232, 236, 235);
 
         private void SetOnUi(DependencyProperty p, object value) => Dispatcher.Invoke(() => SetValue(p, value));
@@ -80,28 +75,13 @@ namespace BoxAverageTracker
         {
             if (mapId != "zombie_moon") return;
             int limit = DropWatcher.DropLimit(mapId);
-            int green = m_Drops.MoonLightsGreen;
-            string label, value;
-            double? left = m_Drops.MoonSecondsLeft;
-            if (m_Drops.MoonGateOpen == true) { label = ""; value = "open"; }
-            else if (left != null) { var t = TimeSpan.FromSeconds(Math.Ceiling(left.Value)); label = "opens in"; value = string.Format("{0}:{1:00}", (int)t.TotalMinutes, t.Seconds); }
-            else if (m_Drops.MoonGateOpen == false) { label = "opens 2:00 after"; value = "next round"; }
-            else { label = ""; value = ""; }
-
-            string sig = m_Drops.DropsLeft(mapId) + "|" + green + "|" + label + "|" + value;
+            string sig = m_Drops.DropsLeft(mapId).ToString();
             if (sig == m_MoonShown) return;
             m_MoonShown = sig;
             Dispatcher.Invoke(() =>
             {
                 SetValue(MoonDropsLeftProperty, m_Drops.DropsLeft(mapId).ToString());
                 SetValue(MoonDropsLimitProperty, " / " + limit);
-                SetValue(MoonTimerLabelProperty, label);
-                SetValue(MoonTimerValueProperty, value);
-                var lights = (ObservableCollection<Brush>)GetValue(MoonLightsProperty);
-                if (lights.Count != 4 || lights.Count(b => b == LightGreen) != green)
-                {
-                    SetValue(MoonLightsProperty, new ObservableCollection<Brush>(Enumerable.Range(0, 4).Select(i => i < green ? LightGreen : LightRed)));
-                }
             });
         }
 
@@ -150,9 +130,6 @@ namespace BoxAverageTracker
             add("ui.special_note", (string)GetValue(SpecialNoteProperty));
             add("ui.moon_left", (string)GetValue(MoonDropsLeftProperty));
             add("ui.moon_limit", (string)GetValue(MoonDropsLimitProperty));
-            add("ui.moon_timer_label", (string)GetValue(MoonTimerLabelProperty));
-            add("ui.moon_timer", (string)GetValue(MoonTimerValueProperty));
-            add("ui.moon_lights", ((ObservableCollection<Brush>)GetValue(MoonLightsProperty)).Count(b => b == LightGreen).ToString());
         }
 
         private void ApplyPanelsFromSnapshot(Dictionary<string, string> values)
@@ -169,10 +146,6 @@ namespace BoxAverageTracker
             SetValue(SpecialNoteProperty, V("ui.special_note"));
             SetValue(MoonDropsLeftProperty, V("ui.moon_left"));
             SetValue(MoonDropsLimitProperty, V("ui.moon_limit"));
-            SetValue(MoonTimerLabelProperty, V("ui.moon_timer_label"));
-            SetValue(MoonTimerValueProperty, V("ui.moon_timer"));
-            int.TryParse(V("ui.moon_lights"), out int green);
-            SetValue(MoonLightsProperty, new ObservableCollection<Brush>(Enumerable.Range(0, 4).Select(i => i < green ? LightGreen : LightRed)));
         }
     }
 }
