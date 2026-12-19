@@ -47,8 +47,8 @@ namespace BoxAverageTracker
     //  - Der Riese (special_powerup_drop): the mainframe drop about 2 s after
     //    a teleport takes from the cycle on rounds 1-10; from round 11 it is
     //    random from the whole list and not from the cycle.
-    //  - Kino (eeroom_powerup_drop): the powerup that can appear after a
-    //    teleport is a set random one, not from the cycle.
+    //  - Kino (eeroom_powerup_drop): the powerup that can appear in the
+    //    secret rooms is a set random one, not from the cycle (by its spots).
     //  - Ascension: the Double Points from the rocket at a fixed spot.
     //  - Call of the Dead: the Easter egg's Wunderwaffe reward (same model as
     //    a Death Machine) spawns once, by the metal door the egg is played
@@ -220,7 +220,6 @@ namespace BoxAverageTracker
         // Teleports: a player that moved this far in one scan.
         private const float TeleportJump = 500f;
         private const double TeleportDropSeconds = 6.0;
-        private const double KinoTeleportSeconds = 10.0;
         private readonly Dictionary<int, T5Entity> m_Players = new Dictionary<int, T5Entity>();
         private DateTime m_LastTeleport = DateTime.MinValue;
 
@@ -276,6 +275,30 @@ namespace BoxAverageTracker
             for (int i = 0; i < BiodomeTemptPoints.GetLength(0); i++)
             {
                 if (Dist(BiodomeTemptPoints[i, 0], BiodomeTemptPoints[i, 1], BiodomeTemptPoints[i, 2], x, y, z) <= BiodomeTemptDistance) return true;
+            }
+            return false;
+        }
+
+        // Kino: the secret-room powerup (zombie_theater_teleporter.gsc
+        // eeroom_powerup_drop), 30% of secret-room teleports. A random one of
+        // Nuke, Insta-Kill, Double Points, Carpenter, Fire Sale, Max Ammo,
+        // Death Machine, from specific_powerup_drop: never from the cycle.
+        // It spawns 40 units above one of these
+        // "struct_random_powerup_post_teleport" points (zombie_theater map data).
+        private static readonly float[,] KinoRoomDropPoints =
+        {
+            { -2600f, -1096f, 104f },
+            { -2624f, 224f, 104f },
+            { 1184f, 2632f, -320f },
+            { 1984f, -2280f, 184f },
+        };
+        private const float KinoRoomDropDistance = 48f;
+
+        private static bool AtKinoRoomDropPoint(float x, float y, float z)
+        {
+            for (int i = 0; i < KinoRoomDropPoints.GetLength(0); i++)
+            {
+                if (Dist(KinoRoomDropPoints[i, 0], KinoRoomDropPoints[i, 1], KinoRoomDropPoints[i, 2], x, y, z) <= KinoRoomDropDistance) return true;
             }
             return false;
         }
@@ -558,8 +581,7 @@ namespace BoxAverageTracker
                 }
             }
 
-            double delay = mapId == "zombie_theater" ? KinoTeleportSeconds : ClassifyDelaySeconds;
-            foreach (var seen in m_Powerups.Values.Where(s => !s.Classified && (now - s.Spawned).TotalSeconds >= delay).ToList())
+            foreach (var seen in m_Powerups.Values.Where(s => !s.Classified && (now - s.Spawned).TotalSeconds >= ClassifyDelaySeconds).ToList())
             {
                 Classify(seen, mapId);
                 changed |= ApplyIfNoticed(seen);
@@ -590,12 +612,10 @@ namespace BoxAverageTracker
                 Do(seen, () => LastEvent = Pretty(seen.Powerup) + " from the teleporter (round 11+: not from the cycle)");
                 return true;
             }
-            // Kino: the drop is placed a few seconds before the players are
-            // teleported to the secret rooms (classified late on Kino, below).
-            bool nearTeleport = Math.Abs((seen.Spawned - m_LastTeleport).TotalSeconds) <= KinoTeleportSeconds;
-            if (nearTeleport && mapId == "zombie_theater")
+            // Kino: the secret-room powerup, by its fixed spots.
+            if (mapId == "zombie_theater" && AtKinoRoomDropPoint(seen.X, seen.Y, seen.Z))
             {
-                Do(seen, () => LastEvent = Pretty(seen.Powerup) + " after the teleporter (not from the cycle)");
+                Do(seen, () => LastEvent = Pretty(seen.Powerup) + " in the secret room (not from the cycle)");
                 return true;
             }
             if (mapId == "zombie_cosmodrome" && seen.Powerup == "double_points"

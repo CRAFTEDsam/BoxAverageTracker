@@ -92,7 +92,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] Dog round Max Ammo is left out and counted as a special max.
 - [ ] Last dog round and next dog round ("round 5, 6 or 7", then "every 4 or 5") are right.
 - [ ] **Der Riese:** teleporter dogs in a normal round do **not** make it a dog round. The mainframe drop after a teleport counts as a cycle drop on rounds 1–10 only, and is left out from round 11.
-- [ ] **Kino:** the powerup that can appear around a teleport to the secret rooms is left out.
+- [ ] **Kino:** the powerup that can appear in the secret rooms after a teleport is left out (by its 4 fixed spots), and a normal drop near teleport time still counts.
 
 ### Ascension — monkey rounds
 - [ ] Monkey round Max Ammo and perk bottles are left out.
