@@ -141,6 +141,9 @@ namespace BoxAverageTracker
             }
 
             int[] allowed = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray();
+            // Adding a Carpenter by hand: it did drop, so it was allowed.
+            int ci = Cycle.IndexOf(powerup);
+            if (ci >= 0 && ci < allowed.Length && allowed[ci] == DropCycleTracker.NotAllowed) allowed[ci] = DropCycleTracker.Allowed;
             m_DropsSinceReset++;
             Cycle.OnDrop(powerup, allowed);
             if (powerup == "carpenter") CarpenterListed = true;
@@ -433,7 +436,7 @@ namespace BoxAverageTracker
                         // Carpenter is rare, and the cycle corrects itself when the
                         // drops stop lining up. (As unknown, every time it was one of
                         // the drops left the whole cycle showed as "may be next".)
-                        a[i] = CarpenterListed ? DropCycleTracker.Allowed : DropCycleTracker.NotAllowed;
+                        a[i] = CarpentersOn ? DropCycleTracker.Allowed : DropCycleTracker.NotAllowed;
                         break;
 
                     case "all_revive":  // needs someone down: not tracked
@@ -665,6 +668,14 @@ namespace BoxAverageTracker
                     return true;
             }
 
+            // Carpenters off: not counted on its own. The player adds it by
+            // clicking the Carpenter icon if they want it in the cycle.
+            if (seen.Powerup == "carpenter" && !CarpentersOn)
+            {
+                Do(seen, () => LastEvent = "Carpenter (Carpenters off: click its icon to add it to the cycle)");
+                return true;
+            }
+
             // Teleporter drops.
             bool afterTeleport = (seen.Spawned - m_LastTeleport).TotalSeconds <= TeleportDropSeconds && seen.Spawned >= m_LastTeleport;
             if (afterTeleport && mapId == "zombie_cod5_factory" && seen.Round > 10)
@@ -809,6 +820,10 @@ namespace BoxAverageTracker
         // its icon goes when it is used, the purchase still counts).
         private bool m_QuickReviveBought;
         public bool CarpenterListed { get; private set; }
+        // Carpenters toggle (all maps): on, Carpenter is a normal cycle drop;
+        // off, it is treated as never dropping (skipped every cycle) and one
+        // that does drop is only added when the player clicks its icon.
+        public static bool CarpentersOn;
         public bool PowerAtStart { get; private set; }   // power was on from the first round
         public bool StratTester { get; private set; }    // strat tester mod: Fire Sale before any box move
 
@@ -1439,6 +1454,16 @@ namespace BoxAverageTracker
             } });
         }
 
+        // Carpenters toggle changed: affects drops from now on.
+        private void ApplyCarpenters(bool on)
+        {
+            DropWatcher.CarpentersOn = on;
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
+                m_DropCycleShown = null;
+                if (m_CycleMapId != null) PublishDropCycle(m_CycleMapId);
+            } });
+        }
+
         // Called from UpdateCycles on every scan.
         private void UpdateDropCycle(List<T5Entity> entities, string mapId, int round)
         {
@@ -1505,10 +1530,13 @@ namespace BoxAverageTracker
                 // (grey); after, it keeps its cycle colour, still faded.
                 if (kv.Key == "carpenter")
                 {
-                    var carp = DropChip("carpenter", !m_Drops.CarpenterListed ? "current"
-                        : kv.Value == DropCycleTracker.DropState.CanBeNext ? "next"
-                        : kv.Value == DropCycleTracker.DropState.Later ? "later" : "used");
-                    carp.Opacity = 0.4;
+                    // Carpenters off: faded, grey until you add one (then red
+                    // for the rest of the cycle). On: normal colours.
+                    var carp = !DropWatcher.CarpentersOn
+                        ? DropChip("carpenter", kv.Value == DropCycleTracker.DropState.Used ? "used" : "current")
+                        : DropChip("carpenter", kv.Value == DropCycleTracker.DropState.CanBeNext ? "next"
+                            : kv.Value == DropCycleTracker.DropState.Later ? "later" : "used");
+                    if (!DropWatcher.CarpentersOn) carp.Opacity = 0.4;
                     entries.Add(carp);
                     continue;
                 }

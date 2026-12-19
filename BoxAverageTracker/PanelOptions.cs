@@ -22,6 +22,10 @@ namespace BoxAverageTracker
         public static DependencyProperty OptSpecialProperty = SavedOption("OptSpecial", true);
         public static DependencyProperty OptMoonRoundProperty = SavedOption("OptMoonRound", true);
         public static DependencyProperty OptLegendProperty = SavedOption("OptLegend", true);
+        // Carpenters on: Carpenter is part of the drop cycle (enough windows
+        // broken). Off: it is treated as never dropping; one you do get is
+        // added by clicking its icon. Every map.
+        public static DependencyProperty OptCarpentersProperty = SavedOption("OptCarpenters", false);
         // Evelyn's original layout (her fonts per stat) instead of the panel design.
         public static DependencyProperty ClassicLayoutProperty = SavedOption("ClassicLayout", false);
 
@@ -37,6 +41,7 @@ namespace BoxAverageTracker
             (OptSpecialProperty, "OptSpecial"),
             (OptMoonRoundProperty, "OptMoonRound"),
             (OptLegendProperty, "OptLegend"),
+            (OptCarpentersProperty, "OptCarpenters"),
             (ClassicLayoutProperty, "ClassicLayout"),
             (OptDropHistoryProperty, "OptDropHistory"),
             (OptBoxHistoryProperty, "OptBoxHistory"),
@@ -50,6 +55,7 @@ namespace BoxAverageTracker
                 if (e.Property == AutoFitHeightProperty) w.ApplyLayoutWidth();
                 if (e.Property == AutoFitHeightProperty && (bool)e.NewValue) w.FitWindowHeight();
                 if (e.Property == ClassicLayoutProperty) w.ApplyLayoutWidth();
+                if (e.Property == OptCarpentersProperty) w.ApplyCarpenters((bool)e.NewValue);
             }
         }
 
