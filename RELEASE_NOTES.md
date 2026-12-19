@@ -1,6 +1,6 @@
-First release of the BO1 Cycle Tracker, built on Evelyn's Box Average Tracker 2.3.
+First release of **T5 Complete Tracker (T5CT)**, built on Evelyn's Box Average Tracker 2.3.
 
-**Download `BoxAverageTracker.zip`**, unzip it anywhere and run `BoxAverageTracker.exe` (needs .NET Framework 4.7.2+, already on Windows 10/11).
+**Download `T5CT.zip`**, unzip it anywhere and run `T5CT.exe` (needs .NET Framework 4.7.2+, already on Windows 10/11).
 
 What's in it, for Black Ops 1 Zombies:
 - Live **box cycle**: every spot and where the box can still go this cycle, shown only from what players can see.
