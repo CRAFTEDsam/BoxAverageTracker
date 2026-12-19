@@ -1184,10 +1184,10 @@ namespace BoxAverageTracker
                     // No player near where it died: a George max from it
                     // could have gone unseen, so the 19-kill rule is off
                     // from this round on (until a George max resets it).
-                    if (!PlayerWithin(z.X, z.Y, z.Z, NoticeDistance)) m_UnseenKillRounds.Add(round);
+                    if (!PlayerWithin(z.X, z.Y, z.Z, ShockKillSeenDistance)) m_UnseenKillRounds.Add(round);
                 }
                 ShockLog?.Invoke("SHOCK-KILL ent=" + kv.Key + " round=" + round + " health=" + (present ? e.Health.ToString() : "gone")
-                    + (PlayerWithin(z.X, z.Y, z.Z, NoticeDistance) ? "" : " unseen"));
+                    + (PlayerWithin(z.X, z.Y, z.Z, ShockKillSeenDistance) ? "" : " unseen"));
             }
 
             foreach (int key in m_Electrified.Where(kv => kv.Value.Done && (now - kv.Value.LastSeen).TotalSeconds > 5).Select(kv => kv.Key).ToList())
@@ -1209,6 +1209,8 @@ namespace BoxAverageTracker
         // George's max could unlock turns the 19-kill rule off: his max may
         // have dropped there unseen, and then the count proves nothing.
         private readonly HashSet<int> m_UnseenKillRounds = new HashSet<int>();
+        // How near a player must be to a shocked kill for it to count as seen.
+        private const float ShockKillSeenDistance = 1000f;
         private bool KillRuleUsable(int fromRound) => !m_UnseenKillRounds.Any(r => r >= fromRound);
 
         // Rounds George's Max Ammo can unlock on, from the rules; null if not known.
