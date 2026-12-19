@@ -25,7 +25,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 | Green | Can be next |
 | Orange | Still to come this cycle, but not allowed right now (e.g. Death Machine before power) |
 | Red, struck through | Already used this cycle |
-| Grey "(here)" | Where the box is (only once it has been hit there) |
+| Orange "(here)" | Where the box is (only once it has been hit there), and where Pack-a-Punch is |
 | Purple (Moon only) | Box spot locked by a Hacker summon |
 
 ---
@@ -48,7 +48,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 **Box cycle**
 - [ ] Every spot is always listed. Spot names are correct for the map (write down where the box actually is).
 - [ ] The box's location is **only shown after it has been hit there**: at the start it says "Box location unknown / Hit the box to start tracking".
-- [ ] Once hit, the title says "Box at …" and that spot shows as a grey **(here)** chip, not red.
+- [ ] Once hit, the title says "Box at …" and that spot shows as an orange **(here)** chip, not red.
 - [ ] After a teddy bear: the section just says "Box moved", the spot it left turns red, and nothing shows where it went until someone hits the box at its new spot. **If the new location shows before anyone has hit the box there, report it.**
 - [ ] The first cycle can start anywhere, so early on many spots stay green. That is expected. It should narrow down as the box moves.
 - [ ] "Next move may start a new cycle" appears when it should.
@@ -138,7 +138,7 @@ Especially useful notes to write down during a game:
 - The tracker can't see broken windows, so the Carpenters toggle says whether Carpenter is part of the cycle.
 - If the app is opened mid-game, some things are shown as unknown until they happen again (power round, first special round, Quick Revive bought).
 
-- [ ] **Pack-a-Punch colours (Call of the Dead):** the spot it's at shows red "(here)"; while it's moving or gone, that spot shows orange.
+- [ ] **Pack-a-Punch colours (Call of the Dead):** the spot it's at shows orange "(here)", the same as the box; while it's moving or gone, that spot shows grey.
 - [ ] **Double drop:** the same powerup twice in a row means a new cycle started with it. A second Max Ammo from a shocked zombie is George's instead.
 - [ ] **Strat tester:** with the power on from the start, a Fire Sale before the box has moved switches the tracker to strat tester rules for that game: Fire Sale counts as allowed from then on (except during a Fire Sale). "Last:" says so and the log shows `STRAT-TESTER`. A restart goes back to normal rules. The tracker must be open before the map loads for this.
   - Call of the Dead on the strat tester (power on, start round set high): George's first max can unlock any round from 2 up to 3 after the start round, so no shocked-zombie Max Ammo is called George's or "not possible" from the 19-kill or round rules until that has passed.

@@ -25,7 +25,7 @@ Unzip it anywhere and run `T5CT.exe`. Windows with .NET Framework 4.7.2 or later
 | Red, struck through | Already used this cycle |
 | Orange | Not allowed right now: a Death Machine still held, or a Fire Sale still on, carried over into a new cycle |
 | Blue | A George max |
-| Grey "(here)" | Where the box is (only once it has been hit there) |
+| Orange "(here)" | Where the box is (only once it has been hit there), and where Pack-a-Punch is |
 | Purple (Moon) | Box spot locked by a Hacker summon |
 
 ### Fixing a mistake by hand
@@ -82,7 +82,7 @@ If several come before you answer, they queue up oldest first. The George sectio
 
 ### Other map features (BO1)
 - **Special rounds**: last dog / monkey / thief round and the rounds the next one can come on, from the game's rules (never the real value).
-- **Call of the Dead Pack-a-Punch**: its spot (red while there, orange while moving).
+- **Call of the Dead Pack-a-Punch**: its spot (orange while there, grey while moving).
 - **Moon**: "teleported this round" and drops left this round.
 
 ### Game history files
