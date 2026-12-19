@@ -428,16 +428,12 @@ namespace BoxAverageTracker
                         break;
 
                     case "carpenter":
-                        // Needs 5 fully torn-down windows, which the app can't see.
-                        // Until a Carpenter drops it is treated as never allowed
-                        // (skipped whenever its turn comes) and kept off the list;
-                        // a Carpenter dropping proves otherwise, and from then on
-                        // it is listed.
-                        // Once one has dropped, it is treated as allowed: a skipped
-                        // Carpenter is rare, and the cycle corrects itself when the
-                        // drops stop lining up. (As unknown, every time it was one of
-                        // the drops left the whole cycle showed as "may be next".)
-                        a[i] = CarpentersOn ? DropCycleTracker.Allowed : DropCycleTracker.NotAllowed;
+                        // Needs 5 fully torn-down windows when its turn comes.
+                        // The app doesn't read the windows (a player can't see
+                        // them all), so it stays unknown: a Carpenter dropping
+                        // shows it was in the cycle, and a new cycle starting
+                        // without one shows it was skipped.
+                        a[i] = DropCycleTracker.Unknown;
                         break;
 
                     case "all_revive":  // needs someone down: not tracked
@@ -668,13 +664,6 @@ namespace BoxAverageTracker
                     return true;
             }
 
-            // Carpenters off: not counted on its own. The player adds it by
-            // clicking the Carpenter icon if they want it in the cycle.
-            if (seen.Powerup == "carpenter" && !CarpentersOn)
-            {
-                Do(seen, () => LastEvent = "Carpenter (Carpenters off: click its icon to add it to the cycle)");
-                return true;
-            }
 
             // Teleporter drops.
             bool afterTeleport = (seen.Spawned - m_LastTeleport).TotalSeconds <= TeleportDropSeconds && seen.Spawned >= m_LastTeleport;
@@ -801,7 +790,6 @@ namespace BoxAverageTracker
         // Carpenters toggle (all maps): on, Carpenter is a normal cycle drop;
         // off, it is treated as never dropping (skipped every cycle) and one
         // that does drop is only added when the player clicks its icon.
-        public static bool CarpentersOn;
         public bool PowerAtStart { get; private set; }   // power was on from the first round
         public bool StratTester { get; private set; }    // strat tester mod: Fire Sale before any box move
 
@@ -1484,16 +1472,6 @@ namespace BoxAverageTracker
             } });
         }
 
-        // Carpenters toggle changed: affects drops from now on.
-        private void ApplyCarpenters(bool on)
-        {
-            DropWatcher.CarpentersOn = on;
-            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
-                m_DropCycleShown = null;
-                if (m_CycleMapId != null) PublishDropCycle(m_CycleMapId);
-            } });
-        }
-
         // Called from UpdateCycles on every scan.
         private void UpdateDropCycle(List<T5Entity> entities, string mapId, int round)
         {
@@ -1548,25 +1526,20 @@ namespace BoxAverageTracker
         {
             var view = m_Drops.Cycle.View(m_Drops.AllowedNow(m_BoxCycle), out string newCycle);
             string status = newCycle == "YES" ? "next drop starts a new cycle"
+                : newCycle == "CARP_OR_NEW" ? "next drop is a Carpenter or starts a new cycle"
                 : newCycle == "MAYBE" ? "next drop may start a new cycle"
                 : "next drop is from this cycle";
 
             var entries = new List<CycleEntry>();
             foreach (var kv in view)
             {
-                // No Carpenter on the list until one has dropped.
-                // Carpenter: always a faded chip that can be clicked to mark one
-                // seen. Before one has dropped it isn't part of the cycle shown
-                // (grey); after, it keeps its cycle colour, still faded.
+                // Carpenter: red once one has dropped this cycle; until then
+                // faded green, as it may or may not come (the game skips it
+                // with fewer than 5 windows torn down).
                 if (kv.Key == "carpenter")
                 {
-                    // Carpenters off: faded, grey until you add one (then red
-                    // for the rest of the cycle). On: normal colours.
-                    var carp = !DropWatcher.CarpentersOn
-                        ? DropChip("carpenter", kv.Value == DropCycleTracker.DropState.Used ? "used" : "current")
-                        : DropChip("carpenter", kv.Value == DropCycleTracker.DropState.CanBeNext ? "next"
-                            : kv.Value == DropCycleTracker.DropState.Later ? "later" : "used");
-                    if (!DropWatcher.CarpentersOn) carp.Opacity = 0.4;
+                    var carp = DropChip("carpenter", kv.Value == DropCycleTracker.DropState.Used ? "used" : "next");
+                    if (kv.Value != DropCycleTracker.DropState.Used) carp.Opacity = 0.5;
                     entries.Add(carp);
                     continue;
                 }
@@ -1594,7 +1567,7 @@ namespace BoxAverageTracker
             if (carpChip != null) { entries.Remove(carpChip); entries.Add(carpChip); }
 
             string last = m_Drops.LastEvent.Length > 0 ? "Last: " + m_Drops.LastEvent : "";
-            string dropTitle = newCycle == "YES" ? "Next drop: new cycle" : newCycle == "MAYBE" ? "Next drop: may start a new cycle" : "Next drop: this cycle";
+            string dropTitle = newCycle == "YES" ? "Next drop: new cycle" : newCycle == "CARP_OR_NEW" ? "Next drop: Carpenter or new cycle" : newCycle == "MAYBE" ? "Next drop: may start a new cycle" : "Next drop: this cycle";
             int seen = m_Drops.Cycle.DropsSeen;
             string dropCount = seen == 1 ? "1 drop seen" : seen + " drops seen";
 

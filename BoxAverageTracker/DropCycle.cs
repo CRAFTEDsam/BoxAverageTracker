@@ -659,7 +659,8 @@ namespace BoxAverageTracker
         {
             int n = m_Pool.Count;
             var state = new DropState[n];
-            int freshSure = 0, freshMaybe = 0;
+            int freshSure = 0, freshMaybe = 0, carpOrNew = 0, otherMaybe = 0;
+            int carp = m_Pool.IndexOf("carpenter");
 
             var usedSets = new HashSet<int>();
             foreach (int key in m_State.Cases) usedSets.Add(key & UsedMask);
@@ -678,6 +679,16 @@ namespace BoxAverageTracker
                 if (used == 0 || !possibleAhead) freshSure++;
                 if (used == 0 || !definiteAhead) freshMaybe++;
 
+                // Only an unknown Carpenter left: the next drop is that
+                // Carpenter or the first of a new cycle. Used drops stay red
+                // (the title says a new cycle may start) instead of all
+                // turning green.
+                bool onlyCarp = !definiteAhead && possibleAhead && carp >= 0 && (used & (1 << carp)) == 0
+                    && Enumerable.Range(0, n).All(i => i == carp || (used & (1 << i)) != 0
+                        || (i < allowedNow.Length ? allowedNow[i] : Allowed) == NotAllowed);
+                if (onlyCarp) carpOrNew++;
+                else if (used != 0 && !definiteAhead) otherMaybe++;
+
                 for (int i = 0; i < n; i++)
                 {
                     int a = i < allowedNow.Length ? allowedNow[i] : Allowed;
@@ -687,14 +698,20 @@ namespace BoxAverageTracker
                         if (a != NotAllowed) state[i] = DropState.CanBeNext;
                         else if (state[i] == DropState.Used) state[i] = DropState.Later;
                     }
-                    else if (!definiteAhead && a != NotAllowed)
+                    else if (!definiteAhead && !onlyCarp && a != NotAllowed)
                     {
                         state[i] = DropState.CanBeNext; // a new cycle may start
                     }
                 }
             }
 
-            newCycle = freshSure == usedSets.Count ? "YES" : freshMaybe > 0 ? "MAYBE" : "NO";
+            newCycle = freshSure == usedSets.Count ? "YES"
+                : carpOrNew > 0 && otherMaybe == 0 ? "CARP_OR_NEW"
+                : freshMaybe > 0 ? "MAYBE" : "NO";
+            // Carpenter or a new cycle: show the cycle as it stands (all
+            // used but the Carpenter); the title says a new cycle may start.
+            if (newCycle == "CARP_OR_NEW")
+                for (int i = 0; i < n; i++) state[i] = i == carp ? DropState.CanBeNext : DropState.Used;
             return m_Pool.Select((p, i) => new KeyValuePair<string, DropState>(p, state[i])).ToList();
         }
     }

@@ -67,9 +67,9 @@ The cycle rebuilds itself after every fix.
   - Shangri-La monkeys changing a drop (it counts as what it first dropped as)
   - Call of the Dead: George's death drop (Wunderwaffe / Death Machine with its perk bottle) and the Easter egg Wunderwaffe
 - Game rules built in: a double drop starts a new cycle, Fire Sale needs the box to have moved, and Death Machine needs power (or Quick Revive bought in solo).
-- **Carpenters toggle** (the *Carps on / off* button above the drops, every map): Carpenter only drops when 5 windows are torn down, which the tracker can't see, so you choose.
-  - **On:** Carpenter is a normal part of the cycle.
-  - **Off:** the tracker treats Carpenter as never dropping. If you do get one, leave it off and click the Carpenter icon to add that one to the current cycle.
+- **Carpenters, automatically** (every map): the game skips Carpenter when fewer than 5 windows are fully torn down. The tracker doesn't read the windows (you can't see them all in game), so it works it out from the drops you see:
+  - Until a Carpenter drops this cycle, its icon is faded green: it may or may not come.
+  - Once every other drop is used, the title says **"Next drop: Carpenter or new cycle"**. A Carpenter then means it was in this cycle; anything else starts a new cycle and shows it was skipped.
 - **Strat tester** detection: power on at the start plus a Fire Sale before the box moved means Fire Sale is allowed for that game.
 - Corrects itself when drops stop lining up (for example after a missed drop).
 

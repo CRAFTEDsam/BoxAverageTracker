@@ -57,14 +57,14 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 **Drop cycle**
 - [ ] Every cycle drop appears, including one you pick up the instant it spawns (e.g. a drop spawning inside you).
 - [ ] Drops that are **not** from the cycle are left out: special round Max Ammos, perk bottles, etc.
-- [ ] **Carpenters toggle** (*Carps on / off* above the drops, and in *Cycle panel options*): on, Carpenter is a normal cycle drop; off, it's a faded grey chip, a Carpenter that drops isn't counted, and clicking the Carpenter icon adds one to the current cycle (it turns red). Remembered after restarting.
+- [ ] **Carpenter (automatic):** no toggle. Carpenter is faded green until one drops this cycle (then red). With every other drop used, the title says "Next drop: Carpenter or new cycle". A Carpenter drop is counted on its own. In a game where Carpenter is skipped (keep windows boarded), the next cycle should still start correctly.
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
 - [ ] **Unseen drops stay hidden.** A drop only appears on the tracker once a player has been near it (roughly the same area) or picked it up. Test: get a Nuke far from other zombies, or let a drop spawn on the other side of the map and despawn without anyone going near it. The tracker must **not** show it (no chip change, no "Last:" line). "Near" means within 192 game units (1 unit ≈ 1 inch, so about 4.9 m), measured from your feet to the drop's centre.
 - [ ] **Finish setup button** on the same line as the map name, on the right: orange "Finish setup" until pressed, then green "Setup finished ✓". Pressing again undoes it. It stays in step with *Setup finished?* in the right-click menu.
 - [ ] All 7 drop icons fit on one line, with Carpenter last.
 - [ ] **Drops are coloured icons** (skull = Insta-Kill, metal x2 = Double Points, ammo can = Max Ammo, aerial bomb = Nuke, claw hammer = Carpenter, red SALE tag = Fire Sale, rotary gun = Death Machine). The chip's tint and outline show the state (green / orange / red). Hover one to see its name. Used ones are dimmed and crossed out.
-- [ ] **Marking a drop you saw from far away:** **single-click that powerup's icon** (the cursor turns into a hand). It is counted a moment after the click (the app waits to see if it's a double-click). Carpenter is always faded; click it to mark a Carpenter you saw. It counts as a cycle drop ("Last: … (marked by you)"). Only mark drops from the cycle. Check the drop isn't counted twice if someone then walks up to it.
+- [ ] **Marking a drop you saw from far away:** **single-click that powerup's icon** (the cursor turns into a hand). It is counted a moment after the click (the app waits to see if it's a double-click). Works for Carpenter too. Only mark drops from the cycle. Check the drop isn't counted twice if someone then walks up to it.
 - [ ] **Removing a drop:** **double-click a powerup's icon** to take its most recent counted drop out of the cycle. Works even if other drops came after it: the cycle is rebuilt as if it was never seen. Use it for a drop the tracker wrongly counted or a mark you got wrong.
 - [ ] After a drop nobody saw, the tracker may become less certain (more green chips) when a later drop doesn't fit. That is expected: it allows for one missed drop, like a player would. It should settle again within a few drops, not stay all green.
 - [ ] **Mods that change drops** (for example removing Carpenter / Death Machine / Fire Sale) change the game's rules, and the tracker can't see them. It will keep assuming the removed ones are still in the cycle and treat their absence as missed drops. Fine as a stress test, but note it in the report.
@@ -135,7 +135,7 @@ Especially useful notes to write down during a game:
 
 ## Known limits
 
-- The tracker can't see broken windows, so the Carpenters toggle says whether Carpenter is part of the cycle.
+- The tracker doesn't read broken windows, so it works out Carpenter from the drops you see.
 - If the app is opened mid-game, some things are shown as unknown until they happen again (power round, first special round, Quick Revive bought).
 
 - [ ] **Pack-a-Punch colours (Call of the Dead):** the spot it's at shows orange "(here)", the same as the box; while it's moving or gone, that spot shows grey.
