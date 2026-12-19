@@ -887,7 +887,10 @@ namespace BoxAverageTracker
         // Moon panel state.
         public int MoonLightsGreen => Math.Max(0, m_LightsGreen);
         public bool? MoonGateOpen => m_GateOpen;
-        public double? MoonSecondsLeft => m_GateTimerStart == null ? (double?)null : Math.Max(0, MoonGateSeconds - (m_GameSeconds - m_GateTimerStart.Value));
+        // No countdown until the 2:00 has started (after the first arrival
+        // it starts at the restart's round start, about 19 s later).
+        private bool GateCounting => m_GateTimerStart != null && m_GameSeconds >= m_GateTimerStart.Value;
+        public double? MoonSecondsLeft => !GateCounting ? (double?)null : Math.Max(0, MoonGateSeconds - (m_GameSeconds - m_GateTimerStart.Value));
         // Moon "Drops left" − / + buttons: a drop the player saw or heard but
         // can't mark (or one counted that wasn't from the cycle).
         public void AdjustDropsLeft(string mapId, int change) =>
@@ -1137,7 +1140,7 @@ namespace BoxAverageTracker
         private string MoonTeleporterText()
         {
             if (m_GateOpen == true) return "Teleporter to No Man's Land: open";
-            if (m_GateTimerStart != null)
+            if (GateCounting)
             {
                 double left = MoonGateSeconds - (m_GameSeconds - m_GateTimerStart.Value);
                 if (left <= 0) return "Teleporter to No Man's Land: opening";
