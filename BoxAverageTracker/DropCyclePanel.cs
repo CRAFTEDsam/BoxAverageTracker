@@ -411,15 +411,18 @@ namespace BoxAverageTracker
                 switch (pool[i])
                 {
                     case "fire_sale":
-                        if (box.FireSale) a[i] = DropCycleTracker.NotAllowed;
-                        else if (box.MovesSeen > 0 || StratTester) a[i] = DropCycleTracker.Allowed;
+                        // One already on can stop a new one from dropping, but
+                        // that skip is rare and the cycle corrects itself, so
+                        // it isn't modelled: only "box never moved" counts.
+                        if (box.MovesSeen > 0 || StratTester) a[i] = DropCycleTracker.Allowed;
                         else a[i] = m_KnowsFromStart && box.WatchedFromStart ? DropCycleTracker.NotAllowed : DropCycleTracker.Unknown;
                         break;
 
                     case "minigun":
-                        if (now < m_DeathMachineUntil) a[i] = DropCycleTracker.NotAllowed;
-                        else if (now < m_DeathMachineUnsureUntil) a[i] = DropCycleTracker.Unknown;
-                        else if (PowerOn) a[i] = DropCycleTracker.Allowed;
+                        // Holding one can stop a new one from dropping, but that
+                        // skip is rare and the cycle corrects itself, so it
+                        // isn't modelled: only the before-power rule counts.
+                        if (PowerOn) a[i] = DropCycleTracker.Allowed;
                         // Before power (minigun_no_drop): only in solo, and only once
                         // Quick Revive has been bought (its icon was seen).
                         else if (m_Players.Count > 1) a[i] = DropCycleTracker.NotAllowed;
@@ -1537,23 +1540,12 @@ namespace BoxAverageTracker
                     entries.Add(carp);
                     continue;
                 }
-                switch (kv.Value)
-                {
-                    case DropCycleTracker.DropState.CanBeNext:
-                        entries.Add(DropChip(kv.Key, "next"));
-                        break;
-                    case DropCycleTracker.DropState.Later:
-                        // Orange only while a Death Machine is held or a Fire
-                        // Sale is on. Other reasons it can't come yet (box not
-                        // moved, power off) show it as still to come.
-                        bool active = (kv.Key == "minigun" && m_Drops.DeathMachineHeld)
-                            || (kv.Key == "fire_sale" && m_BoxCycle.FireSale);
-                        entries.Add(DropChip(kv.Key, active ? "later" : "next"));
-                        break;
-                    default:
-                        entries.Add(DropChip(kv.Key, "used"));
-                        break;
-                }
+                // Orange whenever it's active (a Death Machine held, a Fire
+                // Sale on), whatever the cycle says; otherwise its cycle colour.
+                bool active = (kv.Key == "minigun" && m_Drops.DeathMachineHeld)
+                    || (kv.Key == "fire_sale" && m_BoxCycle.FireSale);
+                if (active) { entries.Add(DropChip(kv.Key, "later")); continue; }
+                entries.Add(DropChip(kv.Key, kv.Value == DropCycleTracker.DropState.Used ? "used" : "next"));
             }
 
             // Carpenter last: it's the one least looked for.
