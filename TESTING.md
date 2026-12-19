@@ -56,7 +56,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 
 **Drop cycle**
 - [ ] Every cycle drop appears, including one you pick up the instant it spawns (e.g. a drop spawning inside you).
-- [ ] Drops that are **not** from the cycle are left out (the "Last:" line says why): special round Max Ammos, perk bottles, etc.
+- [ ] Drops that are **not** from the cycle are left out: special round Max Ammos, perk bottles, etc.
 - [ ] **Carpenters toggle** (*Carps on / off* above the drops, and in *Cycle panel options*): on, Carpenter is a normal cycle drop; off, it's a faded grey chip, a Carpenter that drops isn't counted, and clicking the Carpenter icon adds one to the current cycle (it turns red). Remembered after restarting.
 - [ ] Fire Sale stays orange until the box has moved, and stays not-allowed during a Fire Sale.
 - [ ] Death Machine before power: **co-op** → never allowed; **solo** → only allowed once Quick Revive has been bought. After power → allowed (unless one is active).
@@ -65,7 +65,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] All 7 drop icons fit on one line, with Carpenter last.
 - [ ] **Drops are coloured icons** (skull = Insta-Kill, metal x2 = Double Points, ammo can = Max Ammo, aerial bomb = Nuke, claw hammer = Carpenter, red SALE tag = Fire Sale, rotary gun = Death Machine). The chip's tint and outline show the state (green / orange / red). Hover one to see its name. Used ones are dimmed and crossed out.
 - [ ] **Marking a drop you saw from far away:** **single-click that powerup's icon** (the cursor turns into a hand). It is counted a moment after the click (the app waits to see if it's a double-click). Carpenter is always faded; click it to mark a Carpenter you saw. It counts as a cycle drop ("Last: … (marked by you)"). Only mark drops from the cycle. Check the drop isn't counted twice if someone then walks up to it.
-- [ ] **Removing a drop:** **double-click a powerup's icon** to take its most recent counted drop out of the cycle ("Last: … removed (not from the cycle)"). Works even if other drops came after it: the cycle is rebuilt as if it was never seen. Use it for a drop the tracker wrongly counted or a mark you got wrong.
+- [ ] **Removing a drop:** **double-click a powerup's icon** to take its most recent counted drop out of the cycle. Works even if other drops came after it: the cycle is rebuilt as if it was never seen. Use it for a drop the tracker wrongly counted or a mark you got wrong.
 - [ ] After a drop nobody saw, the tracker may become less certain (more green chips) when a later drop doesn't fit. That is expected: it allows for one missed drop, like a player would. It should settle again within a few drops, not stay all green.
 - [ ] **Mods that change drops** (for example removing Carpenter / Death Machine / Fire Sale) change the game's rules, and the tracker can't see them. It will keep assuming the removed ones are still in the cycle and treat their absence as missed drops. Fine as a stress test, but note it in the report.
 - [ ] The "Next drop: new cycle / this cycle" title is right.
@@ -88,7 +88,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
   - George's own Wunderwaffe / Death Machine drop (with a perk bottle) is left out. Picking up a Wunderwaffe (George's or the Easter egg's) must **not** make Death Machine show as not allowed: the game uses the Death Machine model for the Wunderwaffe powerup, so watch for this.
   - **Wunderwaffe:** a Max Ammo from a shocked zombie killed by the Wunderwaffe is recorded as George's straight away (Wunderwaffe kills never give cycle drops). Not within ~20 s after a Nuke is grabbed (Nuke kills look the same to the tracker). The entity log shows `health=-666` on the `SHOCK-KILL` line.
   - **Flinger:** a shocked zombie launched by the flinger still counts as a shocked kill, and a Max Ammo it drops is recorded straight away as George's (flung zombies never drop cycle powerups). The log shows `SHOCK-FLUNG`.
-- [ ] **Easter egg Wunderwaffe**: if you finish the egg, its reward (at its fixed spot by the metal door) should be left out: "Last: Easter egg Wunderwaffe (not from the cycle)".
+- [ ] **Easter egg Wunderwaffe**: if you finish the egg, its reward (at its fixed spot by the metal door) should be left out.
 
 ### Shi No Numa, Der Riese, Kino — dog rounds
 - [ ] Dog round Max Ammo is left out and counted as a special max.
