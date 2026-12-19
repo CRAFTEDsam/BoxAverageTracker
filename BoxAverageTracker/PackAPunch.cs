@@ -59,7 +59,7 @@ namespace BoxAverageTracker
 
         public string Title { get; private set; } = "";
         public string HereName { get; private set; }   // landed here (red chip)
-        public string LeftName { get; private set; }   // moving, left here (orange chip)
+        public string LeftName { get; private set; }   // moving, left here (grey chip)
 
         public string Update(List<T5Entity> entities, T5NameCache names, string mapId, bool powerOn, BoxCycleTracker box)
         {
@@ -201,13 +201,8 @@ namespace BoxAverageTracker
         private readonly PackAPunchTracker m_Pap = new PackAPunchTracker();
         private string m_PapShown = null;
 
-        // Pack-a-Punch spot it's at now: red like a used spot, without the strike-through.
-        private static CycleEntry HereChip(string name)
-        {
-            var chip = CycleEntry.Chip(name + " (here)", "used");
-            chip.Decorations = null;
-            return chip;
-        }
+        // Pack-a-Punch spot it's at now: orange, the same as the box's spot.
+        private static CycleEntry HereChip(string name) => CycleEntry.Chip(name + " (here)", "here");
 
         private void UpdatePap(List<T5Entity> entities, string mapId, bool powerOn)
         {
@@ -217,8 +212,8 @@ namespace BoxAverageTracker
                 m_PapShown = text;
                 PapStatus = text;
                 var chips = PackAPunchTracker.SpotNames.Select(n =>
-                    n == m_Pap.HereName ? HereChip(n)                       // red: it's here, so not next
-                    : n == m_Pap.LeftName ? CycleEntry.Chip(n, "later")      // orange: moving or gone from here
+                    n == m_Pap.HereName ? HereChip(n)                       // orange: it's here, so not next
+                    : n == m_Pap.LeftName ? CycleEntry.Chip(n, "current")    // grey: moving or gone from here
                     : CycleEntry.Chip(n, "next")).ToList();
                 if (m_Pap.Title.Length == 0) chips.Clear();
                 Dispatcher.Invoke(() =>

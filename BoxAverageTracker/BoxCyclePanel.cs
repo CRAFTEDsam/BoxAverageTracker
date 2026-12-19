@@ -152,6 +152,7 @@ namespace BoxAverageTracker
                 case "used": e.Color = MainWindow.ChipUsedText; e.Background = MainWindow.ChipUsedBack; e.Decorations = TextDecorations.Strikethrough; break;
                 case "locked": e.Color = MainWindow.ChipLockedText; e.Background = MainWindow.ChipLockedBack; break;
                 case "maybe": e.Color = MainWindow.ChipMaybeText; e.Background = MainWindow.ChipMaybeBack; break;
+                case "here": e.Color = MainWindow.ChipLaterText; e.Background = MainWindow.ChipLaterBack; break; // box / Pack-a-Punch spot it's at now
                 case "current": e.Color = MainWindow.ChipCurrentText; e.Background = MainWindow.ChipCurrentBack; break;
                 default: e.Kind = "next"; e.Color = MainWindow.ChipNextText; e.Background = MainWindow.ChipNextBack; break;
             }
@@ -471,7 +472,7 @@ namespace BoxAverageTracker
                 {
                     if (kv.Value == BoxCycleTracker.SpotState.Current)
                     {
-                        entries.Add(CycleEntry.Chip(kv.Key + " (here)", "current"));
+                        entries.Add(CycleEntry.Chip(kv.Key + " (here)", "here"));
                         continue;
                     }
                     bool next = kv.Value == BoxCycleTracker.SpotState.CanBeNext;
