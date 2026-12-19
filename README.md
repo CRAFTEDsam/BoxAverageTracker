@@ -32,7 +32,6 @@ Unzip it anywhere and run `T5CT.exe`. Windows with .NET Framework 4.7.2 or later
 
 - **Click** a drop icon: you saw that drop but the tracker didn't (too far away). It's counted.
 - **Double-click** a drop icon: remove the last drop of that type (it wasn't from the cycle).
-- **Mark George max** (Call of the Dead): you know a Max Ammo was George's. It's taken out of the cycle.
 - **Drop history** (right-click → *Cycle panel options (BO1)* → *Drop history*): every counted drop by round. Double-click one to remove it, right-click to add a missed drop before it, or mark a Max Ammo as George's.
 - **Moon drops left**: the − / + buttons fix the count if a drop was missed or counted twice.
 
