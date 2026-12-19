@@ -133,7 +133,9 @@ If you ever see the tracker show something you could **not** have worked out you
 Right-click → *Debug: log entities (BO1)* writes `EntityLog_<date>.txt` next to the tracker: the drops it counted (`DROP-COUNTED`), drops nobody saw (`DROP-UNNOTICED`), shocked zombies on Call of the Dead (`SHOCK-ON` / `SHOCK-KILL`) and other map entities. It only reads memory. Send it with any bug report. In co-op it needs to run on the host's PC.
 
 ## Building from source
-Open `BoxAverageTracker.sln` in Visual Studio (or run `msbuild BoxAverageTracker.sln /p:Configuration=Release`). Targets .NET Framework 4.7.2.
+Open `BoxAverageTracker.sln` in Visual Studio (or run `msbuild BoxAverageTracker.sln /p:Configuration=Release`); it builds `T5CT.exe`. Targets .NET Framework 4.7.2.
+
+Coming from Box Average Tracker? Put `T5CT.exe` in the same folder and your settings, saved games and weapon lists carry over.
 
 ## Credits
 - Furret for making the original.
