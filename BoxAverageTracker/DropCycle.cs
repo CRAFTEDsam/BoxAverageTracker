@@ -453,12 +453,12 @@ namespace BoxAverageTracker
         }
 
         // A drop nobody saw, just before the drop at index (or at the end).
-        public bool InsertBefore(int index, string powerup, out bool usedRoundDrop)
+        public bool InsertBefore(int index, string powerup, out bool usedRoundDrop, int atRound = -1, int[] allowedThen = null)
         {
             usedRoundDrop = false;
             if (index < 0 || index > m_Events.Count) return false;
-            int round = index < m_Events.Count ? m_Events[index].Round : CurrentRound;
-            var allowed = m_Pool.Select(p => NeverSkipped.Contains(p) ? Allowed : Unknown).ToArray();
+            int round = atRound >= 0 ? atRound : index < m_Events.Count ? m_Events[index].Round : CurrentRound;
+            var allowed = allowedThen ?? m_Pool.Select(p => NeverSkipped.Contains(p) ? Allowed : Unknown).ToArray();
             m_Events.Insert(index, new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = allowed, Round = round });
             usedRoundDrop = CountedThisPeriod(index);
             Rebuild();
