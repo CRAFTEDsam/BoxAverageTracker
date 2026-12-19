@@ -1342,17 +1342,21 @@ namespace BoxAverageTracker
         // Ammo, it can only have been George's. Returns true if it decided one.
         private bool DecideBlueMaxByKills()
         {
-            var open = Cycle.UncertainMaxRounds;
-            if (open.Count != 1) return false;
-            int r = open[0];
             var unlock = GeorgeUnlockRounds(LastGeorgeRound());
-            if (unlock == null || r < unlock[0] || Cycle.UnknowableMaxRounds.Any(u => u >= unlock[0])) return false;
+            if (unlock == null) return false;
+            // Every undecided blue Max Ammo (still open, or one the cycle can
+            // never settle) since the earliest unlock round. Exactly one, or
+            // the kills can't say which.
+            var candidates = Cycle.UncertainMaxRounds.Where(r => r >= unlock[0])
+                .Concat(Cycle.UnknowableMaxRounds.Where(r => r >= unlock[0])).ToList();
+            if (candidates.Count != 1 || Cycle.UncertainMaxRounds.Any(r => r < unlock[0])) return false;
+            int round = candidates[0];
             if (!KillRuleUsable(unlock[0])) return false;
             if (!unlock.All(u => ShockKillsSince(u) >= GeorgeCertainKills)) return false;
 
-            if (Cycle.DecideMaybe(r, george: true))
+            if (Cycle.DecideMaybe(round, george: true))
             {
-                LastEvent = "the blue Max Ammo on round " + r + " was George's (19 shocked kills since)";
+                LastEvent = "the blue Max Ammo on round " + round + " was George's (19 shocked kills since with no other)";
                 return true;
             }
             return false;
