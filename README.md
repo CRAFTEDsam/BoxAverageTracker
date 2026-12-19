@@ -1,12 +1,12 @@
-# BoxAverageTracker: BO1 Cycle Tracker v1.0
+# T5 Complete Tracker (T5CT) v1.0
 
-An automatic mystery box stats tracker for Black Ops 1 and Black Ops 2 Zombies, with live **box cycle**, **drop cycle** and **George max** tracking for Black Ops 1.
+T5CT is an automatic tracker for Black Ops 1 Zombies (T5): mystery box stats plus live **box cycle**, **drop cycle** and **George max** tracking for Black Ops 1.
 
-This is a fork of [EvelynYuki/BoxAverageTracker](https://github.com/EvelynYuki/BoxAverageTracker). All of Evelyn's box stats are still here; the cycle tracking for BO1 is new.
+This is a fork of [EvelynYuki/BoxAverageTracker](https://github.com/EvelynYuki/BoxAverageTracker). All of Evelyn's box stats are still here (including her Black Ops 2 support); the cycle tracking for BO1 is new.
 
-## [DOWNLOAD (v1.0)](https://github.com/CRAFTEDsam/BoxAverageTracker/releases/latest/download/BoxAverageTracker.zip)
+## [DOWNLOAD (v1.0)](https://github.com/CRAFTEDsam/BoxAverageTracker/releases/latest/download/T5CT.zip)
 
-Unzip it anywhere and run `BoxAverageTracker.exe`. Windows with .NET Framework 4.7.2 or later (already on Windows 10 and 11).
+Unzip it anywhere and run `T5CT.exe`. Windows with .NET Framework 4.7.2 or later (already on Windows 10 and 11).
 
 ---
 
@@ -107,7 +107,7 @@ The link is display-only: nothing received over it can control either tracker or
 
 ## Does it break competitive rules?
 
-**It is built so that it shouldn't.** Two things matter: *how* it gets its information, and *what* it shows you.
+**T5CT is built so that it shouldn't.** Two things matter: *how* it gets its information, and *what* it shows you.
 
 ### How it works
 - **It only reads the game's memory, from outside the game,** the same way Evelyn's original tracker and most speedrun tools (LiveSplit autosplitters) do. It opens the game with read-only access.
@@ -138,4 +138,4 @@ Open `BoxAverageTracker.sln` in Visual Studio (or run `msbuild BoxAverageTracker
 ## Credits
 - Furret for making the original.
 - [Evelyn](https://github.com/EvelynYuki/BoxAverageTracker) for the box stats tracker this builds on.
-- CRAFTEDsam for the BO1 cycle tracking.
+- CRAFTEDsam for T5CT (the BO1 cycle tracking).

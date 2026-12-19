@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:BoxAverageTracker"
         mc:Ignorable="d"
         x:Name="BoxAverageTrackerWindow"
-        Title="Box Average Tracker" Height="{Binding Path=TotalHeight, Mode=TwoWay}" Width="{Binding Path=TotalWidth, Mode=TwoWay}"
+        Title="T5 Complete Tracker" Height="{Binding Path=TotalHeight, Mode=TwoWay}" Width="{Binding Path=TotalWidth, Mode=TwoWay}"
         Topmost="True" MouseDown="Window_MouseDown" Background="#0B0D0E"
         WindowStyle="None"
         AllowsTransparency="False"
