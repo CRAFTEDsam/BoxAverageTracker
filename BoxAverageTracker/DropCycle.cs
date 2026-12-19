@@ -415,6 +415,8 @@ namespace BoxAverageTracker
         // "george".
         public class HistoryItem { public int Index; public string Powerup; public int Round; public string Kind; }
 
+        public int EventCount => m_Events.Count;
+
         public List<HistoryItem> History()
         {
             var list = new List<HistoryItem>();

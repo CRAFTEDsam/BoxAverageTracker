@@ -75,6 +75,8 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] *Disconnect* returns the partner to their own tracking.
 
 ### Call of the Dead
+
+- [ ] **Blue-zombie Max Ammo:** counts as a normal cycle drop and a box appears under the drops: *Max Ammo from a blue zombie (round N). Was it George's?* **George max** takes it out of the cycle and adds it to the George count; **Cycle max** keeps it. No automatic George guessing any more (the rules below about deciding blue Maxes no longer apply).
 - [ ] **Box names:** Power, Lighthouse, Mule Kick, PHD, Stamin-Up, Spawn.
 - [ ] **Pack-a-Punch** always lists Stamin-Up, Juggernog and Spawn. Tracking starts when power is on and PaP first comes up. It only says where PaP is **after** it has fully risen and stopped (not while underground or rising): that spot shows grey "(here)". While it moves, the spot it left is red; the other two are green.
 - [ ] **George section:**
