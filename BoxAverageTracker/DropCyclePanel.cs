@@ -1467,6 +1467,20 @@ namespace BoxAverageTracker
             } });
         }
 
+        // - / + next to "Last George max": move the last George max a round.
+        private void GeorgeRoundMinusClick(object sender, RoutedEventArgs e) => ShiftGeorgeRound(-1);
+        private void GeorgeRoundPlusClick(object sender, RoutedEventArgs e) => ShiftGeorgeRound(+1);
+
+        private void ShiftGeorgeRound(int delta)
+        {
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
+                if (!m_Drops.Cycle.ShiftLastGeorge(delta)) return;
+                m_DropCycleShown = null;
+                m_SpecialShown = null;
+                PublishDropCycle(m_CycleMapId);
+            } });
+        }
+
         private void DropsLeftMinusClick(object sender, RoutedEventArgs e) => AdjustDropsLeft(-1);
         private void DropsLeftPlusClick(object sender, RoutedEventArgs e) => AdjustDropsLeft(+1);
 
