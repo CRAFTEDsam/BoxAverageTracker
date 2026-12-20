@@ -192,11 +192,14 @@ namespace BoxAverageTracker
             return true;
         }
 
+        private bool m_Cotd;
+
         public void Reset(string mapId)
         {
             m_Pool.Clear();
             m_Pool.AddRange(MapPools.TryGetValue(mapId ?? "", out string[] pool) ? pool : DefaultPool);
             RoundLimit = mapId == "zombie_cod5_factory" ? 3 : 4;
+            m_Cotd = mapId == "zombie_coast";
             m_State = NewState();
             m_History.Clear();
             m_HistoryNames.Clear();
@@ -287,6 +290,18 @@ namespace BoxAverageTracker
                     foreach (int c in Step(m_State.Cases, x, unknown)) widened.Add(c);
                 }
                 next = Step(widened, d, allowed);
+            }
+            if (next.Count == 0 && m_Cotd && powerup == "full_ammo")
+            {
+                // Call of the Dead: a Max Ammo when one was already counted
+                // this cycle. It counts, but isn't proof of a new cycle: the
+                // earlier one may have been George's (his shock not seen). Keep
+                // both: this cycle as it stands (one Max Ammo was George's),
+                // and a new cycle starting with this one. The next drops show
+                // which.
+                next = new HashSet<int>(m_State.Cases);
+                int bit = 1 << d;
+                next.Add(bit == (1 << m_Pool.Count) - 1 ? 0 : bit);
             }
             if (next.Count == 0)
             {
