@@ -106,7 +106,7 @@ namespace BoxAverageTracker
             public int Flags, Loop, Health;
             public float X, Y, Z;
             public bool EverShockedFlag, EverShockedSound, Flung;
-            public bool ShockedFlagNow => (Flags & 0xFFFF) == ElectrifiedBit && Health != -666;
+            public bool ShockedFlagNow => (Flags & 0xFFFF) == ElectrifiedBit;
             // The game clears the flag as the zombie dies, so "shocked at
             // death" means shocked within this long before it died.
             public DateTime LastFlagAt = DateTime.MinValue, LastSoundAt = DateTime.MinValue;
@@ -295,7 +295,7 @@ namespace BoxAverageTracker
 
         private void NoteShock(Zombie z, T5Entity e, bool first)
         {
-            bool flag = (e.ClientFlags & 0xFFFF) == ElectrifiedBit && e.Health != -666;
+            bool flag = (e.ClientFlags & 0xFFFF) == ElectrifiedBit;
             if ((flag || IsShockSound(e.LoopSound)) && !z.EverShockedFlag && !z.EverShockedSound) { m_All.ShockedAny++; m_RoundTotals.ShockedAny++; }
             if (IsShockSound(e.LoopSound)) m_ShockLoopSounds.Add(e.LoopSound);
             if (flag && !z.EverShockedFlag)

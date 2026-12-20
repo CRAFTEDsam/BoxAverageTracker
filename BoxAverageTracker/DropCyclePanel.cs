@@ -1146,10 +1146,10 @@ namespace BoxAverageTracker
                 // the hum is the signal; the flag bit still counts too.
                 int flags = ent.ClientFlags;
                 // Backup for a zombie shocked and killed between two scans
-                // (the hum never seen): its flags read exactly 4. Not a
-                // Wunderwaffe kill (health -666), whose flags also carry bit 4
-                // among others.
-                bool flagOnly = (flags & 0xFFFF) == ElectrifiedBit && ent.Health != -666;
+                // (the hum never seen): its flags read exactly 4. Nuke kills
+                // (health -666) carry bit 4 among other bits (12), so they
+                // don't match.
+                bool flagOnly = (flags & 0xFFFF) == ElectrifiedBit;
                 if (ent.LoopSound != ShockLoopSound && !flagOnly) continue;
 
                 if (!m_Electrified.TryGetValue(ent.Number, out Electrified z) || z.Done)
