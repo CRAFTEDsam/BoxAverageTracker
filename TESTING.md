@@ -151,3 +151,4 @@ Especially useful notes to write down during a game:
 - [ ] **Co-op, Finish setup:** the partner's button shows the host's state. The partner clicks *Finish setup*: both trackers show *Setup finished ✓*. Clicking again undoes it on both.
 - [ ] **Fix the last George max round:** − / + next to *Last George max* moves it a round (not past the current round, not within 3 rounds of the one before). The next George max rounds follow.
 - [ ] **Co-op, partner clicks:** from the partner's tracker, click / double-click a drop icon, George − / +, Moon drops left − / +, and a drop history entry (double-click, right-click menu). Each change shows on both trackers. The host's header reads *Linked to 1 Partner*, the partner's *Linked to host*.
+- [ ] **Update check:** with a newer release on GitHub than the running version, *Update available: vX.Y* shows at the top and opens the release page. Same version or offline: nothing shows. Off in the menu: no check.

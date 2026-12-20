@@ -75,6 +75,7 @@
 				<MenuItem Header="Set link code..." Click="LinkSetCodeClick" IsCheckable="False"/>
 				<MenuItem Header="Disconnect" Click="LinkDisconnectClick" IsCheckable="False"/>
 			</MenuItem>
+			<MenuItem Header="Check for updates at launch" IsCheckable="True" IsChecked="{Binding OptCheckUpdates, Mode=TwoWay}"/>
 			<MenuItem Header="Debug: log entities (BO1)" Click="ToggleEntityLogging" IsCheckable="True"/>
 			<MenuItem Header="Counting..." Click="ShowCounting" IsCheckable="False"/>
 			<MenuItem Header="Trading..." Click="ShowTrading" IsCheckable="False"/>
@@ -396,6 +397,7 @@
 					<Ellipse Width="7" Height="7" Fill="#6FB7E8" Margin="0,0,6,0" VerticalAlignment="Center"/>
 					<TextBlock FontWeight="SemiBold" Text="{Binding LinkStatusString}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#6FB7E8" />
 				</StackPanel>
+				<TextBlock FontWeight="SemiBold" Text="{Binding UpdateAvailable}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#7BE08A" Cursor="Hand" TextDecorations="Underline" HorizontalAlignment="Right" ToolTip="Open the release page" MouseLeftButtonDown="UpdateAvailableClick" Visibility="{Binding UpdateAvailable, Converter={StaticResource TextToVis}}"/>
 				<TextBlock FontWeight="SemiBold" Text="{Binding GameConnectedString}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#F2A33A" Visibility="{Binding GameConnectedString, Converter={StaticResource TextToVis}}"/>
 				<TextBlock FontWeight="SemiBold" Text="{Binding EntityLogStatus}" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#C59BFF" Visibility="{Binding EntityLogStatus, Converter={StaticResource TextToVis}}"/>
 			</StackPanel>
