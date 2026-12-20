@@ -486,7 +486,7 @@ namespace BoxAverageTracker
                 {
                     int now = m_Round;
                     var again = l.AgainRounds;
-                    string rounds = again.Count == 1 ? "round " + again[0] : "round " + string.Join(", ", again.Take(again.Count - 1)) + " or " + again[again.Count - 1];
+                    string rounds = "round " + string.Join(", ", again);
                     int minLeft = Math.Max(0, again.Min() - now), maxLeft = Math.Max(0, again.Max() - now);
                     string left = maxLeft == 0 ? "can be hacked again now"
                         : minLeft == maxLeft ? minLeft + (minLeft == 1 ? " round" : " rounds") + " left"
