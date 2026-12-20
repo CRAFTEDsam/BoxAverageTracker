@@ -42,7 +42,22 @@ namespace BoxAverageTracker
         // a new landing isn't shown; once a player has been outside them all
         // for 3 s it is. A spot already shown stays shown, and its sinking is
         // shown wherever the players are.
-        public class Area { public string Name; public float MinX, MaxX, MinY, MaxY, MinZ, MaxZ; }
+        // A box (MinX..MaxX, MinY..MaxY) or, with Radius > 0, a circle around
+        // (CenterX, CenterY); either way between MinZ and MaxZ in height, so
+        // each floor of a multi-level building can be its own area.
+        public class Area
+        {
+            public string Name;
+            public float MinX, MaxX, MinY, MaxY;
+            public float CenterX, CenterY, Radius;
+            public float MinZ = float.MinValue, MaxZ = float.MaxValue;
+            public bool Contains(float x, float y, float z)
+            {
+                if (z < MinZ || z > MaxZ) return false;
+                if (Radius > 0) return (x - CenterX) * (x - CenterX) + (y - CenterY) * (y - CenterY) <= Radius * Radius;
+                return x >= MinX && x <= MaxX && y >= MinY && y <= MaxY;
+            }
+        }
         public static readonly List<Area> BlindAreas = new List<Area>
         {
             // Filled in from positions recorded in game (Debug: save my position).
@@ -50,8 +65,7 @@ namespace BoxAverageTracker
         private const double OutsideSeconds = 3.0;
         private DateTime m_OutsideSince = DateTime.MaxValue;
 
-        private static bool InBlindArea(T5Entity p) => BlindAreas.Any(a =>
-            p.X >= a.MinX && p.X <= a.MaxX && p.Y >= a.MinY && p.Y <= a.MaxY && p.Z >= a.MinZ && p.Z <= a.MaxZ);
+        private static bool InBlindArea(T5Entity p) => BlindAreas.Any(a => a.Contains(p.X, p.Y, p.Z));
 
         // What the player knows (all the panel shows).
         private string m_ShownHere;   // seen landed here
