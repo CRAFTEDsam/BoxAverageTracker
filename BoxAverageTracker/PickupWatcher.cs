@@ -12,11 +12,12 @@ namespace BoxAverageTracker
     //  - Power: a perk other than Quick Revive bought (its exact price paid
     //    while standing at that perk machine) means power is on (perk machines
     //    need it; solo Quick Revive doesn't).
-    //  - Power (main signal): the power switch marks the map's objective 8
-    //    "done" (Objective_State(8, "done") in Kino, Five, Ascension, Call of
-    //    the Dead and Moon's power scripts). Objective states are kept at
-    //    0x01C0418C, 0x30 bytes each, state first (Scr_Objective_State
-    //    0x7F6D50; "empty", "active", "invisible", "done" = 3, ...).
+    //  - Power (main signal): a player presses Use at the power switch (the
+    //    switch is free and only turns the power on). Position from the
+    //    player's client data (BoxHitWatcher), the Use button from the same
+    //    data: gclient[0] at 0x01C08AF0 (0x1D28 each), buttons +0x1C2C and
+    //    the ones pressed since last frame +0x1C14, Use = bit 28 or 26
+    //    (Scr_UseButtonPressed 0x589170). Switch positions from the map files.
     // The other drops (insta, double points, Fire Sale, Death Machine, Nuke,
     // Carpenter) come with the HUD log; until then they are marked by hand.
     public class PickupWatcher
@@ -71,30 +72,44 @@ namespace BoxAverageTracker
             Array.Clear(m_Known, 0, 4);
             m_LastMaxAmmo = DateTime.MinValue;
             m_Round = 0;
-            m_LastObjective = -1;
         }
 
         public struct Result { public bool MaxAmmo; public bool PowerOn; public bool PowerSwitchedNow; }
 
-        private const int ObjectiveStates = 0x01C0418C, ObjectiveSize = 0x30, PowerObjective = 8, ObjectiveDone = 3;
-        private static readonly HashSet<string> PowerObjectiveMaps = new HashSet<string> { "zombie_theater", "zombie_pentagon", "zombie_cosmodrome", "zombie_coast", "zombie_moon" };
-        private int m_LastObjective = -1;
+        private const int ClientData = 0x01C08AF0, ButtonsOffset = 0x1C2C, PressedOffset = 0x1C14;
+        private const int UseButtons = (1 << 28) | (1 << 26);
+        private const float SwitchReach = 110f, SwitchHeight = 120f;
+
+        // Power switch triggers (use_elec_switch / use_power_switch), from the
+        // map files. Five, Ascension and Verruckt to be added.
+        private static readonly Dictionary<string, float[]> PowerSwitch = new Dictionary<string, float[]>
+        {
+            { "zombie_theater", new[] { -488f, 1246f, 34f } },
+            { "zombie_moon", new[] { 48f, 3191f, -537f } },
+            { "zombie_coast", new[] { -706f, -959f, 665f } },
+            { "zombie_cod5_factory", new[] { 532f, -1764f, 104f } },
+        };
 
         public Result Tick(string mapId, int round, BoxHitWatcher positions)
         {
             var result = new Result();
             var now = DateTime.UtcNow;
 
-            if (mapId != null && PowerObjectiveMaps.Contains(mapId))
+            if (mapId != null && PowerSwitch.TryGetValue(mapId, out float[] sw))
             {
-                int state = BoxTracker.ReadInt(ObjectiveStates + PowerObjective * ObjectiveSize);
-                if (state == ObjectiveDone)
+                for (int p = 0; p < 4; p++)
                 {
-                    result.PowerOn = true;
-                    // Seen flipping (it was readable and not done before).
-                    result.PowerSwitchedNow = m_LastObjective >= 0 && m_LastObjective != ObjectiveDone;
+                    int held = BoxTracker.ReadInt(ClientData + p * ClientStride + ButtonsOffset);
+                    int pressed = BoxTracker.ReadInt(ClientData + p * ClientStride + PressedOffset);
+                    if (((held | pressed) & UseButtons) == 0) continue;
+                    if (positions == null || !positions.TryPosition(p, out float x, out float y, out float z)) continue;
+                    float dx = x - sw[0], dy = y - sw[1];
+                    if (dx * dx + dy * dy <= SwitchReach * SwitchReach && Math.Abs(z - sw[2]) <= SwitchHeight)
+                    {
+                        result.PowerOn = true;
+                        result.PowerSwitchedNow = true;
+                    }
                 }
-                if (state >= 0 && state <= 5) m_LastObjective = state;
             }
             if (round != m_Round) { m_Round = round; m_RoundChangedAt = now; }
 
