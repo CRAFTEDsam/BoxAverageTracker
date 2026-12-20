@@ -134,6 +134,7 @@ namespace BoxAverageTracker
         // twice if someone goes near it later.
         public void MarkSeen(string powerup)
         {
+            if (powerup == "minigun") m_DeathMachineSeen = true;
             var match = m_Powerups.Values.FirstOrDefault(p => !p.Applied && !p.Noticed && p.Powerup == powerup)
                 ?? m_Unnoticed.Select(t => t.Item1).FirstOrDefault(p => !p.Applied && p.Powerup == powerup);
             if (match != null)
@@ -417,6 +418,7 @@ namespace BoxAverageTracker
             m_PowerRoundPending = false;
             m_PerkRoundPending = false;
             m_QuickReviveBought = false;
+            m_DeathMachineSeen = false;
             CarpenterListed = false;
             PowerAtStart = false;
             StratTester = false;
@@ -455,7 +457,7 @@ namespace BoxAverageTracker
                         // Holding one can stop a new one from dropping, but that
                         // skip is rare and the cycle corrects itself, so it
                         // isn't modelled: only the before-power rule counts.
-                        if (PowerOn) a[i] = DropCycleTracker.Allowed;
+                        if (PowerOn || m_DeathMachineSeen) a[i] = DropCycleTracker.Allowed;
                         // Before power (minigun_no_drop): only in solo, and only once
                         // Quick Revive has been bought (its icon was seen).
                         else if (Math.Max(m_Players.Count, PlayersInGame) > 1) a[i] = DropCycleTracker.NotAllowed;
@@ -834,6 +836,7 @@ namespace BoxAverageTracker
         // else is a cycle drop.
         public void OnPickup(string powerup, string mapId, int round, BoxCycleTracker box)
         {
+            if (powerup == "minigun") m_DeathMachineSeen = true;
             var now = DateTime.UtcNow;
             if (round > 0) Cycle.CurrentRound = round;
             if (box != null) m_LastBox = box;
@@ -1055,6 +1058,11 @@ namespace BoxAverageTracker
             LastEvent = "George max marked" + (r > 0 ? " (round " + r + ")" : "");
         }  // a Carpenter drop was noticed
         public void NoteQuickRevive(bool icon) { if (icon) m_QuickReviveBought = true; }
+
+        // A Death Machine was picked up (or marked): it can drop, whatever the
+        // power or Quick Revive checks said.
+        private bool m_DeathMachineSeen;
+        public void NoteDeathMachine() { m_DeathMachineSeen = true; }
 
         // Players in the game, from their points (this version has no entities).
         public int PlayersInGame { get; set; }

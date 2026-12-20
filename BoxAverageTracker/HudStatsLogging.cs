@@ -208,7 +208,7 @@ namespace BoxAverageTracker
         // and the client's naked vision set (cg + 3 * 0x2A0 + 0xC90A8).
         private byte[] m_Fog, m_Vision;
         private float m_Melee = float.NaN;
-        private int m_Buttons = int.MinValue;
+        private int m_Buttons = int.MinValue, m_Perks = int.MinValue;
         private int m_ScreenLoggedAt = int.MinValue;
 
         private void ScanScreen(int time)
@@ -230,6 +230,8 @@ namespace BoxAverageTracker
                 float melee = BitConverter.ToSingle(mv, 0);
                 if (!(melee == m_Melee)) { m_Melee = melee; Line(time, "MELEE\t" + melee.ToString("0.##", CultureInfo.InvariantCulture)); }
             }
+            int perks = BoxTracker.ReadInt(0x01C08AF0 + 0x4FC);
+            if (perks != m_Perks) { m_Perks = perks; Line(time, "PERKS\t" + perks.ToString("X8") + " (2 bits each; Quick Revive = bits 16-17)"); }
             int held = BoxTracker.ReadInt(0x01C08AF0 + 0x1C2C), pressed = BoxTracker.ReadInt(0x01C08AF0 + 0x1C14);
             if (held != m_Buttons) { m_Buttons = held; Line(time, "BUTTONS\theld=" + held.ToString("X8") + "\tpressed=" + pressed.ToString("X8")); }
             int cg = BoxTracker.ReadInt(0x02FF5354);

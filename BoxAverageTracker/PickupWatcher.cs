@@ -18,6 +18,11 @@ namespace BoxAverageTracker
     //    data: gclient[0] at 0x01C08AF0 (0x1D28 each), buttons +0x1C2C and
     //    the ones pressed since last frame +0x1C14, Use = bit 28 or 26
     //    (Scr_UseButtonPressed 0x589170). Switch positions from the map files.
+    //  - Perks owned: each player's perks, 2 bits a perk, in their client data
+    //    at gclient + 0x4FC (Scr_HasPerk 0x7D90B0); perk order from the
+    //    game's perk name list, Quick Revive = 8. Catches perks from bottles
+    //    too (Call of the Dead's George / free perk), which the solo Death
+    //    Machine rule counts (give_perk: solo_lives_given).
     // The other drops (insta, double points, Fire Sale, Death Machine, Nuke,
     // Carpenter) come with the HUD log; until then they are marked by hand.
     public class PickupWatcher
@@ -85,7 +90,9 @@ namespace BoxAverageTracker
         // (everyone starts with 500).
         public int PlayersInGame { get; private set; }
 
-        public struct Result { public bool MaxAmmo; public bool PowerOn; public bool PowerSwitchedNow; public bool QuickRevive; public bool PerkBought; }
+        public struct Result { public bool MaxAmmo; public bool PowerOn; public bool PowerSwitchedNow; public bool QuickRevive; public bool PerkBought; public bool AnyPerk; }
+
+        private const int PerksOffset = 0x4FC, QuickReviveBits = 3 << (8 * 2);
 
         private const int ClientData = 0x01C08AF0, ButtonsOffset = 0x1C2C, PressedOffset = 0x1C14;
         private const int UseButtons = (1 << 28) | (1 << 26);
@@ -129,6 +136,12 @@ namespace BoxAverageTracker
             {
                 int points = BoxTracker.ReadInt(PointsAddress + p * ClientStride);
                 if (points != 0) present++;
+                if (points != 0)
+                {
+                    int perks = BoxTracker.ReadInt(ClientData + p * ClientStride + PerksOffset);
+                    if (perks != 0) result.AnyPerk = true;
+                    if ((perks & QuickReviveBits) != 0) result.QuickRevive = true;
+                }
                 byte[] ammo = T5Entities.ReadBytes(ReserveAmmo + p * ClientStride, ReserveAmmoSize);
                 byte[] list = T5Entities.ReadBytes(WeaponList + p * ClientStride, WeaponSlots * 8);
                 if (ammo == null || list == null) continue;

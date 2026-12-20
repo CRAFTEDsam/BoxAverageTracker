@@ -438,6 +438,12 @@ namespace BoxAverageTracker
         {
             var r = m_Pickups.Tick(mapId, m_Round, m_BoxHits);
             lock (m_DropsLock) m_Drops.PlayersInGame = m_Pickups.PlayersInGame;
+            lock (m_DropsLock)
+            {
+                // Someone has a perk now (bought or from a bottle).
+                m_Drops.NotePerk(r.AnyPerk, m_Round);
+                if (r.QuickRevive) m_Drops.NoteQuickRevive(true);
+            }
             if (!r.PowerOn && !r.MaxAmmo && !r.PerkBought) return;
             lock (m_DropsLock)
             {
