@@ -74,8 +74,13 @@ The cycle rebuilds itself after every fix.
 - Corrects itself when drops stop lining up (for example after a missed drop).
 
 ### George maxes (Call of the Dead)
-No guessing: **you decide.** A Max Ammo that drops from a shocked zombie is **not** added to the drop cycle on its own. A box pops up under the drops: *Max Ammo from a shocked zombie (round N). Was it George's?* While the box is open, the drop icons stay as they were; drops that come in the meantime are listed under them in grey (*Since then: Nuke, Insta-Kill*), and the icons catch up once you answer. A Max Ammo **not** from a shocked zombie always counts in the cycle. If a Max Ammo was already used this cycle, it isn't taken as proof of a new cycle (the earlier one may have been George's with his shock not seen): the tracker keeps both possibilities and the next drops settle it.
-- **George max:** it's counted as George's and stays out of the cycle.
+No guessing: **you decide.** The tracker only asks about a Max Ammo when the game's rules allow George to have given it, which you can tell in game:
+- the power is on (his first can come 1–3 rounds after it),
+- George is on the map that round (or was, earlier in the same round),
+- and it's at least 4 rounds since his last max.
+
+Such a Max Ammo is **not** added to the cycle on its own. A box pops up under the drops: *Max Ammo with George on the map (round N). Was it George's?* While the box is open, the drop icons stay as they were; drops that come in the meantime are listed under them in grey (*Since then: Nuke, Insta-Kill*), and the icons catch up once you answer. Every other Max Ammo counts in the cycle straight away (before power, in rounds without George, or within 3 rounds of his last max). If a Max Ammo was already used this cycle, a second one isn't taken as proof of a new cycle: the tracker keeps both possibilities and the next drops settle it.
+- **George max:** it's counted as George's and stays out of the cycle. Any other open question within 3 rounds of it is counted as a cycle max.
 - **Cycle max:** it's added to the drop cycle, in its place in the order (even if other drops came before you answered).
 
 If several come before you answer, they queue up oldest first. The George section shows the last George max round, the count, and the rounds the next one can come on (from the game's 1–3 / 4–5 round rules). **Mark George max** is still there for a Max you know was George's.
@@ -116,9 +121,9 @@ The link only displays, with two exceptions: a partner can click *Finish setup* 
 The rule everything follows: **the tracker only shows what a player could work out by hand from what they see and hear in game, plus the game's own rules.** It never shows hidden information. For example:
 - **Box:** the box's spot only appears after someone hits it there. After a teddy bear, the new spot stays hidden until it's hit.
 - **Drops:** a drop only counts if a player was near it, picked it up, or you marked it. A drop that spawned and timed out where nobody could see it is ignored, exactly as if you'd never known about it.
-- **George maxes:** the tracker never reads which Max was George's from the game. (Tools that hook into the game's scripts can, which shows information players don't have.) It only points out a Max Ammo from a shocked zombie, which you can see in game, and **you** decide whether it was George's.
+- **George maxes:** the tracker never reads which Max was George's from the game. (Tools that hook into the game's scripts can, which shows information players don't have.) It only asks about a Max Ammo when George is on the map and his rules allow one, which you can see in game, and **you** decide whether it was George's.
 - **Special rounds and George's next max:** shown as the range the game's rules allow, never the real round the game picked.
-- **No hidden counters:** there is no shocked-kill counter or any other number you couldn't keep yourself.
+- **No hidden counters:** no number you couldn't keep yourself.
 - **Game history file:** follows the same rule.
 
 If you ever see the tracker show something you could **not** have worked out yourself, please report it as a bug. That is the most important kind of bug for this project.
@@ -128,7 +133,7 @@ If you ever see the tracker show something you could **not** have worked out you
 ---
 
 ## Debug: entity log (BO1)
-Right-click → *Debug: log entities (BO1)* writes `EntityLog_<date>.txt` next to the tracker: the drops it counted (`DROP-COUNTED`), drops nobody saw (`DROP-UNNOTICED`), shocked zombies on Call of the Dead (`SHOCK-ON` / `SHOCK-KILL`) and other map entities. It only reads memory. Send it with any bug report. In co-op it needs to run on the host's PC.
+Right-click → *Debug: log entities (BO1)* writes `EntityLog_<date>.txt` next to the tracker: the drops it counted (`DROP-COUNTED`), drops nobody saw (`DROP-UNNOTICED`), other map entities. It only reads memory. Send it with any bug report. In co-op it needs to run on the host's PC.
 
 ## Building from source
 Open `BoxAverageTracker.sln` in Visual Studio (or run `msbuild BoxAverageTracker.sln /p:Configuration=Release`); it builds `T5CT.exe`. Targets .NET Framework 4.7.2.

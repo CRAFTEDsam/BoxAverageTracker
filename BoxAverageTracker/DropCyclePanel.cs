@@ -348,6 +348,22 @@ namespace BoxAverageTracker
 
         public DropCycleTracker Cycle { get; } = new DropCycleTracker();
         public bool PowerOn { get; private set; }
+
+        // Call of the Dead: the last round George was seen on the map.
+        private int m_GeorgeRound;
+
+        // Can George give a Max Ammo in this round? (_zombiemode_ai_director:
+        // once power is on, his first can come 1-3 rounds later; after one, the
+        // next 4 or 5 rounds later. Only zombies he shocks drop it, so he must
+        // be on the map that round.)
+        private bool GeorgeMaxPossible(int round)
+        {
+            if (!PowerOn || round <= 0 || m_GeorgeRound != round) return false;
+            int last = Cycle.LastGeorgeRound;
+            if (last > 0) return round >= last + 4;
+            if (m_PowerRound > 0 && !PowerAtStart) return round > m_PowerRound;
+            return true; // power round not seen (on at start, or joined late)
+        }
         public string LastEvent { get; private set; } = "";
 
         public void Reset(string mapId, bool fromStartOfGame)
@@ -356,6 +372,7 @@ namespace BoxAverageTracker
             m_RecentPerkBottles.Clear();
             m_GonePending.Clear();
             m_Electrified.Clear();
+            m_GeorgeRound = 0;
             m_QedLive.Clear();
             m_Players.Clear();
             m_AstroAlive = false;
@@ -486,10 +503,9 @@ namespace BoxAverageTracker
 
             TrackSpecialEnemies(entities, names, mapId, round, now);
 
-            if (mapId == CotdMapId)
-            {
-                TrackElectrified(entities, names, now, round);
-            }
+            // Call of the Dead: note the rounds George is on the map (alive).
+            if (mapId == CotdMapId && round > 0 && entities.Any(e => e.Health > 0 && names.Model(e.ModelIndex).StartsWith("c_zom_george")))
+                m_GeorgeRound = round;
 
             TrackQeds(entities, names, now);
             if (round > 0 && round != m_LimitRound)
@@ -743,15 +759,26 @@ namespace BoxAverageTracker
                 return true;
             }
 
-            // Call of the Dead, Max Ammo from a shocked zombie: no
-            // guessing, and not counted yet. The player is asked whether it was
-            // George's; only "Cycle max" puts it into the cycle (at its place
-            // in the order), "George max" records it as George's.
-            if (mapId == CotdMapId && seen.Powerup == "full_ammo" && m_Electrified.Values.Any(z =>
-                (seen.Spawned - z.LastSeen).TotalSeconds <= ElectrifiedMemorySeconds && Dist(z, seen) <= ElectrifiedDistance))
+            // Call of the Dead: a Max Ammo in a round George could give his
+            // (power on, George on the map this round, at least 4 rounds since
+            // his last) isn't counted yet: the player is asked. "Cycle max"
+            // puts it into the cycle at its place in the order, "George max"
+            // records it as George's. Any other Max Ammo is a cycle drop.
+            if (mapId == CotdMapId && seen.Powerup == "full_ammo" && GeorgeMaxPossible(seen.Round))
             {
-                Do(seen, () => ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = seen.Spawned, Round = seen.Round, Allowed = seen.AllowedAtSpawn, Reason = "from a shocked zombie" }));
-                Do(seen, () => LastEvent = "Max Ammo from a shocked zombie: George max or cycle max?");
+                Do(seen, () =>
+                {
+                    // Answered George for this round meanwhile: a cycle drop.
+                    int lastGeorge = Cycle.LastGeorgeRound;
+                    if (lastGeorge > 0 && Math.Abs(seen.Round - lastGeorge) < 4)
+                    {
+                        Cycle.OnDropAt(seen.Powerup, seen.AllowedAtSpawn, seen.Round, seen.Spawned, out bool used0, out _);
+                        if (used0) m_DropsSinceReset++;
+                        return;
+                    }
+                    ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = seen.Spawned, Round = seen.Round, Allowed = seen.AllowedAtSpawn, Reason = "with George on the map" });
+                    LastEvent = "Max Ammo with George on the map: George max or cycle max?";
+                });
                 return true;
             }
 
@@ -869,6 +896,14 @@ namespace BoxAverageTracker
             {
                 Cycle.ConfirmGeorgeMax(q.Round);
                 LastEvent = "George max (round " + q.Round + ")";
+                // Other open questions within 3 rounds of it can't be George's.
+                foreach (var other in ShockedMaxQuestions.Where(o => Math.Abs(o.Round - q.Round) < 4).ToList())
+                {
+                    ShockedMaxQuestions.Remove(other);
+                    Cycle.OnDropAt("full_ammo", other.Allowed, other.Round, other.Spawned, out bool usedOther, out _);
+                    if (usedOther) m_DropsSinceReset++;
+                }
+                if (ShockedMaxQuestions.Count == 0) DropsWhileAsking.Clear();
                 return;
             }
             // Cycle max: into the cycle at its place in the order.
