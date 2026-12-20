@@ -1,4 +1,4 @@
-**Beta** of **T5 Complete Tracker (T5CT)**, built on Evelyn's Box Average Tracker 2.3. Please report anything that looks wrong.
+**Beta** of **T5 Complete Tracker (T5CT)**, built on Evelyn's Box Average Tracker 2.3. To report bugs or errors, contact **CRAFTEDsam**.
 
 **Download `T5CT.zip`**, unzip it anywhere and run `T5CT.exe` (needs .NET Framework 4.7.2+, already on Windows 10/11).
 
