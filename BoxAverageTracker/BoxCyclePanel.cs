@@ -424,6 +424,7 @@ namespace BoxAverageTracker
                 }
             }
             PublishBoxCycle();
+            UpdatePickups(mapId);
             UpdateDropCycle(entities, mapId, m_Round);
         }
 
@@ -431,6 +432,20 @@ namespace BoxAverageTracker
         private int m_RoundReadTick = 0;
         private readonly BoxHitWatcher m_BoxHits = new BoxHitWatcher();
         private readonly SpecialRoundSignals m_SpecialSignals = new SpecialRoundSignals();
+        private readonly PickupWatcher m_Pickups = new PickupWatcher();
+
+        private void UpdatePickups(string mapId)
+        {
+            var r = m_Pickups.Tick(mapId, m_Round, m_BoxHits);
+            if (!r.PowerOn && !r.MaxAmmo) return;
+            lock (m_DropsLock)
+            {
+                if (r.PowerOn) m_Drops.NotePowerOn(m_Round);
+                if (r.MaxAmmo) m_Drops.OnPickup("full_ammo", mapId, m_Round, m_BoxCycle);
+                m_DropCycleShown = null;
+                m_SpecialShown = null;
+            }
+        }
         private int m_SpecialRoundSeen = -1;
         private DateTime m_RoundStartedAt = DateTime.MinValue;
         private int m_RoundStartedFor = -1;
@@ -469,6 +484,7 @@ namespace BoxAverageTracker
             m_BoxCycle.Reset();
             m_BoxHits.Reset();
             m_SpecialSignals.Reset();
+            m_Pickups.Reset();
             m_SpecialRoundSeen = -1;
             m_RoundStartedFor = -1;
             m_CycleNames.Clear();

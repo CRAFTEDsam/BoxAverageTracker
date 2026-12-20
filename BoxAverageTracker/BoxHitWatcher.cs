@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -52,6 +52,55 @@ namespace BoxAverageTracker
         private readonly Dictionary<int, int> m_Votes = new Dictionary<int, int>();
 
         public int LearnedOffset => m_Votes.Count == 0 ? -1 : m_Votes.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).First().Key;
+
+        // Where the position sits in the client data, once learned (two box
+        // hits agreed). Kept in PlayerPosition.txt next to the tracker, so it
+        // works from the start next time (it is the same in every game).
+        private static readonly string OffsetFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PlayerPosition.txt");
+        private int m_SavedOffset = -1;
+
+        public BoxHitWatcher()
+        {
+            try
+            {
+                if (System.IO.File.Exists(OffsetFile) && int.TryParse(System.IO.File.ReadAllText(OffsetFile).Trim(), out int o) && o >= 0 && o + 12 <= ClientStride)
+                {
+                    m_Votes[o] = 2;
+                    m_SavedOffset = o;
+                }
+            }
+            catch (Exception ex) { Console.WriteLine(ex); }
+        }
+
+        private int KnownOffset
+        {
+            get
+            {
+                if (m_Votes.Count == 0) return -1;
+                var best = m_Votes.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).First();
+                return best.Value >= 2 ? best.Key : -1;
+            }
+        }
+
+        // A player's position (feet), once the place is known.
+        public bool TryPosition(int player, out float x, out float y, out float z)
+        {
+            x = y = z = 0;
+            int o = KnownOffset;
+            if (o < 0) return false;
+            byte[] b = T5Entities.ReadBytes(ClientBlock + player * ClientStride + o, 12);
+            if (b == null) return false;
+            x = BitConverter.ToSingle(b, 0); y = BitConverter.ToSingle(b, 4); z = BitConverter.ToSingle(b, 8);
+            return !(float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z)) && !(x == 0 && y == 0);
+        }
+
+        private void SaveOffset()
+        {
+            int o = KnownOffset;
+            if (o < 0 || o == m_SavedOffset) return;
+            m_SavedOffset = o;
+            try { System.IO.File.WriteAllText(OffsetFile, o.ToString()); } catch (Exception ex) { Console.WriteLine(ex); }
+        }
 
         public void Reset()
         {
@@ -137,6 +186,7 @@ namespace BoxAverageTracker
                 m_Votes.TryGetValue(kv.Key, out int v);
                 m_Votes[kv.Key] = v + 1;
             }
+            SaveOffset();
             return spot;
         }
     }

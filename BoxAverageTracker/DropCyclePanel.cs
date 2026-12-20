@@ -366,11 +366,11 @@ namespace BoxAverageTracker
 
         // Can George give a Max Ammo in this round? (_zombiemode_ai_director:
         // once power is on, his first can come 1-3 rounds later; after one, the
-        // next 4 or 5 rounds later. Only zombies he shocks drop it, so he must
-        // be on the map that round.)
+        // next 4 or 5 rounds later.) This version can't see George on the map
+        // (entity list), so every Max Ammo in such a round asks.
         private bool GeorgeMaxPossible(int round)
         {
-            if (!PowerOn || round <= 0 || m_GeorgeRound != round) return false;
+            if (!PowerOn || round <= 0) return false;
             int last = Cycle.LastGeorgeRound;
             if (last > 0) return round >= last + 4;
             if (m_PowerRound > 0 && !PowerAtStart) return round > m_PowerRound;
@@ -405,6 +405,7 @@ namespace BoxAverageTracker
             m_SpecialEnemyRounds.Clear();
             m_NormalEnemyRounds.Clear();
             m_SpecialMaxes = 0;
+            m_SpecialMaxRound = -1;
             m_PowerRound = 0;
             m_PowerRoundHigh = 0;
             m_ZombiesStarted = false;
@@ -805,6 +806,65 @@ namespace BoxAverageTracker
                 LastEvent = Pretty(seen.Powerup);
             });
             return true;
+        }
+
+        // ------------------------------------------------------------------
+        // Without the entity list: a drop is known when it is picked up
+        // (PickupWatcher), and power from a perk being bought.
+
+        // Power is on: a perk (not Quick Revive) was bought this round.
+        public void NotePowerOn(int round)
+        {
+            if (PowerOn) return;
+            PowerOn = true;
+            if (round > 0) m_PowerRound = round;
+            LastEvent = "Power on";
+        }
+
+        private int m_SpecialMaxRound = -1;
+        private const double SpecialMaxAfterSeconds = 90.0;
+
+        // A powerup was picked up now. Same rules as for a drop seen on the
+        // ground: a special round's Max Ammo isn't from the cycle; on Call of
+        // the Dead a Max Ammo in a round George could give one asks; anything
+        // else is a cycle drop.
+        public void OnPickup(string powerup, string mapId, int round, BoxCycleTracker box)
+        {
+            var now = DateTime.UtcNow;
+            if (round > 0) Cycle.CurrentRound = round;
+            if (box != null) m_LastBox = box;
+            int[] allowed = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray();
+
+            // The special round's Max Ammo (dropped by the last enemy): the
+            // first one during the special round or soon after it ends.
+            if (powerup == "full_ammo" && SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
+            {
+                int last = LastSpecialRound();
+                if (last > 0 && last != m_SpecialMaxRound && (round == last || (round == last + 1 && (now - m_SpecialLastSeen).TotalSeconds <= SpecialMaxAfterSeconds)))
+                {
+                    m_SpecialMaxRound = last;
+                    m_SpecialMaxes++;
+                    LastEvent = "Max Ammo from the " + special[1] + " round (not from the cycle)";
+                    return;
+                }
+            }
+
+            if (mapId == CotdMapId && powerup == "full_ammo" && GeorgeMaxPossible(round))
+            {
+                int lastGeorge = Cycle.LastGeorgeRound;
+                if (!(lastGeorge > 0 && Math.Abs(round - lastGeorge) < 4))
+                {
+                    ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = now, Round = round, Allowed = allowed, Reason = "picked up" });
+                    LastEvent = "Max Ammo: George max or cycle max?";
+                    return;
+                }
+            }
+
+            Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _);
+            if (used) m_DropsSinceReset++;
+            if (powerup == "carpenter") CarpenterListed = true;
+            if (ShockedMaxQuestions.Count > 0) DropsWhileAsking.Add(Pretty(powerup));
+            LastEvent = Pretty(powerup);
         }
 
         // Without the entity list (SpecialRoundSignals, the panel button).
