@@ -1038,16 +1038,17 @@ namespace BoxAverageTracker
         // later only if not enough electrified zombies die that round.
         private string NextGeorgeMax(int lastConfirmed, int round)
         {
-            // The rule until power is on, then the rounds (less any that 19
-            // electrified kills have ruled out).
+            // director_max_ammo_watcher: the first one unlocks 1-3 rounds after
+            // power, each later one 4 or 5 rounds after the last. Once
+            // unlocked it stays unlocked until it drops, and every shocked
+            // kill rolls for it (10%, +5% per miss), so from the last possible
+            // unlock round on it is certain to come from shocked kills.
             if (lastConfirmed == 0 && !PowerOn) return "1, 2, 3+ rounds after power";
-            var options = GeorgeUnlockRoundsLeft(lastConfirmed, out _);
-            if (options == null) return "unknown until the first one";
-            if (options.Count == 0) return "round " + Math.Max(round, 1) + "+";
+            var options = GeorgeUnlockRounds(lastConfirmed);
+            if (options == null || options.Count == 0) return "unknown until the first one";
 
-            // Already possible (unlocked, not dropped yet, not ruled out).
-            if (round > 0 && options[0] <= round) return "possible this round";
-            if (options.Count == 1) return "round " + options[0] + "+";
+            if (round > 0 && round >= options[options.Count - 1]) return "guaranteed from shocked kills";
+            if (round > 0 && round >= options[0]) return "possible this round";
             if (options.Count > 3) return "round " + options[0] + " to " + options[options.Count - 1] + "+";
             return "round " + string.Join(", ", options) + "+";
         }
