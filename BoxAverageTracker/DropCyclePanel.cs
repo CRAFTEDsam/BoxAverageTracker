@@ -152,8 +152,20 @@ namespace BoxAverageTracker
             LastEvent = Pretty(powerup) + " (marked by you)";
         }
 
+        // A player near a drop, on the same floor: within the distance across,
+        // and the drop at about the player's height. A powerup floats ~40
+        // units above the floor and a player's position is at their feet, so
+        // one on the floor below or above, or under the map, doesn't count
+        // even if the player stands right over it.
+        private const float BelowFeet = 48f, AboveFeet = 112f;
         private bool PlayerWithin(float x, float y, float z, float distance) =>
-            m_Players.Values.Any(p => Dist(p.X, p.Y, p.Z, x, y, z) <= distance);
+            m_Players.Values.Any(p =>
+            {
+                float dz = z - p.Z;
+                if (dz < -BelowFeet || dz > AboveFeet) return false;
+                float dx = x - p.X, dy = y - p.Y;
+                return dx * dx + dy * dy <= distance * distance;
+            });
 
         // Applies a drop's effects once it is decided and noticed.
         private bool ApplyIfNoticed(Seen seen)
