@@ -1724,8 +1724,13 @@ namespace BoxAverageTracker
             if (IsShowingHostData) { SendToHost("DO dropseen " + powerup); return; }
             // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
             System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
-                m_Drops.MarkSeen(powerup);
+                // This version sees drops only when picked up: a Max Ammo you mark
+                // is handled like one picked up (special round's, or the George
+                // question on Call of the Dead).
+                if (powerup == "full_ammo") m_Drops.OnPickup(powerup, m_CycleMapId, m_Round, m_BoxCycle);
+                else m_Drops.MarkSeen(powerup);
                 m_DropCycleShown = null;
+                m_SpecialShown = null;
                 PublishDropCycle(m_CycleMapId);
             } });
         }
