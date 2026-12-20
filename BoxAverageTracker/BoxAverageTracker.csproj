@@ -144,6 +144,7 @@
     <Compile Include="FlowColumns.cs" />
     <Compile Include="HistoryPanel.cs" />
     <Compile Include="ShockProbe.cs" />
+    <Compile Include="ShockTest.cs" />
     <Compile Include="TradeWeapons.xaml.cs">
       <DependentUpon>TradeWeapons.xaml</DependentUpon>
     </Compile>
