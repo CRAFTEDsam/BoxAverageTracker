@@ -18,11 +18,12 @@ namespace BoxAverageTracker
     // One player hosts: their tracker shares what it shows on screen. A co-op
     // partner connects with the host's IP (e.g. a Radmin / ZeroTier / Hamachi
     // VPN address) and their tracker shows the host's numbers instead of its
-    // own. Besides the hello with the optional link code, the one thing a
-    // partner can send is an answer to the George max question the host's
-    // tracker is showing (Call of the Dead), and the host takes it only if
-    // that question is still open, and the host's "Setup finished" switch.
-    // Nothing else is accepted, and nothing ever touches the game.
+    // own. A partner can also click what the host's tracker shows (drop icons,
+    // the George max question and - / +, Moon's drops left, the drop history,
+    // Finish setup): each click is sent to the host as one of the commands
+    // below, the host's tracker does it, and the result reaches everyone.
+    // Only these commands are accepted, each checked, and nothing ever
+    // touches the game.
     //
     // Protocol (plain text, UTF-8, one item per line):
     //   partner -> host : "BAT-LINK 1 <link code>"
@@ -31,6 +32,7 @@ namespace BoxAverageTracker
     //                     (sent on every change, and every 2 s as keep-alive)
     //   partner -> host : "ANSWER george <question id>" or "ANSWER cycle <question id>"
     //   partner -> host : "SETUP finished" or "SETUP notfinished"
+    //   partner -> host : "DO <action> [<value> [<value>]]" (see HostDo)
     public partial class MainWindow
     {
         private enum LinkMode { Off, Host, Partner }
@@ -199,7 +201,7 @@ namespace BoxAverageTracker
             m_LinkMode = LinkMode.Partner;
             m_LinkCancel = new CancellationTokenSource();
             var token = m_LinkCancel.Token;
-            LinkStatusString = "Link: connecting...";
+            LinkStatusString = "Linking...";
             StartBackground(() => PartnerLoop(token));
         }
 
@@ -283,6 +285,11 @@ namespace BoxAverageTracker
                         SetupFinished = parts[1] == "finished";
                         continue;
                     }
+                    if (parts[0] == "DO" && parts.Length >= 2 && parts.Length <= 4)
+                    {
+                        HostDo(parts.Skip(1).ToArray());
+                        continue;
+                    }
                     if (parts.Length != 3 || parts[0] != "ANSWER") continue;
                     if (parts[1] != "george" && parts[1] != "cycle") continue;
                     if (!long.TryParse(parts[2], out _)) continue;
@@ -290,6 +297,38 @@ namespace BoxAverageTracker
                 }
             }
             catch { }
+        }
+
+        // Host: a click a partner made on the host's numbers. Every value is
+        // checked; anything else is ignored.
+        private void HostDo(string[] a)
+        {
+            if (m_LinkMode != LinkMode.Host) return;
+            bool Delta(string v, out int d) => int.TryParse(v, out d) && (d == 1 || d == -1);
+            bool Index(string v, out int i) => int.TryParse(v, out i) && i >= 0 && i < 100000;
+            bool Powerup(string v) { lock (m_DropsLock) return m_Drops.Cycle.Pool.Contains(v); }
+            switch (a[0])
+            {
+                case "dropseen": if (a.Length == 2 && Powerup(a[1])) MarkDropSeen(a[1]); break;
+                case "dropremove": if (a.Length == 2 && Powerup(a[1])) RemoveDropClicked(a[1]); break;
+                case "dropsleft": if (a.Length == 2 && Delta(a[1], out int dl)) AdjustDropsLeft(dl); break;
+                case "george": if (a.Length == 2 && Delta(a[1], out int g)) ShiftGeorgeRound(g); break;
+                case "histremove": if (a.Length == 2 && Index(a[1], out int hr)) FixHistory(w => w.RemoveHistory(hr)); break;
+                case "histgeorge": if (a.Length == 2 && m_CycleMapId == "zombie_coast" && Index(a[1], out int hg)) FixHistory(w => w.MarkGeorgeHistory(hg)); break;
+                case "histinsert": if (a.Length == 3 && Index(a[1], out int hi) && Powerup(a[2])) FixHistory(w => w.InsertHistory(hi, a[2])); break;
+            }
+        }
+
+        // Partner: send one click to the host.
+        private void SendToHost(string line)
+        {
+            var client = m_LinkHostConnection;
+            if (client == null) return;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try { lock (m_LinkSendLock) WriteLine(client.GetStream(), line); }
+                catch { }
+            });
         }
 
         // Partner: set the host's "Setup finished" (the button flips it).
@@ -381,7 +420,7 @@ namespace BoxAverageTracker
         {
             int count;
             lock (m_LinkLock) count = m_LinkPartners.Count;
-            LinkStatusString = "Link: hosting on port " + m_LinkPort + " (" + count + (count == 1 ? " partner)" : " partners)");
+            LinkStatusString = "Linked to " + count + (count == 1 ? " Partner" : " Partners");
         }
 
         // Everything shown on screen. Add new panels here to share them.
@@ -457,7 +496,7 @@ namespace BoxAverageTracker
                             return;
                         }
 
-                        LinkStatusString = "Link: showing " + host + "'s tracker";
+                        LinkStatusString = "Linked to host";
                         BeginShowingHostData();
 
                         while (!token.IsCancellationRequested)
@@ -512,7 +551,7 @@ namespace BoxAverageTracker
 
                     // Lost the host: go back to our own numbers until it is back.
                     EndShowingHostData();
-                    LinkStatusString = "Link: lost (" + ex.Message + "), retrying...";
+                    LinkStatusString = "Link lost, retrying...";
                     token.WaitHandle.WaitOne(3000);
                 }
                 finally

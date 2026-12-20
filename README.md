@@ -105,7 +105,7 @@ One player hosts, and their partners' trackers show the host's numbers live, lik
 3. Host: *Link with co-op partner* → *Host (share my tracker)*. Allow it through the firewall on private networks.
 4. Partner: *Link with co-op partner* → *Connect to host...* and enter the host's VPN IP.
 
-The link only displays, with two exceptions: a partner can click *Finish setup* (or click it again to undo), and on Call of the Dead a partner can answer the host's *George max / Cycle max* question. Either shows on every linked tracker. The host's tracker takes it only while that same question is still open, and nothing sent over the link can touch the game. The default port is 47115 (`LinkPort=` in `ApplicationConfig.txt`).
+A partner can click anything the host's tracker shows, as if it were their own: drop icons (click / double-click), the *George max / Cycle max* question, the George − / +, Moon's drops left − / +, the drop history and *Finish setup*. Each click goes to the host's tracker, which does it and sends the result to everyone. What each player sees still follows their own menu choices. Only those clicks are accepted, and nothing sent over the link can touch the game. The host's tracker shows *Linked to N Partners*. The host's tracker takes it only while that same question is still open, and nothing sent over the link can touch the game. The default port is 47115 (`LinkPort=` in `ApplicationConfig.txt`).
 
 ---
 

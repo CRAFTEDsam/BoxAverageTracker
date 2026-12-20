@@ -160,7 +160,9 @@ namespace BoxAverageTracker
             SetValue(ShowSpecialProperty, V("ui.special_show") == "1");
             SetValue(SpecialTitleProperty, V("ui.special_title"));
             SetValue(SpecialCountProperty, V("ui.special_count"));
-            SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>(DecodeRows(V("ui.special_rows"), RowValueBrush)));
+            var specialRows = DecodeRows(V("ui.special_rows"), RowValueBrush);
+            if (V("ui.george_adjust") == "1") foreach (var r in specialRows) if (r.Label == "Last George max") r.Adjustable = true;
+            SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>(specialRows));
             SetValue(SpecialNoteProperty, V("ui.special_note"));
             SetValue(MoonDropsLeftProperty, V("ui.moon_left"));
             SetValue(MoonDropsLimitProperty, V("ui.moon_limit"));
