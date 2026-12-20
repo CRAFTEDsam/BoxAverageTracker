@@ -1598,7 +1598,8 @@ namespace BoxAverageTracker
 
         private void PublishDropCycle(string mapId)
         {
-            var view = m_Drops.Cycle.View(m_Drops.AllowedNow(m_BoxCycle), out string newCycle);
+            var allowedNow = m_Drops.AllowedNow(m_BoxCycle);
+            var view = m_Drops.Cycle.View(allowedNow, out string newCycle);
             string status = newCycle == "YES" ? "next drop starts a new cycle"
                 : newCycle == "CARP_OR_NEW" ? "next drop is a Carpenter or starts a new cycle"
                 : newCycle == "MAYBE" ? "next drop may start a new cycle"
@@ -1622,12 +1623,22 @@ namespace BoxAverageTracker
                 bool active = (kv.Key == "minigun" && m_Drops.DeathMachineHeld)
                     || (kv.Key == "fire_sale" && m_BoxCycle.FireSale);
                 if (active) { entries.Add(DropChip(kv.Key, "later")); continue; }
+                // Death Machine before it can drop (power, or Quick Revive in
+                // solo) and Fire Sale before the box has moved: greyed out.
+                int idx = m_Drops.Cycle.IndexOf(kv.Key);
+                if ((kv.Key == "minigun" || kv.Key == "fire_sale") && idx >= 0 && idx < allowedNow.Length
+                    && allowedNow[idx] != DropCycleTracker.Allowed && kv.Value != DropCycleTracker.DropState.Used)
+                {
+                    entries.Add(DropChip(kv.Key, "notyet"));
+                    continue;
+                }
                 entries.Add(DropChip(kv.Key, kv.Value == DropCycleTracker.DropState.Used ? "used" : "next"));
             }
 
-            // Carpenter last: it's the one least looked for.
-            var carpChip = entries.FirstOrDefault(e => e.Key == "carpenter");
-            if (carpChip != null) { entries.Remove(carpChip); entries.Add(carpChip); }
+            // Fixed order: Max Ammo, Insta-Kill, Nuke, Double Points, Death
+            // Machine, Fire Sale, Carpenter (anything else after).
+            string[] order = { "full_ammo", "insta_kill", "nuke", "double_points", "minigun", "fire_sale", "carpenter" };
+            entries = entries.OrderBy(e => { int o = Array.IndexOf(order, e.Key); return o < 0 ? order.Length : o; }).ToList();
 
             string last = m_Drops.LastEvent.Length > 0 ? "Last: " + m_Drops.LastEvent : "";
             string dropTitle = newCycle == "YES" ? "Next drop: new cycle" : newCycle == "CARP_OR_NEW" ? "Next drop: Carpenter or new cycle" : newCycle == "MAYBE" ? "Next drop: may start a new cycle" : "Next drop: this cycle";

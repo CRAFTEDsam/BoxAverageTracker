@@ -104,7 +104,7 @@ namespace BoxAverageTracker
                 int colon = part.LastIndexOf(':');
                 if (colon <= 0) continue;
                 var chip = CycleEntry.Chip(part.Substring(0, colon), part.Substring(colon + 1));
-                if (chip.Name == "Carpenter") chip.Opacity = 0.4; // always faded
+                if (chip.Name == "Carpenter" && chip.Kind != "used") chip.Opacity = 0.5; // faded until one drops
                 list.Add(chip);
             }
             return list;

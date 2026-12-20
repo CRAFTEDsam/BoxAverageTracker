@@ -466,14 +466,14 @@ namespace BoxAverageTracker
 
         public static DependencyProperty CurrentBoxHitsCountProperty = DependencyProperty.Register("CurrentBoxHitsCount", typeof(int), typeof(MainWindow), new PropertyMetadata(0));
         public static DependencyProperty LastBoxHitsCountProperty = DependencyProperty.Register("LastBoxHitsCount", typeof(int), typeof(MainWindow), new PropertyMetadata(0));
-        public static DependencyProperty ShowCurrentBoxHitsProperty = DependencyProperty.Register("ShowCurrentBoxHits", typeof(bool), typeof(MainWindow), new PropertyMetadata(false, SaveApplicationConfig));
+        public static DependencyProperty ShowCurrentBoxHitsProperty = DependencyProperty.Register("ShowCurrentBoxHits", typeof(bool), typeof(MainWindow), new PropertyMetadata(true, SaveApplicationConfig));
         
         public static DependencyProperty CurrentTradeHitsCountProperty = DependencyProperty.Register("CurrentTradeHitsCount", typeof(int), typeof(MainWindow), new PropertyMetadata(0));
         public static DependencyProperty LastTradeHitsCountProperty = DependencyProperty.Register("LastTradeHitsCount", typeof(int), typeof(MainWindow), new PropertyMetadata(0));
-        public static DependencyProperty ShowCurrentTradeHitsProperty = DependencyProperty.Register("ShowCurrentTradeHits", typeof(bool), typeof(MainWindow), new PropertyMetadata(false, SaveApplicationConfig));
+        public static DependencyProperty ShowCurrentTradeHitsProperty = DependencyProperty.Register("ShowCurrentTradeHits", typeof(bool), typeof(MainWindow), new PropertyMetadata(true, SaveApplicationConfig));
 
         public static DependencyProperty TotalTradesCountProperty = DependencyProperty.Register("TotalTradesCount", typeof(int), typeof(MainWindow), new PropertyMetadata(0));
-        public static DependencyProperty ShowTotalTradesProperty = DependencyProperty.Register("ShowTotalTrades", typeof(bool), typeof(MainWindow), new PropertyMetadata(false, SaveApplicationConfig));
+        public static DependencyProperty ShowTotalTradesProperty = DependencyProperty.Register("ShowTotalTrades", typeof(bool), typeof(MainWindow), new PropertyMetadata(true, SaveApplicationConfig));
 
         public static DependencyProperty BestTradesStringProperty = DependencyProperty.Register("BestTradesString", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
         public static DependencyProperty ShowBestTradesProperty = DependencyProperty.Register("ShowBestTrades", typeof(bool), typeof(MainWindow), new PropertyMetadata(false, SaveApplicationConfig));
@@ -1649,7 +1649,10 @@ namespace BoxAverageTracker
         private void LoadApplicationConfig()
         {
             string filePath = Path.Combine(Directory.GetCurrentDirectory(), "ApplicationConfig.txt");
-            if (!File.Exists(filePath)) return;
+            // A fresh download has no settings file yet: keep the defaults,
+            // and let the first change create the file (it used to never be
+            // created, so nothing was ever saved).
+            if (!File.Exists(filePath)) { ConfigLoaded = true; return; }
 
             string[] fileText = File.ReadAllLines(filePath);
 
@@ -1698,9 +1701,9 @@ namespace BoxAverageTracker
             string totalHeight = GetConfigValue(fileText, "TotalHeight", DefaultWindowHeight.ToString());
             string totalWidth = GetConfigValue(fileText, "TotalWidth", DefaultWindowWidth.ToString());
             string autoDisplay = GetConfigValue(fileText, "AutoDisplay", "True");
-            string showCurrentBoxHits = GetConfigValue(fileText, "ShowCurrentBoxHits", "False");
-            string showCurrentTradeHits = GetConfigValue(fileText, "ShowCurrentTradeHits", "False");
-            string showTotalTrades = GetConfigValue(fileText, "ShowTotalTrades", "False");
+            string showCurrentBoxHits = GetConfigValue(fileText, "ShowCurrentBoxHits", "True");
+            string showCurrentTradeHits = GetConfigValue(fileText, "ShowCurrentTradeHits", "True");
+            string showTotalTrades = GetConfigValue(fileText, "ShowTotalTrades", "True");
             string showWorstTrades = GetConfigValue(fileText, "ShowWorstTrades", "False");
             string showBestTrades = GetConfigValue(fileText, "ShowBestTrades", "False");
             string maxTradesCount = GetConfigValue(fileText, "MaxTradesCount", "3");
@@ -1826,6 +1829,11 @@ namespace BoxAverageTracker
             {
                 return;
             }
+            try { WriteApplicationConfig(); } catch (Exception ex) { Console.WriteLine(ex); }
+        }
+
+        private void WriteApplicationConfig()
+        {
 
             string createdFilepath = Path.Combine(Directory.GetCurrentDirectory(), "ApplicationConfig.txt");
             var toWrite = new StringWriter();
