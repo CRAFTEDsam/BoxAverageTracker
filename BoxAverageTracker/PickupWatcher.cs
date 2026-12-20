@@ -33,9 +33,11 @@ namespace BoxAverageTracker
         private const double RoundStartQuietSeconds = 6.0;
         private const double MaxAmmoGapSeconds = 4.0;
 
-        private struct PerkMachine { public float X, Y, Z; public int Cost; }
+        private struct PerkMachine { public float X, Y, Z; public int Cost; public bool QuickRevive; }
 
-        // Perk machines (not Quick Revive), from the map files' perk triggers.
+        // Perk machines, from the map files' perk triggers (Ascension: an
+        // earlier test log). Quick Revive costs 500 solo (1500 in co-op) and
+        // works without power; the others need power.
         private static readonly Dictionary<string, PerkMachine[]> Perks = new Dictionary<string, PerkMachine[]>
         {
             { "zombie_coast", new[] {
@@ -44,17 +46,22 @@ namespace BoxAverageTracker
                 P(1260, 1567, 42, 3000),     // Speed Cola
                 P(15, 1064, 903, 1500),      // Deadshot
                 P(306, 3546, 59, 2000),      // Stamin-Up
-                P(-344, 874, 414, 2000) } }, // PhD
+                P(-344, 874, 414, 2000),     // PhD
+                Q(-1055, 545, 32) } },       // Quick Revive
             { "zombie_theater", new[] {
-                P(1269, 143, 29, 3000), P(-1730, -375, 39, 2000), P(-328, -490, 53, 2500) } },
+                P(1269, 143, 29, 3000), P(-1730, -375, 39, 2000), P(-328, -490, 53, 2500), Q(527, -1261, 106) } },
             { "zombie_cod5_factory", new[] {
-                P(-364, -794, 111, 3000), P(673, -1421, 180, 2500), P(-365, -1076, 230, 2000) } },
+                P(-364, -794, 111, 3000), P(673, -1421, 180, 2500), P(-365, -1076, 230, 2000), Q(-485, -2067, 182) } },
             { "zombie_moon", new[] {
                 P(14281, -15033, -573, 2500), P(14279, -15033, -573, 3000), P(674, 2236, -329, 2000),
-                P(2142, 6043, 54, 1500), P(-262, 8344, 27, 2000), P(1599, 3808, -293, 2000) } },
+                P(2142, 6043, 54, 1500), P(-262, 8344, 27, 2000), P(1599, 3808, -293, 2000), Q(17, -154, 23) } },
+            { "zombie_cosmodrome", new[] {
+                P(-63, 791, -304, 2500), P(620, -119, -161, 2000), P(-2314, 2372, -84, 2000),
+                P(889, 1237, 350, 3000), P(421, 1359, 55, 4000), Q(-183, 833, -486) } },
         };
 
         private static PerkMachine P(float x, float y, float z, int cost) => new PerkMachine { X = x, Y = y, Z = z, Cost = cost };
+        private static PerkMachine Q(float x, float y, float z) => new PerkMachine { X = x, Y = y, Z = z, Cost = 500, QuickRevive = true };
 
         private readonly int[] m_Points = new int[4];
         private readonly bool[] m_Known = new bool[4];
@@ -74,7 +81,11 @@ namespace BoxAverageTracker
             m_Round = 0;
         }
 
-        public struct Result { public bool MaxAmmo; public bool PowerOn; public bool PowerSwitchedNow; }
+        // Players in the game: a player's points are never 0 once they are in
+        // (everyone starts with 500).
+        public int PlayersInGame { get; private set; }
+
+        public struct Result { public bool MaxAmmo; public bool PowerOn; public bool PowerSwitchedNow; public bool QuickRevive; public bool PerkBought; }
 
         private const int ClientData = 0x01C08AF0, ButtonsOffset = 0x1C2C, PressedOffset = 0x1C14;
         private const int UseButtons = (1 << 28) | (1 << 26);
@@ -113,9 +124,11 @@ namespace BoxAverageTracker
             }
             if (round != m_Round) { m_Round = round; m_RoundChangedAt = now; }
 
+            int present = 0;
             for (int p = 0; p < 4; p++)
             {
                 int points = BoxTracker.ReadInt(PointsAddress + p * ClientStride);
+                if (points != 0) present++;
                 byte[] ammo = T5Entities.ReadBytes(ReserveAmmo + p * ClientStride, ReserveAmmoSize);
                 byte[] list = T5Entities.ReadBytes(WeaponList + p * ClientStride, WeaponSlots * 8);
                 if (ammo == null || list == null) continue;
@@ -139,7 +152,11 @@ namespace BoxAverageTracker
                 if (spent > 0)
                 {
                     m_PaidAt[p] = now;
-                    if (PerkBoughtAt(mapId, p, spent, positions)) { result.PowerOn = true; result.PowerSwitchedNow = true; }
+                    switch (PerkBoughtAt(mapId, p, spent, positions))
+                    {
+                        case 1: result.PerkBought = true; result.PowerOn = true; result.PowerSwitchedNow = true; break;
+                        case 2: result.PerkBought = true; result.QuickRevive = true; break;
+                    }
                 }
 
                 bool sameWeapons = weapons == m_Weapons[p];
@@ -159,20 +176,22 @@ namespace BoxAverageTracker
                     result.MaxAmmo = true;
                 }
             }
+            PlayersInGame = present;
             return result;
         }
 
-        private static bool PerkBoughtAt(string mapId, int player, int spent, BoxHitWatcher positions)
+        // 0: not a perk; 1: a perk that needs power; 2: Quick Revive.
+        private static int PerkBoughtAt(string mapId, int player, int spent, BoxHitWatcher positions)
         {
-            if (mapId == null || !Perks.TryGetValue(mapId, out PerkMachine[] machines)) return false;
-            if (positions == null || !positions.TryPosition(player, out float x, out float y, out float z)) return false;
+            if (mapId == null || !Perks.TryGetValue(mapId, out PerkMachine[] machines)) return 0;
+            if (positions == null || !positions.TryPosition(player, out float x, out float y, out float z)) return 0;
             foreach (var m in machines)
             {
-                if (m.Cost != spent) continue;
+                if (m.QuickRevive ? spent != 500 && spent != 1500 : m.Cost != spent) continue;
                 float dx = m.X - x, dy = m.Y - y;
-                if (dx * dx + dy * dy <= 140f * 140f && Math.Abs(m.Z - z) <= 160f) return true;
+                if (dx * dx + dy * dy <= 140f * 140f && Math.Abs(m.Z - z) <= 160f) return m.QuickRevive ? 2 : 1;
             }
-            return false;
+            return 0;
         }
     }
 }

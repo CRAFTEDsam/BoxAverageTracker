@@ -458,7 +458,7 @@ namespace BoxAverageTracker
                         if (PowerOn) a[i] = DropCycleTracker.Allowed;
                         // Before power (minigun_no_drop): only in solo, and only once
                         // Quick Revive has been bought (its icon was seen).
-                        else if (m_Players.Count > 1) a[i] = DropCycleTracker.NotAllowed;
+                        else if (Math.Max(m_Players.Count, PlayersInGame) > 1) a[i] = DropCycleTracker.NotAllowed;
                         else if (m_QuickReviveBought) a[i] = DropCycleTracker.Allowed;
                         else a[i] = m_KnowsFromStart ? DropCycleTracker.NotAllowed : DropCycleTracker.Unknown;
                         break;
@@ -1055,6 +1055,9 @@ namespace BoxAverageTracker
             LastEvent = "George max marked" + (r > 0 ? " (round " + r + ")" : "");
         }  // a Carpenter drop was noticed
         public void NoteQuickRevive(bool icon) { if (icon) m_QuickReviveBought = true; }
+
+        // Players in the game, from their points (this version has no entities).
+        public int PlayersInGame { get; set; }
 
         // From the HUD reader: whether someone has a perk icon now.
         public void NotePerk(bool perkIcon, int round)

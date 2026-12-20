@@ -437,9 +437,14 @@ namespace BoxAverageTracker
         private void UpdatePickups(string mapId)
         {
             var r = m_Pickups.Tick(mapId, m_Round, m_BoxHits);
-            if (!r.PowerOn && !r.MaxAmmo) return;
+            lock (m_DropsLock) m_Drops.PlayersInGame = m_Pickups.PlayersInGame;
+            if (!r.PowerOn && !r.MaxAmmo && !r.PerkBought) return;
             lock (m_DropsLock)
             {
+                // Solo Death Machine: possible from power or Quick Revive,
+                // whichever comes first. Ascension's monkeys: power and a perk.
+                if (r.QuickRevive) m_Drops.NoteQuickRevive(true);
+                if (r.PerkBought) m_Drops.NotePerk(true, m_Round);
                 if (r.PowerOn) m_Drops.NotePowerOn(m_Round, r.PowerSwitchedNow);
                 if (r.MaxAmmo) m_Drops.OnPickup("full_ammo", mapId, m_Round, m_BoxCycle);
                 m_DropCycleShown = null;
