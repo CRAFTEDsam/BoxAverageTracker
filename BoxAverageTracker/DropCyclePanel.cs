@@ -1100,7 +1100,7 @@ namespace BoxAverageTracker
                 // the rounds (monkeys: counted from power and the first perk).
                 if (kind == "monkey")
                 {
-                    if (!PowerOn || !m_PerkSeen) return "1-3 rounds after power is on and a perk is bought";
+                    if (!PowerOn || !m_PerkSeen) return "1-3 rounds after power is on and a perk purchased";
                     if (m_PowerRound == 0 || m_PerkRound == 0) return "unknown until the first one";
                     int from = Math.Max(m_PowerRound, m_PerkRound);
                     options.Add(from + 1); options.Add(from + 2); options.Add(from + 3);

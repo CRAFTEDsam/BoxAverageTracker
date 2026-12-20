@@ -143,11 +143,10 @@
 		</DataTemplate>
 		<DataTemplate x:Key="RowTemplate">
 			<Grid Margin="0,0,0,6" >
-		<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-		<TextBlock Text="{Binding Label}" FontSize="14" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" />
-				<StackPanel Grid.Column="1" Orientation="Horizontal">
-					<TextBlock VerticalAlignment="Center" Text="{Binding Value}" FontSize="14" FontFamily="{StaticResource NumFont}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextAlignment="Right"/>
-					<StackPanel Orientation="Horizontal" Visibility="{Binding Adjustable, Converter={StaticResource BoolToVis}}">
+		<Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+		<TextBlock Text="{Binding Label}" FontSize="14" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,0,12,0" VerticalAlignment="Top"/>
+				<DockPanel Grid.Column="1" LastChildFill="True">
+					<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Visibility="{Binding Adjustable, Converter={StaticResource BoolToVis}}">
 					<Button Click="GeorgeRoundMinusClick" Width="20" Height="20" Margin="6,0,0,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="Last George max was a round earlier">
 						<Button.Template>
 							<ControlTemplate TargetType="Button">
@@ -173,7 +172,8 @@
 						</Button.Template>
 					</Button>
 					</StackPanel>
-				</StackPanel>
+					<TextBlock VerticalAlignment="Top" Text="{Binding Value}" FontSize="14" FontFamily="{StaticResource NumFont}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextAlignment="Right" TextWrapping="Wrap"/>
+				</DockPanel>
 	</Grid>
 		</DataTemplate>
 		<DataTemplate x:Key="LockTemplate">
