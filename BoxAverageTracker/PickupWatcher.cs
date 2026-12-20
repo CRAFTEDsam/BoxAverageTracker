@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace BoxAverageTracker
@@ -12,6 +12,11 @@ namespace BoxAverageTracker
     //  - Power: a perk other than Quick Revive bought (its exact price paid
     //    while standing at that perk machine) means power is on (perk machines
     //    need it; solo Quick Revive doesn't).
+    //  - Power (main signal): the power switch marks the map's objective 8
+    //    "done" (Objective_State(8, "done") in Kino, Five, Ascension, Call of
+    //    the Dead and Moon's power scripts). Objective states are kept at
+    //    0x01C0418C, 0x30 bytes each, state first (Scr_Objective_State
+    //    0x7F6D50; "empty", "active", "invisible", "done" = 3, ...).
     // The other drops (insta, double points, Fire Sale, Death Machine, Nuke,
     // Carpenter) come with the HUD log; until then they are marked by hand.
     public class PickupWatcher
@@ -66,14 +71,31 @@ namespace BoxAverageTracker
             Array.Clear(m_Known, 0, 4);
             m_LastMaxAmmo = DateTime.MinValue;
             m_Round = 0;
+            m_LastObjective = -1;
         }
 
-        public struct Result { public bool MaxAmmo; public bool PowerOn; }
+        public struct Result { public bool MaxAmmo; public bool PowerOn; public bool PowerSwitchedNow; }
+
+        private const int ObjectiveStates = 0x01C0418C, ObjectiveSize = 0x30, PowerObjective = 8, ObjectiveDone = 3;
+        private static readonly HashSet<string> PowerObjectiveMaps = new HashSet<string> { "zombie_theater", "zombie_pentagon", "zombie_cosmodrome", "zombie_coast", "zombie_moon" };
+        private int m_LastObjective = -1;
 
         public Result Tick(string mapId, int round, BoxHitWatcher positions)
         {
             var result = new Result();
             var now = DateTime.UtcNow;
+
+            if (mapId != null && PowerObjectiveMaps.Contains(mapId))
+            {
+                int state = BoxTracker.ReadInt(ObjectiveStates + PowerObjective * ObjectiveSize);
+                if (state == ObjectiveDone)
+                {
+                    result.PowerOn = true;
+                    // Seen flipping (it was readable and not done before).
+                    result.PowerSwitchedNow = m_LastObjective >= 0 && m_LastObjective != ObjectiveDone;
+                }
+                if (state >= 0 && state <= 5) m_LastObjective = state;
+            }
             if (round != m_Round) { m_Round = round; m_RoundChangedAt = now; }
 
             for (int p = 0; p < 4; p++)
@@ -102,7 +124,7 @@ namespace BoxAverageTracker
                 if (spent > 0)
                 {
                     m_PaidAt[p] = now;
-                    if (PerkBoughtAt(mapId, p, spent, positions)) result.PowerOn = true;
+                    if (PerkBoughtAt(mapId, p, spent, positions)) { result.PowerOn = true; result.PowerSwitchedNow = true; }
                 }
 
                 bool sameWeapons = weapons == m_Weapons[p];

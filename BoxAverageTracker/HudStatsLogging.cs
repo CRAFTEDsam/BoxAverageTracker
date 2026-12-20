@@ -208,6 +208,7 @@ namespace BoxAverageTracker
         // and the client's naked vision set (cg + 3 * 0x2A0 + 0xC90A8).
         private byte[] m_Fog, m_Vision;
         private float m_Melee = float.NaN;
+        private int m_Objective = int.MinValue;
         private int m_ScreenLoggedAt = int.MinValue;
 
         private void ScanScreen(int time)
@@ -229,6 +230,8 @@ namespace BoxAverageTracker
                 float melee = BitConverter.ToSingle(mv, 0);
                 if (!(melee == m_Melee)) { m_Melee = melee; Line(time, "MELEE\t" + melee.ToString("0.##", CultureInfo.InvariantCulture)); }
             }
+            int objective = BoxTracker.ReadInt(0x01C0418C + 8 * 0x30);
+            if (objective != m_Objective) { m_Objective = objective; Line(time, "POWEROBJ\t" + objective + " (3 = done: power on)"); }
             int cg = BoxTracker.ReadInt(0x02FF5354);
             byte[] vision = cg != 0 ? T5Entities.ReadBytes(cg + 3 * 0x2A0 + 0xC90A8, 0x2A0) : null;
             if (vision != null && (m_Vision == null || !Same(m_Vision, vision)))

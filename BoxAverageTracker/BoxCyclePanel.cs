@@ -440,7 +440,7 @@ namespace BoxAverageTracker
             if (!r.PowerOn && !r.MaxAmmo) return;
             lock (m_DropsLock)
             {
-                if (r.PowerOn) m_Drops.NotePowerOn(m_Round);
+                if (r.PowerOn) m_Drops.NotePowerOn(m_Round, r.PowerSwitchedNow);
                 if (r.MaxAmmo) m_Drops.OnPickup("full_ammo", mapId, m_Round, m_BoxCycle);
                 m_DropCycleShown = null;
                 m_SpecialShown = null;

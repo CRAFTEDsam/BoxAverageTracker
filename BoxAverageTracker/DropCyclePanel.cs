@@ -812,12 +812,16 @@ namespace BoxAverageTracker
         // Without the entity list: a drop is known when it is picked up
         // (PickupWatcher), and power from a perk being bought.
 
-        // Power is on: a perk (not Quick Revive) was bought this round.
-        public void NotePowerOn(int round)
+        // Power is on. switchedNow: seen turning on this round (the power
+        // switch's objective, or a perk bought); otherwise it was already on
+        // when first read: at the very start that's the strat tester, later
+        // the round it went on isn't known.
+        public void NotePowerOn(int round, bool switchedNow)
         {
             if (PowerOn) return;
             PowerOn = true;
-            if (round > 0) m_PowerRound = round;
+            if (switchedNow) { if (round > 0) m_PowerRound = round; }
+            else if (m_KnowsFromStart && round <= 1) PowerAtStart = true;
             LastEvent = "Power on";
         }
 
