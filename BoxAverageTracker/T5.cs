@@ -387,7 +387,7 @@ namespace BoxAverageTracker
             {
                 MapId = "zombie_coast",
                 MapName = "Call of The Dead",
-                AutoDisplayWeapons = { "VR-11", "Scavenger", "Ray Gun", "M72 LAW" },
+                AutoDisplayWeapons = { "VR-11", "Scavenger", "Ray Gun" }, // M72 LAW: off by default, tick it under Counting...
                 WeaponsBeingTraded = { "VR-11", "Scavenger", "Ray Gun", "M72 LAW" },
                 UpgradedWeaponIds = { 9, 11, 18, 20, 31, 36, 43, 46, 48, 51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75, 78, 80 },
                 WeaponTable = {
