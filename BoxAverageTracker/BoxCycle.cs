@@ -16,31 +16,31 @@ namespace BoxAverageTracker
         private static readonly Dictionary<string, Dictionary<string, string>> ByNoteworthy = new Dictionary<string, Dictionary<string, string>>
         {
             { "zombie_theater", new Dictionary<string, string> {
-                { "crematorium_chest", "Crematorium" }, { "start_chest", "VIP Lounge" }, { "alleyway_chest", "Alley" },
-                { "dining_chest", "Dining Room" }, { "control_chest", "Boiler Room" }, { "dressing_chest", "Dressing Room" },
-                { "stage_chest", "Stage" }, { "theater_chest", "Theater" }, { "foyer_chest", "Spawn Room" } } },
+                { "crematorium_chest", "Fire Trap" }, { "start_chest", "Mule" }, { "alleyway_chest", "Alley" },
+                { "dining_chest", "Speed" }, { "control_chest", "Hell Room" }, { "dressing_chest", "Dressing Room" },
+                { "stage_chest", "Stage" }, { "theater_chest", "Theater" }, { "foyer_chest", "Spawn" } } },
             { "zombie_pentagon", new Dictionary<string, string> {
-                { "start_chest3", "Weapon Testing" }, { "start_chest2", "Pig Research" }, { "start_chest", "Morgue" },
+                { "start_chest3", "Weapon Testing" }, { "start_chest2", "Pig Room" }, { "start_chest", "Morgue" },
                 { "level1_chest", "Hallway" }, { "level1_chest2", "Conference Room" } } },
             { "zombie_cosmodrome", new Dictionary<string, string> {
                 { "start_chest", "Power" }, { "base_entry_chest", "PHD" }, { "chest1", "Mule" },
                 { "chest2", "Spawn" }, { "chest5", "Speed" }, { "chest6", "PaP" },
                 { "storage_area_chest", "Stam" }, { "warehouse_lander_chest", "Clays" } } },
             { "zombie_coast", new Dictionary<string, string> {
-                { "residence_chest", "Lighthouse Station Roof" }, { "shiphouse_chest", "Ship Sun Deck" }, { "start_chest", "Mule Kick" },
+                { "residence_chest", "Lighthouse Station Roof" }, { "shiphouse_chest", "Ship Sun Deck" }, { "start_chest", "Mule" },
                 { "beach_chest", "Spawn" }, { "lagoon_chest", "Boathouse" }, { "lighthouse_chest", "Lighthouse Level 4" } } },
             { "zombie_temple", new Dictionary<string, string> {
-                { "caves1_chest", "Waterslide Exit" }, { "bridge_chest", "Waterfall" }, { "power_chest", "Water Wheels" },
+                { "caves1_chest", "AK" }, { "bridge_chest", "Waterfall" }, { "power_chest", "Power" },
                 { "blender_chest", "Spawn" } } },
             { "zombie_moon", new Dictionary<string, string> {
-                { "start_chest", "Power" }, { "forest_chest", "Biodome" }, { "tower_east_chest", "Teleporter Area" },
+                { "start_chest", "Power" }, { "forest_chest", "Biodome" }, { "tower_east_chest", "Mule" },
                 { "bridge_chest", "Spawn" } } },
             { "zombie_cod5_asylum", new Dictionary<string, string> {
-                { "start_chest", "Power" }, { "magic_box_bathroom", "Double Tap" }, { "magic_box_south", "STG-44" },
+                { "start_chest", "Power" }, { "magic_box_bathroom", "Double Tap" }, { "magic_box_south", "STG" },
                 { "magic_box_hallway", "Thompson" }, { "opened_chest", "Jug Side" } } },
             { "zombie_cod5_sumpf", new Dictionary<string, string> {
-                { "start_chest", "Downstairs" }, { "attic_chest", "Upstairs" }, { "nw_chest", "Fishing Hut" },
-                { "se_chest", "Storage" }, { "sw_chest", "Comm Center" }, { "ne_chest", "Doctor's Quarters" } } },
+                { "start_chest", "Thompson" }, { "attic_chest", "Spawn" }, { "nw_chest", "Fishing Hut" },
+                { "se_chest", "Storage" }, { "sw_chest", "Comm's" }, { "ne_chest", "Doctor's Quarters" } } },
             { "zombie_cod5_factory", new Dictionary<string, string> {
                 { "start_chest", "Power" }, { "chest4", "Hallway" }, { "chest5", "Thompson" },
                 { "chest3", "Catwalk" }, { "chest2", "Type 100" }, { "chest1", "MP40" } } },
@@ -70,12 +70,12 @@ namespace BoxAverageTracker
             // Call of the Dead (checked against two games, 2026-12-18)
             { "zombie_coast", new[]
                 {
-                    new Named("Stamin-Up",  -70,  2835),
+                    new Named("Stam",       -70,  2835),
                     new Named("PHD",       -663,   800),
                     new Named("Spawn",    -2050,   699),
                     new Named("Power",     -549,  -957),
                     new Named("Lighthouse", 131,  1599),
-                    new Named("Mule Kick", 2217, -2716),
+                    new Named("Mule",      2217, -2716),
                 }
             },
         };
