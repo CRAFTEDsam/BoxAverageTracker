@@ -93,7 +93,7 @@ If several come before you answer, they queue up oldest first. The George sectio
 - **Moon**: "teleported this round" and drops left this round.
 
 ### Game history files
-Each game writes a text file to the **Game history** folder next to the exe: drops by round (George maxes marked) and the box order. Same rule as the window: only drops someone saw, and box spots once hit.
+Each game writes a text file to the **Game history** folder next to the exe: drops by round (George maxes marked), the special rounds (dog / monkey / thief; their drops are left out of the drop list) and the box order. Same rule as the window: only drops someone saw, and box spots once hit. Only the 2 newest games are kept: starting a third deletes the oldest.
 
 ### Layout
 - The window fits any shape. Drag it tall and narrow, square, or short and wide like a stream banner, and the sections rearrange into columns.
