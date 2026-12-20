@@ -101,6 +101,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 ### Five — thief rounds
 - [ ] Thief round Max Ammo and the thief's Fire Sale / Bonfire Sale are left out.
 - [ ] Next thief round: "1-3 rounds after power" until power, then real rounds; afterwards every 4 or 5.
+- [ ] Next monkey / thief round: "round 20, 21" (no "+"); in round 19 "possible next round"; in a normal round 20 "guaranteed next round". Special maxes count sits on the title line, on the right.
 
 ### Shangri-La
 - [ ] A drop the monkeys flip still counts as what it **first** dropped as.
