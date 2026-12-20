@@ -999,7 +999,7 @@ namespace BoxAverageTracker
             s.Title = char.ToUpper(kind[0]) + kind.Substring(1) + " rounds";
             s.Rows.Add(new KeyValuePair<string, string>("Last " + kind + " round", last > 0 ? "round " + last : m_KnowsFromStart ? "none" : "unknown"));
             s.Rows.Add(new KeyValuePair<string, string>("Next " + kind + " round", NextSpecial(kind, last, round)));
-            s.Rows.Add(new KeyValuePair<string, string>("Special maxes", m_SpecialMaxes.ToString()));
+            s.Count = m_SpecialMaxes == 1 ? "1 max" : m_SpecialMaxes + " maxes"; // on the title line
             return s;
         }
 
@@ -1077,7 +1077,6 @@ namespace BoxAverageTracker
             if (last > 0)
             {
                 options.Add(last + 4); options.Add(last + 5);
-                if (kind == "monkey") note = " (later if nobody has a perk)";
             }
             else if (kind == "dog")
             {
@@ -1094,7 +1093,6 @@ namespace BoxAverageTracker
                     if (m_PowerRound == 0 || m_PerkRound == 0) return "unknown until the first one";
                     int from = Math.Max(m_PowerRound, m_PerkRound);
                     options.Add(from + 1); options.Add(from + 2); options.Add(from + 3);
-                    note = " (later if nobody has a perk then)";
                 }
                 else
                 {
@@ -1115,8 +1113,17 @@ namespace BoxAverageTracker
                 }
             }
 
-            if (options.Count == 1) return "round " + options[0] + note;
-            return "round " + string.Join(", ", options.Take(options.Count - 1)) + " or " + options[options.Count - 1] + note;
+            // Special rounds come on one of a fixed set of rounds (4 or 5
+            // after the last one), so no "+": once the earlier ones have
+            // passed as normal rounds, the last one is certain.
+            if (round > 0)
+            {
+                bool roundIsNormal = m_NormalEnemyRounds.Contains(round);
+                if (roundIsNormal && options.Count == 1 && options[0] == round + 1) return "guaranteed next round" + note;
+                if (options[0] == round + 1) return "possible next round" + note;
+                if (options[0] == round) return "possible this round" + note;
+            }
+            return "round " + string.Join(", ", options) + note;
         }
 
         // Electrified zombies, and how many died (George's Max Ammo rolls on
