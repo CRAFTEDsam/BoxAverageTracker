@@ -103,5 +103,69 @@ namespace BoxAverageTracker
             File.AppendAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PositionLog.txt"), lines);
             EntityLogStatus = "Saved position: " + label;
         }
+
+        // Debug: record a walked area. First click asks for a name and starts
+        // writing every player's position (every 0.1 s, when it has moved) to
+        // AreaRecording.txt next to the tracker; walk along the walls and over
+        // the whole area, on every floor that belongs to it. Click again to stop.
+        private volatile bool m_RecordingArea;
+
+        private void RecordAreaClick(object sender, RoutedEventArgs e)
+        {
+            var item = sender as MenuItem;
+            if (m_RecordingArea)
+            {
+                m_RecordingArea = false;
+                if (item != null) item.Header = "Debug: record walked area...";
+                return;
+            }
+            if (BoxTracker.m_BlackOpsProcess == null || !(BoxTracker.currentGame is T5))
+            {
+                System.Windows.Forms.MessageBox.Show("Black Ops 1 isn't running.", "Record walked area");
+                return;
+            }
+            string label = Microsoft.VisualBasic.Interaction.InputBox("Name this area (for example: lighthouse inside, floor 2):", "Record walked area", "");
+            if (string.IsNullOrWhiteSpace(label)) return;
+            label = label.Replace("\t", " ").Trim();
+            m_RecordingArea = true;
+            if (item != null) item.Header = "Debug: STOP recording \"" + label + "\"";
+            new Thread(() => RecordAreaLoop(label)) { IsBackground = true }.Start();
+        }
+
+        private void RecordAreaLoop(string label)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "AreaRecording.txt");
+            var last = new System.Collections.Generic.Dictionary<int, (float X, float Y, float Z)>();
+            int points = 0;
+            try
+            {
+                using (var w = new StreamWriter(path, true))
+                {
+                    w.WriteLine("# area\t" + label + "\t" + (BoxTracker.currentGame?.MapId ?? "?") + "\t" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", inv));
+                    while (m_RecordingArea)
+                    {
+                        Thread.Sleep(100);
+                        var entities = T5Entities.ReadEntities();
+                        if (entities == null) continue;
+                        foreach (var p in entities.Where(x => x.Number < 4))
+                        {
+                            if (last.TryGetValue(p.Number, out var l) && Math.Abs(l.X - p.X) + Math.Abs(l.Y - p.Y) + Math.Abs(l.Z - p.Z) < 8) continue;
+                            last[p.Number] = (p.X, p.Y, p.Z);
+                            w.WriteLine(string.Format(inv, "{0}\tplayer {1}\t{2:0}\t{3:0}\t{4:0}", label, p.Number + 1, p.X, p.Y, p.Z));
+                            points++;
+                        }
+                        if (points % 20 == 0) EntityLogStatus = "Recording \"" + label + "\": " + points + " points";
+                    }
+                    w.WriteLine("# end\t" + label + "\t" + points + " points");
+                }
+                EntityLogStatus = "Recorded \"" + label + "\": " + points + " points -> AreaRecording.txt";
+            }
+            catch (Exception ex)
+            {
+                m_RecordingArea = false;
+                EntityLogStatus = "Area recording stopped: " + ex.Message;
+            }
+        }
     }
 }
