@@ -968,7 +968,7 @@ namespace BoxAverageTracker
                 s.Title = "George";
                 s.Rows.Add(new KeyValuePair<string, string>("Last George max", count == 0 ? "none" : lastRound > 0 ? "round " + lastRound : "unknown"));
                 s.Rows.Add(new KeyValuePair<string, string>("Next George max", NextGeorgeMax(lastRound, round)));
-                s.Count = count == 1 ? "1 George max" : count + " George maxes";
+                s.Count = count == 1 ? "1 GM" : count + " GM's"; // the whole game's count
                 return s;
             }
 
