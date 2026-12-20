@@ -20,8 +20,8 @@ namespace BoxAverageTracker
                 { "dining_chest", "Speed" }, { "control_chest", "Hell Room" }, { "dressing_chest", "Dressing Room" },
                 { "stage_chest", "Stage" }, { "theater_chest", "Theater" }, { "foyer_chest", "Spawn" } } },
             { "zombie_pentagon", new Dictionary<string, string> {
-                { "start_chest3", "Weapon Testing" }, { "start_chest2", "Pig Room" }, { "start_chest", "Morgue" },
-                { "level1_chest", "Hallway" }, { "level1_chest2", "Conference Room" } } },
+                { "start_chest3", "Bowie Knife" }, { "start_chest2", "Pig Room" }, { "start_chest", "Morgue" },
+                { "level1_chest", "MPL" }, { "level1_chest2", "QR" } } },
             { "zombie_cosmodrome", new Dictionary<string, string> {
                 { "start_chest", "Power" }, { "base_entry_chest", "PHD" }, { "chest1", "Mule" },
                 { "chest2", "Spawn" }, { "chest5", "Speed" }, { "chest6", "PaP" },
