@@ -115,7 +115,7 @@ namespace BoxAverageTracker
         // A player this close to a drop noticed it (game units, about an
         // inch each; measured from the player's feet to the drop's centre,
         // which floats 40 above the ground, like the game's 64-unit pickup).
-        private const float NoticeDistance = 192f;
+        private const float NoticeDistance = 128f;
         // A player this close when it vanished picked it up (the announcer
         // then says it for everyone).
         private const float PickupDistance = 128f;
