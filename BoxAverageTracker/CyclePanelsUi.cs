@@ -154,7 +154,9 @@ namespace BoxAverageTracker
             string V(string k) => values.TryGetValue(k, out string v) ? v : "";
             SetValue(PapTitleProperty, V("ui.pap_title"));
             SetValue(ShowPapProperty, V("ui.pap_title").Length > 0);
-            SetValue(PapEntriesProperty, new ObservableCollection<CycleEntry>(DecodeChips(V("ui.pap"))));
+            var papChips = DecodeChips(V("ui.pap"));
+            foreach (var c in papChips) c.Key = "pap:" + c.Name.Replace(" (here)", ""); // clickable on a partner too
+            SetValue(PapEntriesProperty, new ObservableCollection<CycleEntry>(papChips));
             SetValue(DropTitleProperty, V("ui.drop_title"));
             SetValue(DropCountProperty, V("ui.drop_count"));
             SetValue(ShowSpecialProperty, V("ui.special_show") == "1");

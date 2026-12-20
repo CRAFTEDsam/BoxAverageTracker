@@ -18,6 +18,13 @@ namespace BoxAverageTracker
     // it) a few seconds before it rises. To give nothing away early, the
     // tracker only takes a spot once the machine has risen and stood still,
     // visible, for a moment: after it has landed.
+    //
+    // What it shows is only what a player knows. The lighthouse beam that
+    // points at Pack-a-Punch can't be seen from everywhere, so a landing is
+    // only shown once a player has been near that spot (RevealDistance), or
+    // the player clicks the spot's chip to say "it's here". Likewise it only
+    // shows "moving" if a player was near when it sank. Otherwise the panel
+    // keeps showing where it was last seen.
     public class PackAPunchTracker
     {
         public const string MapId = "zombie_coast";
@@ -26,6 +33,20 @@ namespace BoxAverageTracker
         private const double LandedAfterSeconds = 1.5;
         private const float StillDistance = 4f;
         private const float SameSpotDistance = 200f;
+        // A player this close to a spot can see the machine there.
+        private const float RevealDistance = 750f;
+
+        // What the player knows (all the panel shows).
+        private string m_ShownHere;   // seen landed here
+        private string m_ShownLeft;   // seen leaving here (moving)
+
+        // The player says Pack-a-Punch is at this spot (clicked its chip).
+        public void MarkHere(string name)
+        {
+            if (!SpotNames.Contains(name)) return;
+            m_ShownHere = name;
+            m_ShownLeft = null;
+        }
 
         private class Spot { public float X, Y, Z; public string Name; }
 
@@ -49,6 +70,8 @@ namespace BoxAverageTracker
             m_HavePosition = false;
             m_SawRise = false;
             m_SeenBeforePower = false;
+            m_ShownHere = null;
+            m_ShownLeft = null;
         }
 
         // Returns the line to show ("" when not on Call of the Dead).
@@ -69,12 +92,11 @@ namespace BoxAverageTracker
             if (mapId != MapId) { Title = ""; return text; }
             // Tracking starts with power: Pack-a-Punch first comes up then.
             if (!powerOn) { Title = "Pack-a-Punch comes out after power"; return text; }
-
-            Title = m_Current != null ? "Pack-a-Punch at " + m_Current.Name
-                : m_LastLanded != null ? "Pack-a-Punch moving"
-                : "Pack-a-Punch coming up";
-            HereName = m_Current?.Name;
-            LeftName = m_Current == null ? m_LastLanded?.Name : null;
+            Title = m_ShownHere != null ? "Pack-a-Punch at " + m_ShownHere
+                : m_ShownLeft != null ? "Pack-a-Punch moving"
+                : "Pack-a-Punch not seen yet";
+            HereName = m_ShownHere;
+            LeftName = m_ShownHere == null ? m_ShownLeft : null;
             return text;
         }
 
@@ -134,15 +156,34 @@ namespace BoxAverageTracker
             {
                 return "Pack-a-Punch: comes out after power";
             }
+
+            // Only what a player near enough could see.
+            var players = entities.Where(e => e.Number < 4).ToList();
+            bool Near(string name)
+            {
+                var spot = m_Spots.FirstOrDefault(sp => sp.Name == name);
+                return spot != null && players.Any(p => (p.X - spot.X) * (p.X - spot.X) + (p.Y - spot.Y) * (p.Y - spot.Y) <= RevealDistance * RevealDistance);
+            }
             if (m_Current != null)
             {
-                return "Pack-a-Punch: " + m_Current.Name + "  ·  next: " + Others(m_Current);
+                if (m_ShownHere != m_Current.Name && Near(m_Current.Name)) { m_ShownHere = m_Current.Name; m_ShownLeft = null; }
             }
-            if (m_LastLanded == null)
+            else if (m_ShownHere != null && Near(m_ShownHere) && m_LastLanded != null && m_LastLanded.Name == m_ShownHere)
             {
-                return "Pack-a-Punch: moving  ·  can land at any of the " + SpotCount + " spots";
+                // Seen sinking (or gone) where it was.
+                m_ShownLeft = m_ShownHere;
+                m_ShownHere = null;
             }
-            return "Pack-a-Punch: moving (left " + m_LastLanded.Name + ")  ·  can land at: " + Others(m_LastLanded);
+
+            if (m_ShownHere != null)
+            {
+                return "Pack-a-Punch: " + m_ShownHere + "  ·  next: " + string.Join(", ", SpotNames.Where(n => n != m_ShownHere));
+            }
+            if (m_ShownLeft != null)
+            {
+                return "Pack-a-Punch: moving (left " + m_ShownLeft + ")  ·  can land at: " + string.Join(", ", SpotNames.Where(n => n != m_ShownLeft));
+            }
+            return "Pack-a-Punch: not seen yet";
         }
 
         private string Others(Spot from)
@@ -212,9 +253,13 @@ namespace BoxAverageTracker
                 m_PapShown = text;
                 PapStatus = text;
                 var chips = PackAPunchTracker.SpotNames.Select(n =>
-                    n == m_Pap.HereName ? HereChip(n)                       // orange: it's here, so not next
-                    : n == m_Pap.LeftName ? CycleEntry.Chip(n, "current")    // grey: moving or gone from here
-                    : CycleEntry.Chip(n, "next")).ToList();
+                {
+                    var c = n == m_Pap.HereName ? HereChip(n)                       // orange: it's here, so not next
+                        : n == m_Pap.LeftName ? CycleEntry.Chip(n, "current")    // grey: moving or gone from here
+                        : CycleEntry.Chip(n, "next");
+                    c.Key = "pap:" + n; // click: "Pack-a-Punch is here"
+                    return c;
+                }).ToList();
                 if (m_Pap.Title.Length == 0) chips.Clear();
                 Dispatcher.Invoke(() =>
                 {
@@ -222,6 +267,24 @@ namespace BoxAverageTracker
                     SetValue(PapEntriesProperty, new ObservableCollection<CycleEntry>(chips));
                 });
             }
+        }
+
+        // Click a Pack-a-Punch spot: the player saw it there.
+        private void PapChipClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (!(sender is FrameworkElement el && el.DataContext is CycleEntry chip && chip.Key != null && chip.Key.StartsWith("pap:"))) return;
+            e.Handled = true; // not a window drag
+            string name = chip.Key.Substring(4);
+            if (IsShowingHostData) { SendToHost("DO papseen " + name); return; }
+            MarkPapHere(name);
+        }
+
+        private void MarkPapHere(string name)
+        {
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
+                m_Pap.MarkHere(name);
+                m_PapShown = null;
+            } });
         }
 
         private void ResetPap()
