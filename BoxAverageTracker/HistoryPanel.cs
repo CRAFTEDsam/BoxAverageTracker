@@ -36,12 +36,14 @@ namespace BoxAverageTracker
         private void PublishDropHistory()
         {
             var items = m_Drops.Cycle.History();
-            string sig = string.Join(",", items.Select(h => h.Index + h.Powerup + h.Round + h.Kind));
+            string special = m_Drops.SpecialRoundsLine(m_CycleMapId);
+            string sig = string.Join(",", items.Select(h => h.Index + h.Powerup + h.Round + h.Kind)) + "|" + special;
             if (sig == m_DropHistoryShown) return;
             m_DropHistoryShown = sig;
             m_DropHistoryText = items.GroupBy(h => h.Round).OrderBy(g => g.Key).Select(g =>
                 (g.Key > 0 ? "Round " + g.Key : "Round ?") + ": " + string.Join(", ", g.Select(h => DropWatcher.Pretty(h.Powerup)
                     + (h.Kind == "maybe" ? " (George's or the cycle's)" : h.Kind == "george" ? " (George's)" : "")))).ToList();
+            m_SpecialHistoryText = special;
             WriteHistoryFile();
 
             var rows = items.GroupBy(h => h.Round).OrderByDescending(g => g.Key).Select(g => new HistoryRow
@@ -111,7 +113,8 @@ namespace BoxAverageTracker
         // ------------------------------------------------------------------
         private readonly object m_HistoryFileLock = new object();
         private List<string> m_DropHistoryText = new List<string>(), m_BoxHistoryText = new List<string>();
-        private string m_HistoryFile, m_HistoryMap;
+        private string m_HistoryFile, m_HistoryMap, m_SpecialHistoryText;
+        private const int GameHistoryFilesKept = 2; // this game and the one before
         private DateTime m_HistoryStart;
 
         private static readonly Dictionary<string, string> MapNames = new Dictionary<string, string>
@@ -133,6 +136,7 @@ namespace BoxAverageTracker
                 m_HistoryStart = DateTime.Now;
                 m_DropHistoryText = new List<string>();
                 m_BoxHistoryText = new List<string>();
+                m_SpecialHistoryText = null;
             }
             m_DropHistoryShown = null;
             m_BoxHistoryShown = null;
@@ -151,6 +155,7 @@ namespace BoxAverageTracker
                         string folder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Game history");
                         System.IO.Directory.CreateDirectory(folder);
                         m_HistoryFile = System.IO.Path.Combine(folder, map + " " + m_HistoryStart.ToString("yyyy-MM-dd_HH-mm-ss") + ".txt");
+                        DeleteOldGameHistory(folder, m_HistoryFile);
                     }
                     var lines = new List<string>
                     {
@@ -161,6 +166,12 @@ namespace BoxAverageTracker
                         "DROPS (oldest first)",
                     };
                     lines.AddRange(m_DropHistoryText.Count > 0 ? m_DropHistoryText : new List<string> { "none yet" });
+                    if (m_SpecialHistoryText != null)
+                    {
+                        lines.Add("");
+                        lines.Add("SPECIAL ROUNDS (their Max Ammos are not in the drops above)");
+                        lines.Add(m_SpecialHistoryText);
+                    }
                     lines.Add("");
                     lines.Add("BOX ORDER");
                     lines.AddRange(m_BoxHistoryText.Count > 0 ? m_BoxHistoryText : new List<string> { "none yet" });
@@ -170,6 +181,27 @@ namespace BoxAverageTracker
                 {
                     Console.WriteLine(ex); // a locked or read-only folder: the panel still works
                 }
+            }
+        }
+
+        // Only the newest games are kept: when a new game's file is made, the
+        // older ones go, so the folder never holds more than GameHistoryFilesKept.
+        private static void DeleteOldGameHistory(string folder, string newFile)
+        {
+            try
+            {
+                var old = new System.IO.DirectoryInfo(folder).GetFiles("*.txt")
+                    .Where(f => !string.Equals(f.FullName, System.IO.Path.GetFullPath(newFile), StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(f => f.CreationTimeUtc)
+                    .Skip(GameHistoryFilesKept - 1);
+                foreach (var f in old)
+                {
+                    try { f.Delete(); } catch (Exception ex) { Console.WriteLine(ex); }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
             }
         }
 

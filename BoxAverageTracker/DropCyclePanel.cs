@@ -950,6 +950,17 @@ namespace BoxAverageTracker
             m_PerkChecked = true;
         }
 
+        // For the game history file: "Dog rounds: 6, 11, 15" (rounds the
+        // special enemies were seen, which every player sees too), or null
+        // on a map without special rounds.
+        public string SpecialRoundsLine(string mapId)
+        {
+            if (!SpecialEnemy.TryGetValue(mapId ?? "", out string[] special)) return null;
+            var rounds = m_SpecialEnemyRounds.Where(r => !m_NormalEnemyRounds.Contains(r)).OrderBy(r => r).ToList();
+            string kind = char.ToUpper(special[1][0]) + special[1].Substring(1) + " rounds: ";
+            return kind + (rounds.Count == 0 ? "none yet" : string.Join(", ", rounds));
+        }
+
         private int LastSpecialRound()
         {
             int last = 0;
