@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -137,6 +137,7 @@ namespace BoxAverageTracker
             ScanHud(time);
             ScanPlayers(time);
             ScanClient(time);
+            ScanScreen(time);
         }
 
         private void ScanHud(int time)
@@ -200,6 +201,41 @@ namespace BoxAverageTracker
             m_Client = client;
             m_ClientLoggedAt = time;
             Line(time, "CLIENT\t" + Convert.ToBase64String(client));
+        }
+
+        // The host's screen state, to check the special-round signals: the
+        // renderer's fog (SpecialRoundSignals), the ai_meleeRange setting,
+        // and the client's naked vision set (cg + 3 * 0x2A0 + 0xC90A8).
+        private byte[] m_Fog, m_Vision;
+        private float m_Melee = float.NaN;
+        private int m_ScreenLoggedAt = int.MinValue;
+
+        private void ScanScreen(int time)
+        {
+            if (time - m_ScreenLoggedAt < 250) return;
+            m_ScreenLoggedAt = time;
+            byte[] fog = T5Entities.ReadBytes(0x0396E664, 0x194);
+            if (fog != null && (m_Fog == null || !Same(m_Fog, fog)))
+            {
+                m_Fog = fog;
+                var sb = new StringBuilder();
+                for (int o = 0x50; o < 0xA0; o += 4) sb.Append(BitConverter.ToSingle(fog, o).ToString("0.######", CultureInfo.InvariantCulture)).Append(' ');
+                Line(time, "FOG\t" + sb.ToString().Trim() + "\t" + Convert.ToBase64String(fog));
+            }
+            int dvar = BoxTracker.ReadInt(0x01BF13CC);
+            byte[] mv = dvar != 0 ? T5Entities.ReadBytes(dvar + 0x18, 4) : null;
+            if (mv != null)
+            {
+                float melee = BitConverter.ToSingle(mv, 0);
+                if (!(melee == m_Melee)) { m_Melee = melee; Line(time, "MELEE\t" + melee.ToString("0.##", CultureInfo.InvariantCulture)); }
+            }
+            int cg = BoxTracker.ReadInt(0x02FF5354);
+            byte[] vision = cg != 0 ? T5Entities.ReadBytes(cg + 3 * 0x2A0 + 0xC90A8, 0x2A0) : null;
+            if (vision != null && (m_Vision == null || !Same(m_Vision, vision)))
+            {
+                m_Vision = vision;
+                Line(time, "VISION\t" + Convert.ToBase64String(vision));
+            }
         }
 
         private static bool Same(byte[] a, byte[] b)

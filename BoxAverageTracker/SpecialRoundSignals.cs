@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+
+namespace BoxAverageTracker
+{
+    // Special rounds without the entity list, from what changes on the
+    // player's own side when one starts:
+    //  1. Fog (main signal): every dog round on Kino, Der Riese and Shi No
+    //     Numa, and every monkey round on Ascension, sets its own fog on each
+    //     player's screen (the maps' client scripts, setVolFog). The fog the
+    //     host's screen was last given is read from the renderer's fog slot,
+    //     and matched against each map's special-round fog.
+    //       R_SetVolFog 0x6ED370: per local client 0x0396E664 + n * 0x194,
+    //       the scripted fog's values stored at +0x58 .. +0x9C.
+    //  2. Melee range (backup): dog rounds set the ai_meleeRange setting
+    //     (_zombiemode_ai_dogs.gsc dog_round_start) to 120 on Kino, 130 on
+    //     Der Riese, 100 elsewhere; afterwards it is 100. So on Kino and Der
+    //     Riese it is exact; on Shi No Numa only the first dog round shows
+    //     (64 before it, 100 for good after).
+    //       Dvar pointer at 0x01BF13CC (registered at 0x7E1AF9), value +0x18.
+    //  3. The "Special round" button on the panel (manual, e.g. Five's thief
+    //     rounds, which only change the screen tint).
+    // Nothing here reads the entity list or the name lists.
+    public class SpecialRoundSignals
+    {
+        private const int FogStateAddress = 0x0396E664;
+        private const int FogSlotOffset = 0x50, FogSlotSize = 0x50;
+        private const int MeleeRangeDvarPointer = 0x01BF13CC;
+        private const int DvarValueOffset = 0x18;
+
+        // Each map's special-round fog (start distance, halfway distance,
+        // colour r, g, b), from its client script.
+        private static readonly Dictionary<string, float[]> SpecialFog = new Dictionary<string, float[]>
+        {
+            { "zombie_theater",      new[] { 0f, 302.622f, 0.458824f, 0.556863f, 0.619608f } },   // zombie_theater_fx.csc dog_start
+            { "zombie_cod5_factory", new[] { 229f, 200f, 0.050f, 0.066f, 0.100f } },             // zombie_cod5_factory_fx.csc dog_start
+            { "zombie_cod5_sumpf",   new[] { 729.34f, 971.99f, 0.58f, 0.60f, 0.56f } },           // zombie_cod5_sumpf_fx.csc dog_start
+            { "zombie_cosmodrome",   new[] { 335.113f, 512.821f, 0.231373f, 0.176471f, 0.254902f } }, // zombie_cosmodrome.csc set_fog("monkey")
+        };
+
+        private float m_LastMelee = float.NaN;
+
+        public void Reset()
+        {
+            m_LastMelee = float.NaN;
+        }
+
+        // True while a special round shows on the host's screen or settings
+        // (on Shi No Numa's melee backup: at the moment the first one starts).
+        public bool SpecialNow(string mapId)
+        {
+            bool fog = FogMatches(mapId);
+            bool melee = MeleeSaysSpecial(mapId);
+            return fog || melee;
+        }
+
+        private static bool FogMatches(string mapId)
+        {
+            if (mapId == null || !SpecialFog.TryGetValue(mapId, out float[] want)) return false;
+            byte[] slot = T5Entities.ReadBytes(FogStateAddress + FogSlotOffset, FogSlotSize);
+            if (slot == null) return false;
+            var have = new List<float>();
+            for (int o = 0; o + 4 <= slot.Length; o += 4) have.Add(BitConverter.ToSingle(slot, o));
+            // Every value of the special fog must be there (the halfway
+            // distance and colour are what tell it apart from the map's others).
+            foreach (float w in want)
+            {
+                if (w == 0f) continue; // a zero matches too much
+                bool found = false;
+                foreach (float h in have)
+                {
+                    if (Math.Abs(h - w) <= Math.Max(0.0005f, Math.Abs(w) * 0.0005f)) { found = true; break; }
+                }
+                if (!found) return false;
+            }
+            return true;
+        }
+
+        private bool MeleeSaysSpecial(string mapId)
+        {
+            int dvar = BoxTracker.ReadInt(MeleeRangeDvarPointer);
+            if (dvar == 0) return false;
+            byte[] v = T5Entities.ReadBytes(dvar + DvarValueOffset, 4);
+            if (v == null) return false;
+            float value = BitConverter.ToSingle(v, 0);
+            if (float.IsNaN(value) || value < 0 || value > 1000) return false;
+            float last = m_LastMelee;
+            m_LastMelee = value;
+            switch (mapId)
+            {
+                case "zombie_theater": return Math.Abs(value - 120f) < 0.5f;
+                case "zombie_cod5_factory": return Math.Abs(value - 130f) < 0.5f;
+                case "zombie_cod5_sumpf":
+                    // Only the first dog round: 64 until it starts, 100 for
+                    // good after; the change itself marks that round.
+                    return !float.IsNaN(last) && last < 99f && Math.Abs(value - 100f) < 0.5f;
+                default: return false;
+            }
+        }
+    }
+}

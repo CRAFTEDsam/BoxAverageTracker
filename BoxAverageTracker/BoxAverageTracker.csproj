@@ -142,6 +142,7 @@
     <Compile Include="BoxSpotPositions.cs" />
     <Compile Include="BoxHitWatcher.cs" />
     <Compile Include="MemoryRules.cs" />
+    <Compile Include="SpecialRoundSignals.cs" />
     <Compile Include="CyclePanelsUi.cs" />
     <Compile Include="PanelOptions.cs" />
     <Compile Include="Converters.cs" />

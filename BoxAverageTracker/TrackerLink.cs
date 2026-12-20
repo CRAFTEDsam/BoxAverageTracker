@@ -313,6 +313,7 @@ namespace BoxAverageTracker
                 case "dropremove": if (a.Length == 2 && Powerup(a[1])) RemoveDropClicked(a[1]); break;
                 case "dropsleft": if (a.Length == 2 && Delta(a[1], out int dl)) AdjustDropsLeft(dl); break;
                 case "george": if (a.Length == 2 && Delta(a[1], out int g)) ShiftGeorgeRound(g); break;
+                case "special": if (a.Length == 1) ToggleSpecialRound(); break;
                 case "histremove": if (a.Length == 2 && Index(a[1], out int hr)) FixHistory(w => w.RemoveHistory(hr)); break;
                 case "histgeorge": if (a.Length == 2 && m_CycleMapId == "zombie_coast" && Index(a[1], out int hg)) FixHistory(w => w.MarkGeorgeHistory(hg)); break;
                 case "histinsert": if (a.Length == 3 && Index(a[1], out int hi) && Powerup(a[2])) FixHistory(w => w.InsertHistory(hi, a[2])); break;

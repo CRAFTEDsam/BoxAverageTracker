@@ -630,6 +630,7 @@
 			<ItemsControl ItemsSource="{Binding SpecialRows}" ItemTemplate="{StaticResource RowTemplate}"/>
 			<StackPanel Orientation="Vertical">
 				<TextBlock FontWeight="SemiBold" Text="{Binding SpecialNote}" FontSize="12.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding SpecialNote, Converter={StaticResource TextToVis}}"/>
+				<Button Content="Special round now (click again to undo)" Click="SpecialRoundClick" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="10,3" FontSize="12.5" Background="#23282A" Foreground="#C9CFCD" BorderBrush="#3A4245" Cursor="Hand" ToolTip="Marks the current round as a special round (or unmarks it), for when the tracker can't tell on its own, e.g. Five's thief rounds."/>
 			</StackPanel>
 		</StackPanel>
 	</StackPanel>

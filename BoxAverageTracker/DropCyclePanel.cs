@@ -807,6 +807,36 @@ namespace BoxAverageTracker
             return true;
         }
 
+        // Without the entity list (SpecialRoundSignals, the panel button).
+        public bool HasSpecialRounds(string mapId) => SpecialEnemy.ContainsKey(mapId ?? "");
+        public bool IsSpecialRound(int round) => m_SpecialEnemyRounds.Contains(round) && !m_NormalEnemyRounds.Contains(round);
+
+        public void NoteSpecialRound(int round)
+        {
+            if (round <= 0) return;
+            m_SpecialLastSeen = DateTime.UtcNow;
+            m_SpecialEnemyRounds.Add(round);
+            m_NormalEnemyRounds.Remove(round);
+        }
+
+        public void NoteNormalRound(int round)
+        {
+            if (round > 0 && !m_SpecialEnemyRounds.Contains(round)) m_NormalEnemyRounds.Add(round);
+        }
+
+        // The panel button: this round was (or wasn't) a special round.
+        public void ToggleSpecialRound(int round)
+        {
+            if (round <= 0) return;
+            if (IsSpecialRound(round))
+            {
+                m_SpecialEnemyRounds.Remove(round);
+                m_NormalEnemyRounds.Add(round);
+                m_SpecialLastSeen = DateTime.MinValue;
+            }
+            else NoteSpecialRound(round);
+        }
+
         private void TrackSpecialEnemies(List<T5Entity> entities, T5NameCache names, string mapId, int round, DateTime now)
         {
             if (!SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
@@ -1499,6 +1529,20 @@ namespace BoxAverageTracker
         }
 
         // - / + next to "Last George max": move the last George max a round.
+        // "Special round" on the special rounds panel: marks this round as a
+        // special round (dogs, monkeys, thief), or unmarks it.
+        private void SpecialRoundClick(object sender, RoutedEventArgs e) => ToggleSpecialRound();
+
+        private void ToggleSpecialRound()
+        {
+            if (IsShowingHostData) { SendToHost("DO special"); return; }
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
+                m_Drops.ToggleSpecialRound(m_Round);
+                m_SpecialShown = null;
+                PublishDropCycle(m_CycleMapId);
+            } });
+        }
+
         private void GeorgeRoundMinusClick(object sender, RoutedEventArgs e) => ShiftGeorgeRound(-1);
         private void GeorgeRoundPlusClick(object sender, RoutedEventArgs e) => ShiftGeorgeRound(+1);
 

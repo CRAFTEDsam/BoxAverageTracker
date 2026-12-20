@@ -412,6 +412,8 @@ namespace BoxAverageTracker
                 NoteQuickRevive(T5Round.QuickReviveIconSeen);
             }
 
+            UpdateSpecialSignals(mapId);
+
             if (m_BoxCycle.LoadSpots(mapId))
             {
                 foreach (var ev in m_BoxHits.Tick(mapId))
@@ -428,6 +430,34 @@ namespace BoxAverageTracker
         private int m_Round = 0;
         private int m_RoundReadTick = 0;
         private readonly BoxHitWatcher m_BoxHits = new BoxHitWatcher();
+        private readonly SpecialRoundSignals m_SpecialSignals = new SpecialRoundSignals();
+        private int m_SpecialRoundSeen = -1;
+        private DateTime m_RoundStartedAt = DateTime.MinValue;
+        private int m_RoundStartedFor = -1;
+        // A round with no special-round signal this long after it started
+        // counts as a normal round (special rounds show from their start).
+        private const double NormalRoundAfterSeconds = 25.0;
+
+        private void UpdateSpecialSignals(string mapId)
+        {
+            int round = m_Round;
+            if (round <= 0) return;
+            if (round != m_RoundStartedFor) { m_RoundStartedFor = round; m_RoundStartedAt = DateTime.UtcNow; }
+            bool special = m_SpecialSignals.SpecialNow(mapId);
+            lock (m_DropsLock)
+            {
+                if (!m_Drops.HasSpecialRounds(mapId)) return;
+                if (special)
+                {
+                    m_Drops.NoteSpecialRound(round);
+                    m_SpecialRoundSeen = round;
+                }
+                else if (m_SpecialRoundSeen != round && (DateTime.UtcNow - m_RoundStartedAt).TotalSeconds >= NormalRoundAfterSeconds)
+                {
+                    m_Drops.NoteNormalRound(round);
+                }
+            }
+        }
 
         // Game time (as read by T5.TimeCount) below which the tracker counts
         // as having watched the game from its start.
@@ -438,6 +468,9 @@ namespace BoxAverageTracker
             m_Round = 0;
             m_BoxCycle.Reset();
             m_BoxHits.Reset();
+            m_SpecialSignals.Reset();
+            m_SpecialRoundSeen = -1;
+            m_RoundStartedFor = -1;
             m_CycleNames.Clear();
             ClearDropCycleDisplay(status);
             m_BoxCycleShown = null;
