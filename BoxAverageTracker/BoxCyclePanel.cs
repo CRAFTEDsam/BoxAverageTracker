@@ -154,6 +154,7 @@ namespace BoxAverageTracker
                 case "maybe": e.Color = MainWindow.ChipMaybeText; e.Background = MainWindow.ChipMaybeBack; break;
                 case "here": e.Color = MainWindow.ChipLaterText; e.Background = MainWindow.ChipLaterBack; break; // box / Pack-a-Punch spot it's at now
                 case "current": e.Color = MainWindow.ChipCurrentText; e.Background = MainWindow.ChipCurrentBack; break;
+                case "notyet": e.Color = MainWindow.ChipCurrentText; e.Background = MainWindow.ChipCurrentBack; e.Opacity = 0.4; break; // can't drop yet
                 default: e.Kind = "next"; e.Color = MainWindow.ChipNextText; e.Background = MainWindow.ChipNextBack; break;
             }
             return e;
