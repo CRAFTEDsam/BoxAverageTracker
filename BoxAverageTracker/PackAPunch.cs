@@ -56,6 +56,10 @@ namespace BoxAverageTracker
         // What the player knows (all the panel shows).
         private string m_ShownHere;   // seen landed here
         private string m_ShownLeft;   // seen leaving here (moving)
+        // Moving / landed are heard (sound cues), so always shown; only the
+        // spot needs sight.
+        private bool m_ShownMoving;   // it's moving (spot it left in m_ShownLeft, if known)
+        private bool m_ShownLanded;   // it has landed, spot not seen
 
         // The player says Pack-a-Punch is at this spot (clicked its chip).
         public void MarkHere(string name)
@@ -63,6 +67,8 @@ namespace BoxAverageTracker
             if (!SpotNames.Contains(name)) return;
             m_ShownHere = name;
             m_ShownLeft = null;
+            m_ShownMoving = false;
+            m_ShownLanded = false;
         }
 
         private class Spot { public float X, Y, Z; public string Name; }
@@ -90,6 +96,8 @@ namespace BoxAverageTracker
             m_ShownHere = null;
             m_ShownLeft = null;
             m_OutsideSince = DateTime.MaxValue;
+            m_ShownMoving = false;
+            m_ShownLanded = false;
         }
 
         // Returns the line to show ("" when not on Call of the Dead).
@@ -111,7 +119,8 @@ namespace BoxAverageTracker
             // Tracking starts with power: Pack-a-Punch first comes up then.
             if (!powerOn) { Title = "Pack-a-Punch comes out after power"; return text; }
             Title = m_ShownHere != null ? "Pack-a-Punch at " + m_ShownHere
-                : m_ShownLeft != null ? "Pack-a-Punch moving"
+                : m_ShownMoving ? "Pack-a-Punch moving"
+                : m_ShownLanded ? "Pack-a-Punch landed (spot not seen)"
                 : "Pack-a-Punch not seen yet";
             HereName = m_ShownHere;
             LeftName = m_ShownHere == null ? m_ShownLeft : null;
@@ -194,22 +203,38 @@ namespace BoxAverageTracker
 
             if (m_Current != null)
             {
-                if (m_ShownHere != m_Current.Name && canSeeLanding) { m_ShownHere = m_Current.Name; m_ShownLeft = null; }
+                if (m_ShownHere != m_Current.Name && canSeeLanding)
+                {
+                    m_ShownHere = m_Current.Name; m_ShownLeft = null; m_ShownMoving = false; m_ShownLanded = false;
+                }
+                else if (m_ShownHere != m_Current.Name && m_ShownMoving)
+                {
+                    // Heard it land, spot not seen.
+                    m_ShownMoving = false; m_ShownLanded = true; m_ShownHere = null;
+                }
             }
-            else if (m_ShownHere != null && m_LastLanded != null && m_LastLanded.Name == m_ShownHere)
+            else if (m_LastLanded != null && !m_ShownMoving)
             {
-                // It sank from the spot shown: shown wherever the players are.
-                m_ShownLeft = m_ShownHere;
+                // Heard it sink. Name the spot it left only if that was seen.
+                m_ShownLeft = m_ShownHere == m_LastLanded.Name ? m_ShownHere : null;
                 m_ShownHere = null;
+                m_ShownMoving = true;
+                m_ShownLanded = false;
             }
 
             if (m_ShownHere != null)
             {
                 return "Pack-a-Punch: " + m_ShownHere + "  ·  next: " + string.Join(", ", SpotNames.Where(n => n != m_ShownHere));
             }
-            if (m_ShownLeft != null)
+            if (m_ShownMoving)
             {
-                return "Pack-a-Punch: moving (left " + m_ShownLeft + ")  ·  can land at: " + string.Join(", ", SpotNames.Where(n => n != m_ShownLeft));
+                return m_ShownLeft != null
+                    ? "Pack-a-Punch: moving (left " + m_ShownLeft + ")  ·  can land at: " + string.Join(", ", SpotNames.Where(n => n != m_ShownLeft))
+                    : "Pack-a-Punch: moving";
+            }
+            if (m_ShownLanded)
+            {
+                return "Pack-a-Punch: landed, spot not seen" + (m_ShownLeft != null ? "  ·  not at " + m_ShownLeft : "");
             }
             return "Pack-a-Punch: not seen yet";
         }
