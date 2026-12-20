@@ -734,6 +734,7 @@ namespace BoxAverageTracker
         {
             ListMaps.ContextMenu = ContextMenu = (ContextMenu)Resources["MainMenu"];
             LoadApplicationConfig();
+            CheckForUpdatesAtLaunch();
             ResetTracking();
             StartCycleWatcher();
 
@@ -1637,7 +1638,7 @@ namespace BoxAverageTracker
 
         private void AboutClick(object sender, RoutedEventArgs e)
         {
-            System.Windows.Forms.MessageBox.Show("T5 Complete Tracker (T5CT) v1.0 by CRAFTEDsam\nBased on Box Average Tracker 2.3 by Evelyn", "About", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Information);
+            System.Windows.Forms.MessageBox.Show("T5 Complete Tracker (T5CT) " + AppVersionText + " by CRAFTEDsam\nBased on Box Average Tracker 2.3 by Evelyn", "About", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Information);
         }
 
         string GetConfigValue(string[] configText, string key, string defaultValue)

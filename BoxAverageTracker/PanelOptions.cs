@@ -21,6 +21,7 @@ namespace BoxAverageTracker
         public static DependencyProperty OptSpecialProperty = SavedOption("OptSpecial", true);
         public static DependencyProperty OptMoonRoundProperty = SavedOption("OptMoonRound", true);
         public static DependencyProperty OptLegendProperty = SavedOption("OptLegend", true);
+        public static DependencyProperty OptCheckUpdatesProperty = SavedOption("OptCheckUpdates", true); // UpdateCheck.cs
         // Evelyn's original layout (her fonts per stat) instead of the panel design.
         public static DependencyProperty ClassicLayoutProperty = SavedOption("ClassicLayout", false);
 
@@ -35,6 +36,7 @@ namespace BoxAverageTracker
             (OptSpecialProperty, "OptSpecial"),
             (OptMoonRoundProperty, "OptMoonRound"),
             (OptLegendProperty, "OptLegend"),
+            (OptCheckUpdatesProperty, "OptCheckUpdates"),
             (ClassicLayoutProperty, "ClassicLayout"),
             (OptDropHistoryProperty, "OptDropHistory"),
             (OptBoxHistoryProperty, "OptBoxHistory"),

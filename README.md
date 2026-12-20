@@ -98,6 +98,9 @@ Each game writes a text file to the **Game history** folder next to the exe: dro
 - The window fits any shape. Drag it tall and narrow, square, or short and wide like a stream banner, and the sections rearrange into columns.
 - Auto-fit height, *Reset window size*, and a toggle for every section (*Cycle panel options (BO1)*).
 
+### Update check
+When it starts, the tracker asks GitHub for the newest T5CT release. If there's a newer one, a green **Update available: vX.Y** shows at the top; click it to open the release page. It never downloads or installs anything on its own. Turn it off with *Check for updates at launch* in the menu.
+
 ### Co-op link (experimental)
 One player hosts, and their partners' trackers show the host's numbers live, like LiveSplit's linked timers.
 1. Both players join the same VPN (Radmin VPN, ZeroTier, Hamachi...).
