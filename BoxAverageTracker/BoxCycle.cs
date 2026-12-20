@@ -23,9 +23,9 @@ namespace BoxAverageTracker
                 { "start_chest3", "Weapon Testing" }, { "start_chest2", "Pig Research" }, { "start_chest", "Morgue" },
                 { "level1_chest", "Hallway" }, { "level1_chest2", "Conference Room" } } },
             { "zombie_cosmodrome", new Dictionary<string, string> {
-                { "start_chest", "Power" }, { "base_entry_chest", "PHD Lander" }, { "chest1", "Mule Kick" },
-                { "chest2", "Centrifuge" }, { "chest5", "Speed Cola Lander" }, { "chest6", "Pack-a-Punch" },
-                { "storage_area_chest", "Storage" }, { "warehouse_lander_chest", "Junkyard" } } },
+                { "start_chest", "Power" }, { "base_entry_chest", "PHD" }, { "chest1", "Mule Kick" },
+                { "chest2", "Centrifuge" }, { "chest5", "Speed" }, { "chest6", "PaP" },
+                { "storage_area_chest", "Stam" }, { "warehouse_lander_chest", "Clays" } } },
             { "zombie_coast", new Dictionary<string, string> {
                 { "residence_chest", "Lighthouse Station Roof" }, { "shiphouse_chest", "Ship Sun Deck" }, { "start_chest", "Mule Kick" },
                 { "beach_chest", "Spawn" }, { "lagoon_chest", "Boathouse" }, { "lighthouse_chest", "Lighthouse Level 4" } } },
