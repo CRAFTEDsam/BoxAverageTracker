@@ -56,7 +56,7 @@ The cycle rebuilds itself after every fix.
 
 ### Drop cycle (BO1)
 - The powerups still to come in the current cycle, as icons, with the per-round drop limit (4 a round, 3 on Der Riese).
-- A drop counts when a player was near it (192 units), picked it up, or you clicked it. A drop that times out with nobody near is ignored, as if it never dropped.
+- A drop counts when a player was near it (128 units), picked it up, or you clicked it. A drop that times out with nobody near is ignored, as if it never dropped.
 - Drops that never come from the cycle are left out automatically:
   - perk bottles, Bonfire Sales, bonus points
   - special round drops: dog rounds (Shi No Numa, Der Riese, Kino), monkey rounds (Ascension), thief rounds (Five)
