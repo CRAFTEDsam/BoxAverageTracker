@@ -1,4 +1,4 @@
-import sys, math, json
+import sys, math, json, statistics
 from collections import defaultdict, deque
 
 # Builds the Call of the Dead blind-area grid from walked recordings.
@@ -13,6 +13,9 @@ PLAYER = 72
 BELOW, ABOVE = PLAYER * 0.5, PLAYER * 2.5
 FLOOR_GAP = 60        # heights further apart than this are separate floors
 SKIP = {"stam hut"}   # one point by mistake (re-recorded as "stam hut correct")
+# (area, which of its points, lowest height of the upper level): the PHD
+# area was walked on its upper level and jumped down to the ground below.
+DROP_DOWN = [("floor 2 and phd", lambda x, y, z: z < 390 and y < 1200, 330)]
 
 src, out_cs, out_json = sys.argv[1], sys.argv[2], sys.argv[3]
 areas = defaultdict(list)
@@ -31,11 +34,8 @@ for line in open(src, encoding="utf-8"):
 def cell(v):
     return int(math.floor(v / CELL))
 
-cellz = defaultdict(list)   # (cx, cy) -> heights
-per_area_cells = {}
-reach = int(math.ceil(BUFFER / CELL)) + 1
-for name in order:
-    pts = areas[name]
+def mark(pts):
+    """Cells within BUFFER of the walked points, plus cells they enclose."""
     marked = defaultdict(list)
     for (x, y, z) in pts:
         cx, cy = cell(x), cell(y)
@@ -68,6 +68,14 @@ for name in order:
                 zs = [best[2]]
             marked[(gx, gy)] = zs
             holes += 1
+    return marked, holes
+
+cellz = defaultdict(list)   # (cx, cy) -> heights
+per_area_cells = {}
+reach = int(math.ceil(BUFFER / CELL)) + 1
+for name in order:
+    pts = areas[name]
+    marked, holes = mark(pts)
     per_area_cells[name] = set(marked)
     for c, zs in marked.items():
         cellz[c].extend(zs)
@@ -93,6 +101,29 @@ def intervals(zs):
     return [(int(math.floor(a)), int(math.ceil(b))) for a, b in out]
 
 cells = {c: intervals(zs) for c, zs in cellz.items()}
+
+# Drop-down areas: an upper level the player jumps off down to a lower one.
+# The whole footprint of both (upper and lower, with the buffer) is blind from
+# half a player below the lower floor to 2.5 players above the upper one,
+# even where there is no upper floor overhead (the open air of the drop).
+for (name, test, upper_from) in DROP_DOWN:
+    sub = [p for p in areas[name] if test(*p)]
+    marked, _ = mark(sub)
+    zs = [p[2] for p in sub]
+    lower = min(zs)
+    upper = statistics.median([z for z in zs if z >= upper_from])
+    lo, hi = int(math.floor(lower - BELOW)), int(math.ceil(upper + ABOVE))
+    for c in marked:
+        iv = sorted(cells.get(c, []) + [(lo, hi)])
+        merged = []
+        for a, b in iv:
+            if merged and a <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+            else:
+                merged.append((a, b))
+        cells[c] = merged
+        per_area_cells[name].add(c)
+    print(f"drop-down in {name}: {len(marked)} cells, heights {lo} to {hi}", file=sys.stderr)
 
 # Rows: "cy:cx0-cx1=z0~z1/z0~z1" runs of equal heights along x.
 rows = defaultdict(list)
