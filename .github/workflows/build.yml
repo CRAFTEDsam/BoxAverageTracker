@@ -2,7 +2,7 @@ name: Build exe
 
 on:
   push:
-    branches: [ build-exe ]
+    branches: [ build-exe, no-entity-list ]
   workflow_dispatch:
   release:
     types: [ published ]
