@@ -25,13 +25,14 @@ Unzip it anywhere and run `T5CT.exe`. Windows with .NET Framework 4.7.2 or later
 | Red, struck through | Already used this cycle |
 | Orange | Here now (box or Pack-a-Punch), or active right now: a Death Machine being held, or a Fire Sale that's on |
 | Blue | A George max |
-| Orange "(here)" | Where the box is (only once it has been hit there), and where Pack-a-Punch is |
+| Orange "(here)" | Where the box is (only once it has been hit there), and where Pack-a-Punch was last seen (only once a player has been near it, or you clicked it) |
 | Purple (Moon) | Box spot locked by a Hacker summon |
 
 ### Fixing a mistake by hand
 
 - **Click** a drop icon: you saw that drop but the tracker didn't (too far away). It's counted.
 - **Double-click** a drop icon: remove the last drop of that type (it wasn't from the cycle).
+- **Click** a Pack-a-Punch spot (Call of the Dead): you saw it there (for example the lighthouse beam pointing at it). Otherwise the tracker only shows where Pack-a-Punch landed once a player has been near that spot, and only shows it moving if a player saw it sink, since the beam can't be seen from everywhere.
 - **Drop history** (right-click → *Cycle panel options (BO1)* → *Drop history*): every counted drop by round. Double-click one to remove it, right-click to add a missed drop before it, or mark a Max Ammo as George's.
 - **Moon drops left**: the − / + buttons fix the count if a drop was missed or counted twice.
 
@@ -108,7 +109,7 @@ One player hosts, and their partners' trackers show the host's numbers live, lik
 3. Host: *Link with co-op partner* → *Host (share my tracker)*. Allow it through the firewall on private networks.
 4. Partner: *Link with co-op partner* → *Connect to host...* and enter the host's VPN IP.
 
-A partner can click anything the host's tracker shows, as if it were their own: drop icons (click / double-click), the *George max / Cycle max* question, the George − / +, Moon's drops left − / +, the drop history and *Finish setup*. Each click goes to the host's tracker, which does it and sends the result to everyone. What each player sees still follows their own menu choices. Only those clicks are accepted, and nothing sent over the link can touch the game. The host's tracker shows *Linked to N Partners*. The host's tracker takes it only while that same question is still open, and nothing sent over the link can touch the game. The default port is 47115 (`LinkPort=` in `ApplicationConfig.txt`).
+A partner can click anything the host's tracker shows, as if it were their own: drop icons (click / double-click), Pack-a-Punch spots, the *George max / Cycle max* question, the George − / +, Moon's drops left − / +, the drop history and *Finish setup*. Each click goes to the host's tracker, which does it and sends the result to everyone. What each player sees still follows their own menu choices. Only those clicks are accepted, and nothing sent over the link can touch the game. The host's tracker shows *Linked to N Partners*. The host's tracker takes it only while that same question is still open, and nothing sent over the link can touch the game. The default port is 47115 (`LinkPort=` in `ApplicationConfig.txt`).
 
 ---
 

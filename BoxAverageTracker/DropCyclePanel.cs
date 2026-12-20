@@ -1440,6 +1440,7 @@ namespace BoxAverageTracker
         // Double-click: the newest counted drop of that kind was not from the cycle.
         private void DropChipClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
+            if (sender is FrameworkElement pe && pe.DataContext is CycleEntry pc && pc.Key != null && pc.Key.StartsWith("pap:")) { PapChipClick(sender, e); return; }
             if (!(sender is FrameworkElement el && el.DataContext is CycleEntry chip && chip.Clickable && chip.Key != null)) return;
             e.Handled = true; // not a window drag
             string key = chip.Key;
