@@ -58,6 +58,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] Every cycle drop appears, including one you pick up the instant it spawns (e.g. a drop spawning inside you).
 - [ ] Drops that are **not** from the cycle are left out: special round Max Ammos, perk bottles, etc.
 - [ ] **Late pickup:** get a drop near you, leave a different one far away, get another near you, then go pick up the far one. The far one should go in between (check the drop history), not after.
+- [ ] **Call of the Dead, question open:** the drop icons and title don't change; each drop since shows under them in grey, in order ("Since then: …"). Answer, and the grey line goes and the icons show the updated cycle.
 - [ ] **Call of the Dead, two Max Ammos in a cycle (no shocked zombie):** the second counts with no question box, and the title doesn't jump to a confirmed new cycle; the next few drops settle whether a new cycle started.
 - [ ] **Carpenter (automatic):** no toggle. Carpenter is faded green until one drops this cycle (then red). With every other drop used, the title says "Next drop: Carpenter or new cycle". A Carpenter drop is counted on its own. In a game where Carpenter is skipped (keep windows boarded), the next cycle should still start correctly.
 - [ ] **Fire Sale and Death Machine are orange only while active** (a Fire Sale on, a Death Machine being held), whatever the cycle says, red or green otherwise. A skip they cause is not modelled: the cycle corrects itself a few drops later.

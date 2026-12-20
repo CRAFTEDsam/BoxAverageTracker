@@ -379,6 +379,7 @@ namespace BoxAverageTracker
             m_ZombiesStarted = false;
             m_ShockKills.Clear();
             ShockedMaxQuestions.Clear();
+            DropsWhileAsking.Clear();
             m_UnseenKillRounds.Clear();
             m_PerkRound = 0;
             m_PowerRoundPending = false;
@@ -759,6 +760,7 @@ namespace BoxAverageTracker
                 // drop picked up late isn't read as coming after later drops.
                 Cycle.OnDropAt(seen.Powerup, seen.AllowedAtSpawn, seen.Round, seen.Spawned, out bool used, out _);
                 if (used) m_DropsSinceReset++;
+                if (ShockedMaxQuestions.Count > 0) DropsWhileAsking.Add(Pretty(seen.Powerup));
                 LastEvent = Pretty(seen.Powerup);
             });
             return true;
@@ -845,6 +847,9 @@ namespace BoxAverageTracker
         // place in the order; Allowed: what could drop when it spawned.
         public class ShockedMaxQuestion { public DateTime Spawned; public int Round; public int[] Allowed; public string Reason; }
         public readonly List<ShockedMaxQuestion> ShockedMaxQuestions = new List<ShockedMaxQuestion>();
+        // Call of the Dead: drops counted while a question is open, in order.
+        // The icons wait for the answer; these are listed under them.
+        public readonly List<string> DropsWhileAsking = new List<string>();
 
         // The player's answer for the oldest question.
         public void AnswerShockedMax(bool george)
@@ -852,6 +857,7 @@ namespace BoxAverageTracker
             if (ShockedMaxQuestions.Count == 0) return;
             var q = ShockedMaxQuestions[0];
             ShockedMaxQuestions.RemoveAt(0);
+            if (ShockedMaxQuestions.Count == 0) DropsWhileAsking.Clear();
             if (george)
             {
                 Cycle.ConfirmGeorgeMax(q.Round);
@@ -1361,6 +1367,8 @@ namespace BoxAverageTracker
         private readonly DropWatcher m_Drops = new DropWatcher();
         private readonly object m_DropsLock = new object();
         private string m_DropCycleShown = null;
+        private List<CycleEntry> m_FrozenDropEntries;
+        private string m_FrozenDropTitle, m_FrozenDropStatus;
 
         private void ToggleShowDropCycle(object sender, RoutedEventArgs e)
         {
@@ -1417,6 +1425,7 @@ namespace BoxAverageTracker
             } });
         }
 
+        public static DependencyProperty DropsWhileAskingProperty = DependencyProperty.Register("DropsWhileAsking", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
         public static DependencyProperty ShockedMaxQuestionProperty = DependencyProperty.Register("ShockedMaxQuestion", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
 
         // Answer to "George max or cycle max?" for a shocked-zombie Max Ammo.
@@ -1560,10 +1569,28 @@ namespace BoxAverageTracker
             string moonDrops = moon ? m_Drops.MoonDropsText(mapId) : "";
 
             var questions = m_Drops.ShockedMaxQuestions;
+            // Call of the Dead: while a George max question is open the icons
+            // and title stay as they were; drops since are listed under them
+            // in grey, and everything updates once it's answered.
+            string whileAsking = "";
+            if (questions.Count > 0 && m_FrozenDropEntries != null)
+            {
+                entries = m_FrozenDropEntries;
+                dropTitle = m_FrozenDropTitle;
+                status = m_FrozenDropStatus;
+                if (m_Drops.DropsWhileAsking.Count > 0)
+                    whileAsking = "Since then: " + string.Join(", ", m_Drops.DropsWhileAsking);
+            }
+            else if (questions.Count == 0)
+            {
+                m_FrozenDropEntries = entries;
+                m_FrozenDropTitle = dropTitle;
+                m_FrozenDropStatus = status;
+            }
             string question = questions.Count == 0 ? ""
                 : "Max Ammo " + questions[0].Reason + " (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
 
-            string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + question + "|" + moon + teleported + moonDrops + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
+            string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + question + "|" + whileAsking + "|" + dropTitle + "|" + moon + teleported + moonDrops + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)
             {
                 return;
@@ -1578,6 +1605,7 @@ namespace BoxAverageTracker
             Dispatcher.Invoke(() =>
             {
                 SetValue(ShockedMaxQuestionProperty, question);
+                SetValue(DropsWhileAskingProperty, whileAsking);
                 SetValue(ShowMoonProperty, moon);
                 SetValue(MoonTeleportedProperty, teleported);
                 SetValue(MoonDropsProperty, moonDrops);
