@@ -77,6 +77,7 @@
 			</MenuItem>
 			<MenuItem Header="Check for updates at launch" IsCheckable="True" IsChecked="{Binding OptCheckUpdates, Mode=TwoWay}"/>
 			<MenuItem Header="Debug: log entities (BO1)" Click="ToggleEntityLogging" IsCheckable="True"/>
+			<MenuItem Header="Debug: save my position..." Click="SavePositionClick" IsCheckable="False"/>
 			<MenuItem Header="Counting..." Click="ShowCounting" IsCheckable="False"/>
 			<MenuItem Header="Trading..." Click="ShowTrading" IsCheckable="False"/>
 			<MenuItem Header="Reset this map's weapons to default" Click="ResetMapWeaponsClick" IsCheckable="False"/>
