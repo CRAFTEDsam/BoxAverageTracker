@@ -32,7 +32,7 @@ Unzip it anywhere and run `T5CT.exe`. Windows with .NET Framework 4.7.2 or later
 
 - **Click** a drop icon: you saw that drop but the tracker didn't (too far away). It's counted.
 - **Double-click** a drop icon: remove the last drop of that type (it wasn't from the cycle).
-- **Click** a Pack-a-Punch spot (Call of the Dead): you saw it there (for example the lighthouse beam pointing at it). Otherwise the tracker only shows where Pack-a-Punch landed once a player has been near that spot, and only shows it moving if a player saw it sink, since the beam can't be seen from everywhere.
+- **Click** a Pack-a-Punch spot (Call of the Dead): you saw it there (for example the lighthouse beam pointing at it). The tracker always shows when it's moving and when it has landed (you hear both), but only shows *where* it landed once a player could have seen it, since the lighthouse beam can't be seen from everywhere.
 - **Drop history** (right-click → *Cycle panel options (BO1)* → *Drop history*): every counted drop by round. Double-click one to remove it, right-click to add a missed drop before it, or mark a Max Ammo as George's.
 - **Moon drops left**: the − / + buttons fix the count if a drop was missed or counted twice.
 
