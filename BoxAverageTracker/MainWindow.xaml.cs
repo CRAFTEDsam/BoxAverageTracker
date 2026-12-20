@@ -1587,12 +1587,19 @@ namespace BoxAverageTracker
 
         private void ToggleSetupFinished(object sender, RoutedEventArgs e)
         {
+            if (IsShowingHostData && sender is MenuItem linked) { SendSetupToHost(linked.IsChecked); return; }
             if (sender is MenuItem menuItem) SetupFinished = menuItem.IsChecked;
         }
 
         // The "Finish setup" button at the top of the panel: flips the same setting.
+        // Clicking again undoes it. A linked partner's click sets the host's.
         private void SetupButtonClick(object sender, RoutedEventArgs e)
         {
+            if (IsShowingHostData)
+            {
+                SendSetupToHost(!(bool)GetValue(SetupFinishedProperty));
+                return;
+            }
             SetupFinished = !SetupFinished;
         }
 
