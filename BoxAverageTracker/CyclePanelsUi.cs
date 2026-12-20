@@ -72,7 +72,8 @@ namespace BoxAverageTracker
                 SetValue(SpecialTitleProperty, s?.Title ?? "");
                 SetValue(SpecialCountProperty, s?.Count ?? "");
                 SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>((s?.Rows ?? new List<KeyValuePair<string, string>>())
-                    .Select(r => new StatRow { Label = r.Key, Value = r.Value, Color = RowValueBrush, Adjustable = r.Key == "Last George max" && s.Count != "0 GM's" && !r.Value.StartsWith("none") })));
+                    .Select(r => new StatRow { Label = r.Key, Value = r.Value, Color = RowValueBrush, Adjustable = (r.Key == "Last George max" && s.Count != "0 GM's" && !r.Value.StartsWith("none"))
+                        || (r.Key.StartsWith("Last ") && r.Key.EndsWith(" round") && m_Round > 0) })));
                 SetValue(SpecialNoteProperty, s?.Note ?? "");
             });
         }
@@ -155,6 +156,7 @@ namespace BoxAverageTracker
             SetValue(SpecialCountProperty, V("ui.special_count"));
             var specialRows = DecodeRows(V("ui.special_rows"), RowValueBrush);
             if (V("ui.george_adjust") == "1") foreach (var r in specialRows) if (r.Label == "Last George max") r.Adjustable = true;
+            foreach (var r in specialRows) if (r.Label != null && r.Label.StartsWith("Last ") && r.Label.EndsWith(" round")) r.Adjustable = true;
             SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>(specialRows));
             SetValue(SpecialNoteProperty, V("ui.special_note"));
             SetValue(MoonDropsLeftProperty, V("ui.moon_left"));

@@ -146,7 +146,7 @@
 		<TextBlock Text="{Binding Label}" FontSize="14" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,0,12,0" VerticalAlignment="Top"/>
 				<DockPanel Grid.Column="1" LastChildFill="True">
 					<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Visibility="{Binding Adjustable, Converter={StaticResource BoolToVis}}">
-					<Button Click="GeorgeRoundMinusClick" Width="20" Height="20" Margin="6,0,0,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="Last George max was a round earlier">
+					<Button Click="GeorgeRoundMinusClick" Width="20" Height="20" Margin="6,0,0,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="A round earlier">
 						<Button.Template>
 							<ControlTemplate TargetType="Button">
 								<Border x:Name="Bd" Background="#23282A" CornerRadius="5">
@@ -158,7 +158,7 @@
 							</ControlTemplate>
 						</Button.Template>
 					</Button>
-					<Button Click="GeorgeRoundPlusClick" Width="20" Height="20" Margin="6,0,0,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="Last George max was a round later">
+					<Button Click="GeorgeRoundPlusClick" Width="20" Height="20" Margin="6,0,0,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="A round later">
 						<Button.Template>
 							<ControlTemplate TargetType="Button">
 								<Border x:Name="Bd" Background="#23282A" CornerRadius="5">

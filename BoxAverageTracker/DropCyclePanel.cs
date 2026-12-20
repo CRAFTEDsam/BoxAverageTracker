@@ -824,6 +824,30 @@ namespace BoxAverageTracker
             if (round > 0 && !m_SpecialEnemyRounds.Contains(round)) m_NormalEnemyRounds.Add(round);
         }
 
+        // - / + next to "Last <kind> round": the last special round was a round
+        // earlier or later (e.g. it wasn't marked in time). With none marked
+        // yet, - marks the round before this one.
+        public bool ShiftLastSpecial(int delta, int currentRound)
+        {
+            if (currentRound <= 0 || delta == 0) return false;
+            int last = LastSpecialRound();
+            int target = last > 0 ? last + delta : (delta < 0 ? currentRound + delta + 1 : currentRound);
+            if (target < 1 || target > currentRound || target == last) return false;
+            int before = 0;
+            foreach (int r in m_SpecialEnemyRounds)
+                if (r != last && !m_NormalEnemyRounds.Contains(r) && r > before && r < (last > 0 ? last : int.MaxValue)) before = r;
+            if (target <= before) return false;
+            if (last > 0)
+            {
+                m_SpecialEnemyRounds.Remove(last);
+                m_NormalEnemyRounds.Add(last);
+            }
+            m_SpecialEnemyRounds.Add(target);
+            m_NormalEnemyRounds.Remove(target);
+            if (target != currentRound) m_SpecialLastSeen = DateTime.MinValue;
+            return true;
+        }
+
         // The panel button: this round was (or wasn't) a special round.
         public void ToggleSpecialRound(int round)
         {
@@ -1528,7 +1552,6 @@ namespace BoxAverageTracker
             } });
         }
 
-        // - / + next to "Last George max": move the last George max a round.
         // "Special round" on the special rounds panel: marks this round as a
         // special round (dogs, monkeys, thief), or unmarks it.
         private void SpecialRoundClick(object sender, RoutedEventArgs e) => ToggleSpecialRound();
@@ -1543,8 +1566,27 @@ namespace BoxAverageTracker
             } });
         }
 
-        private void GeorgeRoundMinusClick(object sender, RoutedEventArgs e) => ShiftGeorgeRound(-1);
-        private void GeorgeRoundPlusClick(object sender, RoutedEventArgs e) => ShiftGeorgeRound(+1);
+        // - / + on a row: "Last George max" moves the last George max a round,
+        // "Last <kind> round" moves the last special round.
+        private void GeorgeRoundMinusClick(object sender, RoutedEventArgs e) => RowShift(sender, -1);
+        private void GeorgeRoundPlusClick(object sender, RoutedEventArgs e) => RowShift(sender, +1);
+
+        private void RowShift(object sender, int delta)
+        {
+            string label = (sender as FrameworkElement)?.DataContext is StatRow row ? row.Label ?? "" : "";
+            if (label.StartsWith("Last George")) ShiftGeorgeRound(delta);
+            else if (label.StartsWith("Last ")) ShiftSpecialRound(delta);
+        }
+
+        private void ShiftSpecialRound(int delta)
+        {
+            if (IsShowingHostData) { SendToHost("DO specialshift " + delta); return; }
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
+                if (!m_Drops.ShiftLastSpecial(delta, m_Round)) return;
+                m_SpecialShown = null;
+                PublishDropCycle(m_CycleMapId);
+            } });
+        }
 
         private void ShiftGeorgeRound(int delta)
         {
