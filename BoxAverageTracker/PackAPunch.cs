@@ -122,7 +122,8 @@ namespace BoxAverageTracker
 
         public string Title { get; private set; } = "";
         public string HereName { get; private set; }   // landed here (red chip)
-        public string LeftName { get; private set; }   // moving, left here (grey chip)
+        public string LeftName { get; private set; }   // left here: grey while moving, red once it has landed elsewhere
+        public bool LandedUnseen => m_ShownLanded;
 
         public string Update(List<T5Entity> entities, T5NameCache names, string mapId, bool powerOn, BoxCycleTracker box)
         {
@@ -322,7 +323,7 @@ namespace BoxAverageTracker
                 var chips = PackAPunchTracker.SpotNames.Select(n =>
                 {
                     var c = n == m_Pap.HereName ? HereChip(n)                       // orange: it's here, so not next
-                        : n == m_Pap.LeftName ? CycleEntry.Chip(n, "current")    // grey: moving or gone from here
+                        : n == m_Pap.LeftName ? CycleEntry.Chip(n, m_Pap.LandedUnseen ? "used" : "current") // grey: moving; red: landed elsewhere (spot not seen)
                         : CycleEntry.Chip(n, "next");
                     c.Key = "pap:" + n; // click: "Pack-a-Punch is here"
                     return c;
