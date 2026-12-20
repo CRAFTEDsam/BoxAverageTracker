@@ -178,6 +178,7 @@ namespace BoxAverageTracker
         {
             int bytesRead = 0;
             byte[] buffer = new byte[24];
+            if (!MemoryRules.Allowed(address, 4)) return 0;
             ReadProcessMemory((int)m_ProcessHandle, address, buffer, buffer.Length, ref bytesRead);
             return BitConverter.ToInt32(buffer, 0);
         }
@@ -198,7 +199,7 @@ namespace BoxAverageTracker
             byte[] buffer = new byte[maxLength];
             int bytesRead = 0;
 
-            if (!ReadProcessMemory((int)m_ProcessHandle, address, buffer, buffer.Length, ref bytesRead))
+            if (!MemoryRules.Allowed(address, maxLength) || !ReadProcessMemory((int)m_ProcessHandle, address, buffer, buffer.Length, ref bytesRead))
             {
                 return "Unable to read";
             }

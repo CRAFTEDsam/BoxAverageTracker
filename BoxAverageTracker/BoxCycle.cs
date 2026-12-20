@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -336,6 +336,54 @@ namespace BoxAverageTracker
             DetectUse(entities, names);
             if (beforeRevealed != m_RevealedSpot) return true;
             return before != Moving || beforeFs != FireSale || beforeCurrent != m_Current || beforeSummon != m_SummonSpot;
+        }
+
+        // ------------------------------------------------------------------
+        // Without the entity list: spots come from the fixed table
+        // (BoxSpotPositions), and the box is followed through hits and teddy
+        // bears seen in the players' points (BoxHitWatcher).
+
+        // Loads the map's spots from the table. False if the map has none.
+        public bool LoadSpots(string mapId)
+        {
+            if (m_Spots.Count > 0) return true;
+            var table = BoxSpotPositions.For(mapId);
+            if (table.Count < 2) return false;
+            foreach (var t in table) m_Spots.Add(new Spot { Name = t.Name, EntityNumber = -1, X = t.X, Y = t.Y, Z = t.Z });
+            return true;
+        }
+
+        public int SpotIndex(string name) => m_Spots.FindIndex(s => s.Name == name);
+
+        // Someone paid for the box at this spot (not a fire sale box): the box
+        // is there, and players know it.
+        public void OnHit(int spot, int round)
+        {
+            if (spot < 0 || spot >= m_Spots.Count) return;
+            if (round > 0) m_Round = round;
+            if (m_Current < 0 || m_Cases.Count == 0)
+            {
+                StartAt(spot);
+                m_History.Add(new HistoryEntry { Spot = spot, Round = m_Round });
+            }
+            else if (spot != m_Current)
+            {
+                // The box moved (seen as a teddy bear, or missed): it is here now.
+                Move(spot);
+                m_History.Add(new HistoryEntry { Spot = spot, Round = m_Round });
+            }
+            Moving = false;
+            m_RevealedSpot = spot;
+            if (m_History.Count > 0 && m_History[m_History.Count - 1].Spot == spot) m_History[m_History.Count - 1].Revealed = true;
+            m_ShownView = View(out m_ShownNewCycle);
+        }
+
+        // The teddy bear: the box is leaving this spot. Where it goes is
+        // unknown until someone hits it there.
+        public void OnTeddy(int spot)
+        {
+            if (spot < 0 || spot != m_Current) return;
+            Moving = true;
         }
 
         // Moon: takes a summoned box out of the shown list (it is not the

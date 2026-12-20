@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -353,12 +353,8 @@ namespace BoxAverageTracker
             if (process == null || process.HasExited || !(BoxTracker.currentGame is T5)) return;
             if (BoxTracker.currentGame.MapId != m_CycleMapId) return;
 
-            var entities = T5Entities.ReadEntities();
-            if (entities == null) return;
-            lock (m_DropsLock)
-            {
-                m_Drops.Scan(entities, m_CycleNames, m_CycleMapId, m_BoxCycle, m_Round);
-            }
+            // This version reads no entities: drops on the ground can't be seen.
+            return;
         }
 
         private void UpdateCycles()
@@ -402,11 +398,9 @@ namespace BoxAverageTracker
             }
             m_CycleLastTime = time;
 
-            var entities = T5Entities.ReadEntities();
-            if (entities == null)
-            {
-                return;
-            }
+            // No entity list in this version: the box is followed through the
+            // players' points and positions (BoxHitWatcher), drops not yet.
+            var entities = new List<T5Entity>();
 
             // The round: read a few times a second.
             if (++m_RoundReadTick >= 3)
@@ -418,13 +412,22 @@ namespace BoxAverageTracker
                 NoteQuickRevive(T5Round.QuickReviveIconSeen);
             }
 
-            m_BoxCycle.Update(entities, m_CycleNames, mapId, m_Round);
+            if (m_BoxCycle.LoadSpots(mapId))
+            {
+                foreach (var ev in m_BoxHits.Tick(mapId))
+                {
+                    int spot = m_BoxCycle.SpotIndex(ev.Spot);
+                    if (ev.Kind == BoxHitWatcher.Kind.Hit) m_BoxCycle.OnHit(spot, m_Round);
+                    else if (ev.Kind == BoxHitWatcher.Kind.Teddy) m_BoxCycle.OnTeddy(spot);
+                }
+            }
             PublishBoxCycle();
             UpdateDropCycle(entities, mapId, m_Round);
         }
 
         private int m_Round = 0;
         private int m_RoundReadTick = 0;
+        private readonly BoxHitWatcher m_BoxHits = new BoxHitWatcher();
 
         // Game time (as read by T5.TimeCount) below which the tracker counts
         // as having watched the game from its start.
@@ -434,6 +437,7 @@ namespace BoxAverageTracker
         {
             m_Round = 0;
             m_BoxCycle.Reset();
+            m_BoxHits.Reset();
             m_CycleNames.Clear();
             ClearDropCycleDisplay(status);
             m_BoxCycleShown = null;
@@ -452,7 +456,7 @@ namespace BoxAverageTracker
 
             if (!m_BoxCycle.HasSpots)
             {
-                status = title = "No moving box on this map";
+                status = title = m_CycleMapId == "zombie_cod5_prototype" || m_CycleMapId == null ? "No moving box on this map" : "Box spots not added for this map yet";
             }
             else
             {

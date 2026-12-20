@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -79,6 +79,7 @@ namespace BoxAverageTracker
 
         public static byte[] ReadBytes(int address, int size)
         {
+            if (!MemoryRules.Allowed(address, size)) return null;
             var buffer = new byte[size];
             int read = 0;
             if (!ReadProcessMemory(Handle, address, buffer, size, ref read) || read != size)
@@ -88,86 +89,13 @@ namespace BoxAverageTracker
             return buffer;
         }
 
-        // Every entity that is in use, or null if memory could not be read.
-        public static List<T5Entity> ReadEntities()
-        {
-            int count = BoxTracker.ReadInt(EntityCountAddress);
-            if (count <= 0 || count > MaxEntities)
-            {
-                return null;
-            }
+        // This version never reads the entity list or the name lists
+        // (MemoryRules refuses them anyway): no entities, no names.
+        public static List<T5Entity> ReadEntities() => null;
 
-            byte[] block = ReadBytes(EntityListAddress, count * EntitySize);
-            if (block == null)
-            {
-                return null;
-            }
+        public static string ScriptString(ushort id) => "";
 
-            var list = new List<T5Entity>(count);
-            for (int i = 0; i < count; i++)
-            {
-                int o = i * EntitySize;
-                if (block[o + OffsetInUse] == 0)
-                {
-                    continue;
-                }
-
-                list.Add(new T5Entity
-                {
-                    Number = BitConverter.ToInt32(block, o + OffsetNumber),
-                    ModelIndex = BitConverter.ToUInt16(block, o + OffsetModelIndex),
-                    ClassnameId = BitConverter.ToUInt16(block, o + OffsetClassname),
-                    Hidden = (BitConverter.ToInt32(block, o + OffsetFlags) & HiddenFlag) != 0,
-                    X = BitConverter.ToSingle(block, o + OffsetOrigin),
-                    Y = BitConverter.ToSingle(block, o + OffsetOrigin + 4),
-                    Z = BitConverter.ToSingle(block, o + OffsetOrigin + 8),
-                    ActorPointer = BitConverter.ToInt32(block, o + OffsetActor),
-                    NoteworthyId = BitConverter.ToUInt16(block, o + OffsetNoteworthy),
-                    TargetnameId = BitConverter.ToUInt16(block, o + OffsetTargetname),
-                    Health = BitConverter.ToInt32(block, o + OffsetHealth),
-                    ClientFlags = BitConverter.ToInt32(block, o + OffsetClientFlags),
-                    LoopSound = BitConverter.ToInt32(block, o + 0xB0),
-                });
-            }
-            return list;
-        }
-
-        // Server script string (instance 0) to text. "" for id 0 or bad reads.
-        public static string ScriptString(ushort id)
-        {
-            if (id == 0)
-            {
-                return "";
-            }
-
-            int buffer = BoxTracker.ReadInt(ScriptStringBufferPointer);
-            if (buffer == 0)
-            {
-                return "";
-            }
-
-            byte[] bytes = ReadBytes(buffer + id * ScriptStringStride + ScriptStringTextOffset, 64);
-            if (bytes == null)
-            {
-                return "";
-            }
-
-            int end = Array.IndexOf(bytes, (byte)0);
-            if (end < 0) end = bytes.Length;
-            return Encoding.ASCII.GetString(bytes, 0, end);
-        }
-
-        // Name of a model index, e.g. "zombie_skull".
-        public static string ModelName(int modelIndex)
-        {
-            if (modelIndex <= 0 || modelIndex >= MaxModels)
-            {
-                return "";
-            }
-
-            byte[] id = ReadBytes(ConfigStringTable + (ModelConfigStringBase + modelIndex) * 2, 2);
-            return id == null ? "" : ScriptString(BitConverter.ToUInt16(id, 0));
-        }
+        public static string ModelName(int modelIndex) => "";
     }
 
     // Reads the round number from the chalk counter on screen (server hud
@@ -250,15 +178,8 @@ namespace BoxAverageTracker
             return chalkCount >= 1 && chalkCount <= 2 ? chalkSum : 0;
         }
 
-        public static string MaterialName(int index)
-        {
-            if (index <= 0 || index >= 0x90)
-            {
-                return "";
-            }
-            byte[] id = T5Entities.ReadBytes(ConfigStringTable + (MaterialConfigStringBase + index) * 2, 2);
-            return id == null ? "" : T5Entities.ScriptString(BitConverter.ToUInt16(id, 0));
-        }
+        // Material names come from the config strings: not read in this version.
+        public static string MaterialName(int index) => "";
     }
 
     // Caches model and class names for the current map.
