@@ -854,6 +854,11 @@ namespace BoxAverageTracker
         public readonly List<string> DropsWhileAsking = new List<string>();
 
         // The player's answer for the oldest question.
+        // Id of the question shown now (when its Max Ammo spawned), so an
+        // answer sent from a linked partner's tracker can only answer the
+        // question it was clicked for.
+        public string CurrentQuestionId => ShockedMaxQuestions.Count == 0 ? "" : ShockedMaxQuestions[0].Spawned.Ticks.ToString();
+
         public void AnswerShockedMax(bool george)
         {
             if (ShockedMaxQuestions.Count == 0) return;
@@ -1447,8 +1452,30 @@ namespace BoxAverageTracker
         private void ShockedMaxGeorgeClick(object sender, RoutedEventArgs e) => AnswerShockedMax(true);
         private void ShockedMaxCycleClick(object sender, RoutedEventArgs e) => AnswerShockedMax(false);
 
+        // From a linked partner: answer only if it's still the same question.
+        private void AnswerShockedMaxFromPartner(bool george, string questionId)
+        {
+            System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
+                if (string.IsNullOrEmpty(questionId) || m_Drops.CurrentQuestionId != questionId) return;
+                m_Drops.AnswerShockedMax(george);
+                m_DropCycleShown = null;
+                m_SpecialShown = null;
+                PublishDropCycle(m_CycleMapId);
+            } });
+        }
+
+        private string m_PartnerQuestionId = "";
+        private volatile string m_ShownQuestionId = "";
+
         private void AnswerShockedMax(bool george)
         {
+            // Showing a linked host's tracker: the answer goes to the host,
+            // whose tracker applies it and sends the update to everyone.
+            if (IsShowingHostData)
+            {
+                SendAnswerToHost(george, m_PartnerQuestionId);
+                return;
+            }
             // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
             System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 m_Drops.AnswerShockedMax(george);
@@ -1584,6 +1611,7 @@ namespace BoxAverageTracker
             string moonDrops = moon ? m_Drops.MoonDropsText(mapId) : "";
 
             var questions = m_Drops.ShockedMaxQuestions;
+            string questionId = m_Drops.CurrentQuestionId;
             // Call of the Dead: while a George max question is open the icons
             // and title stay as they were; drops since are listed under them
             // in grey, and everything updates once it's answered.
@@ -1620,6 +1648,7 @@ namespace BoxAverageTracker
             Dispatcher.Invoke(() =>
             {
                 SetValue(ShockedMaxQuestionProperty, question);
+                m_ShownQuestionId = questionId;
                 SetValue(DropsWhileAskingProperty, whileAsking);
                 SetValue(ShowMoonProperty, moon);
                 SetValue(MoonTeleportedProperty, teleported);
@@ -1646,6 +1675,9 @@ namespace BoxAverageTracker
             add("drop_cycle.status", (string)GetValue(DropCycleStatusProperty));
             add("drop_cycle.last", (string)GetValue(DropCycleLastProperty));
             add("drop_cycle.george", (string)GetValue(DropCycleGeorgeProperty));
+            add("drop_cycle.question", (string)GetValue(ShockedMaxQuestionProperty));
+            add("drop_cycle.question_id", m_ShownQuestionId);
+            add("drop_cycle.while_asking", (string)GetValue(DropsWhileAskingProperty));
             add("moon.show", (bool)GetValue(ShowMoonProperty) ? "1" : "0");
             add("moon.teleported", (bool)GetValue(MoonTeleportedProperty) ? "1" : "0");
             add("moon.drops", (string)GetValue(MoonDropsProperty));
@@ -1666,6 +1698,9 @@ namespace BoxAverageTracker
             SetValue(DropCycleStatusProperty, status);
             SetValue(DropCycleLastProperty, values.TryGetValue("drop_cycle.last", out string last) ? last : "");
             SetValue(DropCycleGeorgeProperty, values.TryGetValue("drop_cycle.george", out string george) ? george : "");
+            SetValue(ShockedMaxQuestionProperty, values.TryGetValue("drop_cycle.question", out string question) ? question : "");
+            m_PartnerQuestionId = values.TryGetValue("drop_cycle.question_id", out string qid) ? qid : "";
+            SetValue(DropsWhileAskingProperty, values.TryGetValue("drop_cycle.while_asking", out string asking) ? asking : "");
             SetValue(ShowMoonProperty, values.TryGetValue("moon.show", out string ms) && ms == "1");
             SetValue(MoonTeleportedProperty, values.TryGetValue("moon.teleported", out string mt) && mt == "1");
             SetValue(MoonDropsProperty, values.TryGetValue("moon.drops", out string md) ? md : "");

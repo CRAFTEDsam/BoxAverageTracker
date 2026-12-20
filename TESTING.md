@@ -166,3 +166,5 @@ The tracker now reads the shocked flag from the place the probe found. With the 
 2. Play normally until George is around and shocking zombies. The window shows running totals: zombies, shocked, shocked killed, and what shocked zombies dropped.
 3. While playing, press **I see a shocked zombie** when you see a blue one, and **None shocked now** when there clearly are none (George nearby, nothing blue). Each press writes what the tracker sees at that moment, to check against your eyes.
 4. Untick the menu item to finish. Send the file *T5CT shock test <date>.log* from the T5CT folder (and the TIM log for the same game if you have one).
+
+- [ ] **Co-op, George max question:** with a partner linked, a shocked-zombie Max Ammo shows the question box on both trackers. The partner clicks *George max* or *Cycle max*: both trackers update. If the host answers first, the partner's click does nothing.

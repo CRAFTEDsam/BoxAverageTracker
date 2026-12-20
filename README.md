@@ -99,7 +99,7 @@ One player hosts, and their partners' trackers show the host's numbers live, lik
 3. Host: *Link with co-op partner* → *Host (share my tracker)*. Allow it through the firewall on private networks.
 4. Partner: *Link with co-op partner* → *Connect to host...* and enter the host's VPN IP.
 
-The link is display-only: nothing received over it can control either tracker or the game. The default port is 47115 (`LinkPort=` in `ApplicationConfig.txt`).
+The link only displays, with one exception: on Call of the Dead a partner can answer the host's *George max / Cycle max* question, and the answer shows on every linked tracker. The host's tracker takes it only while that same question is still open, and nothing sent over the link can touch the game. The default port is 47115 (`LinkPort=` in `ApplicationConfig.txt`).
 
 ---
 
