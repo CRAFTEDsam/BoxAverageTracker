@@ -1,12 +1,14 @@
-# T5 Complete Tracker (T5CT) v1.0
+# T5 Complete Tracker (T5CT) v0.9 beta
 
 T5CT is an automatic tracker for Black Ops 1 Zombies (T5): mystery box stats plus live **box cycle**, **drop cycle** and **George max** tracking for Black Ops 1.
 
 This is a fork of [EvelynYuki/BoxAverageTracker](https://github.com/EvelynYuki/BoxAverageTracker). All of Evelyn's box stats are still here (including her Black Ops 2 support); the cycle tracking for BO1 is new.
 
-## [DOWNLOAD (v1.0)](https://github.com/CRAFTEDsam/BoxAverageTracker/releases/latest/download/T5CT.zip)
+## [DOWNLOAD (v0.9 beta)](https://github.com/CRAFTEDsam/BoxAverageTracker/releases/download/v0.9-beta/T5CT.zip)
 
 Unzip it anywhere and run `T5CT.exe`. Windows with .NET Framework 4.7.2 or later (already on Windows 10 and 11).
+
+**Bugs or errors:** this is a beta. To report a bug or an error, contact **[CRAFTEDsam](https://github.com/CRAFTEDsam)**. Say which map, what the tracker showed and what actually happened; the Game history file from that game helps a lot.
 
 ---
 
