@@ -139,6 +139,8 @@
     <Compile Include="DropCycle.cs" />
     <Compile Include="DropCyclePanel.cs" />
     <Compile Include="PackAPunch.cs" />
+    <Compile Include="CotdBlindGrid.cs" />
+    <Compile Include="CotdBlindGridData.cs" />
     <Compile Include="CyclePanelsUi.cs" />
     <Compile Include="PanelOptions.cs" />
     <Compile Include="Converters.cs" />
