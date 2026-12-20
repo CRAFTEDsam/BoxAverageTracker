@@ -131,7 +131,7 @@ namespace BoxAverageTracker
 
         private class Totals
         {
-            public int Zombies, ShockedFlag, ShockedSound, ShockedBoth, FlagOnly, SoundOnly, ShockedKilled, ShockedNotKilled, Flung, Marks;
+            public int Zombies, ShockedAny, ShockedFlag, ShockedSound, ShockedBoth, FlagOnly, SoundOnly, ShockedKilled, ShockedNotKilled, Flung, Marks;
             public Dictionary<string, int> DropsFromShocked = new Dictionary<string, int>();
             public Dictionary<string, int> DropsOther = new Dictionary<string, int>();
         }
@@ -290,12 +290,14 @@ namespace BoxAverageTracker
             m_PendingMarks.Clear();
         }
 
-        private bool IsShockSound(int loop) => loop != 0 && m_ShockLoopSounds.Contains(loop);
+        // The electric hum George's shock starts ("zmb_electric_zombie_loop").
+        private static bool IsShockSound(int loop) => loop == DropWatcher.ShockLoopSound;
 
         private void NoteShock(Zombie z, T5Entity e, bool first)
         {
             bool flag = (e.ClientFlags & ElectrifiedBit) != 0;
-            if (flag && e.LoopSound != 0) m_ShockLoopSounds.Add(e.LoopSound); // learn the shock sound from flagged zombies
+            if ((flag || IsShockSound(e.LoopSound)) && !z.EverShockedFlag && !z.EverShockedSound) { m_All.ShockedAny++; m_RoundTotals.ShockedAny++; }
+            if (IsShockSound(e.LoopSound)) m_ShockLoopSounds.Add(e.LoopSound);
             if (flag && !z.EverShockedFlag)
             {
                 z.EverShockedFlag = true;
@@ -358,7 +360,7 @@ namespace BoxAverageTracker
             Line("---- " + title + " ----");
             Line("  zombies spawned:            " + t.Zombies);
             Line("  shocked (any signal):       " + (t.ShockedBoth + t.FlagOnly + t.SoundOnly) + "   (flag and sound " + t.ShockedBoth + ", flag only " + t.FlagOnly + ", sound only " + t.SoundOnly + "; still alive not counted)");
-            Line("  not shocked:                " + (t.Zombies - t.ShockedFlag));
+            Line("  not shocked:                " + (t.Zombies - t.ShockedAny));
             Line("  shocked and killed shocked: " + t.ShockedKilled + "   (shocked but lost it before dying: " + t.ShockedNotKilled + ", flung: " + t.Flung + ")");
             Line("  drops from shocked zombies: " + Drops(t.DropsFromShocked));
             Line("  other drops:                " + Drops(t.DropsOther));
@@ -371,7 +373,7 @@ namespace BoxAverageTracker
             lock (m_Lock)
             {
                 var t = m_All;
-                return "Shock test · " + t.Zombies + " zombies · " + t.ShockedFlag + " shocked · " + t.ShockedKilled + " shocked killed"
+                return "Shock test · " + t.Zombies + " zombies · " + t.ShockedAny + " shocked · " + t.ShockedKilled + " shocked killed"
                     + " · from shocked: " + Drops(t.DropsFromShocked) + " · log: " + Path.GetFileName(FilePath);
             }
         }

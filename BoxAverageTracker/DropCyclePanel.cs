@@ -76,6 +76,8 @@ namespace BoxAverageTracker
         // at entity +0x13C, flags at actor +0xE4).
         private const string CotdMapId = "zombie_coast";
         private const int ElectrifiedBit = 1 << 2;
+        // Looping sound "zmb_electric_zombie_loop" (entity +0xB0).
+        public const int ShockLoopSound = 202;
         // _ZOMBIE_ACTOR_FLAG_LAUNCH_RAGDOLL = 0: set by the flinger (fling_zombie,
         // zombie_coast_flinger.gsc), which also sets no_powerups.
         private const int FlungBit = 1 << 0;
@@ -1136,9 +1138,14 @@ namespace BoxAverageTracker
             {
                 if (ent.Number < MaxPlayers) continue; // never a player
                 live[ent.Number] = ent;
-                // Client flags are in the entity (+0xB4), not the AI data.
+                // Shocked: the electric hum George's shock starts
+                // (zombie_set_electric_buff: playloopsound
+                // "zmb_electric_zombie_loop", sound 202). The shock test showed
+                // every shocked zombie gets it at the moment of the shock,
+                // while the client-flag bit only showed on about 1 in 10, so
+                // the hum is the signal; the flag bit still counts too.
                 int flags = ent.ClientFlags;
-                if ((flags & ElectrifiedBit) == 0) continue;
+                if (ent.LoopSound != ShockLoopSound && (flags & ElectrifiedBit) == 0) continue;
 
                 if (!m_Electrified.TryGetValue(ent.Number, out Electrified z) || z.Done)
                 {
