@@ -10,10 +10,11 @@ using System.Windows.Controls;
 namespace BoxAverageTracker
 {
     // "Debug: log HUD, points and ammo (BO1)": a test logger for the version
-    // without the entity list. It reads only the HUD elements, the players'
-    // points / kills / ammo, and a block of player 1's client data (to find
-    // where the player's position is kept outside the entity list). Nothing
-    // from the entity list. Writes HudLog_<time>.txt next to the tracker.
+    // without the entity list. It reads only the raw HUD elements, the
+    // players' points / kills / ammo, and a block of player 1's client data
+    // (to find where the player's position is kept). Nothing from the entity
+    // list, the config strings or the script strings: HUD elements are logged
+    // as raw bytes, never looked up by name. Writes HudLog_<time>.txt.
     public partial class MainWindow
     {
         private volatile bool m_HudLogging;
@@ -82,7 +83,6 @@ namespace BoxAverageTracker
         private const int OffsetFontScale = 0x0C;
         private const int OffsetValue = 0x3C;
         private const int OffsetMaterial = 0x72;
-        private const int TypeMaterial = 4;
 
         // Player 1's points; each next player's data is ClientStride later.
         private const int PointsAddress = 0x01C0A6C8;
@@ -95,13 +95,12 @@ namespace BoxAverageTracker
 
         private readonly object m_WriteLock = new object();
         private readonly StreamWriter m_Writer;
-        private readonly T5NameCache m_Names = new T5NameCache();
         private readonly Dictionary<int, byte[]> m_Hud = new Dictionary<int, byte[]>();
         private readonly Dictionary<int, int> m_HudLoggedAt = new Dictionary<int, int>();
         private readonly int[] m_Points = new int[4], m_Kills = new int[4];
         private readonly byte[][] m_Ammo = new byte[4][];
         private byte[] m_Client;
-        private int m_ClientLoggedAt = int.MinValue, m_Round = -1;
+        private int m_ClientLoggedAt = int.MinValue;
         private string m_Map;
 
         public int LineCount { get; private set; }
@@ -131,13 +130,9 @@ namespace BoxAverageTracker
             if (mapId != m_Map)
             {
                 m_Map = mapId;
-                m_Names.Clear();
                 m_Hud.Clear();
                 Line(time, "MAP\t" + mapId);
             }
-
-            int round = T5Round.Read(m_Names);
-            if (round != m_Round) { m_Round = round; Line(time, "ROUND\t" + round); }
 
             ScanHud(time);
             ScanPlayers(time);
@@ -164,9 +159,8 @@ namespace BoxAverageTracker
                 if (!isNew && m_HudLoggedAt.TryGetValue(i, out int at) && time - at < 200) continue;
                 m_Hud[i] = bytes;
                 m_HudLoggedAt[i] = time;
-                string material = type == TypeMaterial ? m_Names.Material(block[o + OffsetMaterial]) : "";
-                Line(time, string.Format(inv, "{0}\t{1}\ttype={2}\tmat={3}\tscale={4:0.###}\tvalue={5:0.###}\t{6}",
-                    isNew ? "HUD+" : "HUD~", i, type, material,
+                Line(time, string.Format(inv, "{0}\t{1}\ttype={2}\tmatindex={3}\tscale={4:0.###}\tvalue={5:0.###}\t{6}",
+                    isNew ? "HUD+" : "HUD~", i, type, block[o + OffsetMaterial],
                     BitConverter.ToSingle(block, o + OffsetFontScale), BitConverter.ToSingle(block, o + OffsetValue), Hex(bytes)));
             }
             foreach (int i in new List<int>(m_Hud.Keys))
