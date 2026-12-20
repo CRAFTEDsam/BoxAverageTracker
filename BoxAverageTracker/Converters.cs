@@ -12,6 +12,26 @@ namespace BoxAverageTracker
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
     }
 
+    // Short map name for the header (COTD, Shang, Shino...), in capitals.
+    public class MapShortConverter : IValueConverter
+    {
+        private static readonly System.Collections.Generic.Dictionary<string, string> Short =
+            new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Nacht Der Untoten", "Nacht" }, { "Verruckt", "Verruckt" }, { "Shi No Numa", "Shino" },
+                { "Der Riese", "Der Riese" }, { "Kino Der Toten", "Kino" }, { "Five", "Five" }, { "\"FIVE\"", "Five" },
+                { "Ascension", "Ascension" }, { "Call of the Dead", "COTD" }, { "Shangri-La", "Shang" },
+                { "Moon", "Moon" },
+            };
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            string name = value as string ?? "";
+            return (Short.TryGetValue(name, out string s) ? s : name).ToUpperInvariant();
+        }
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
     // Visible when false.
     public class InverseBoolToVisConverter : IValueConverter
     {
