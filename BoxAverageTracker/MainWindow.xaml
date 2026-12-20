@@ -455,6 +455,7 @@
 			<TextBlock FontWeight="SemiBold" Text="{Binding DropCount}" FontSize="13.5" FontFamily="{StaticResource NumFont}" Foreground="#8A9290" Grid.Column="2" VerticalAlignment="Bottom"/>
 		</Grid>
 		<ItemsControl ItemsSource="{Binding DropCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
+		<TextBlock Text="{Binding DropsWhileAsking}" FontSize="13.5" FontWeight="SemiBold" Foreground="#8A9290" TextWrapping="Wrap" Margin="0,4,0,0" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Visibility="{Binding DropsWhileAsking, Converter={StaticResource TextToVis}}"/>
 		<Border Background="#172A36" BorderBrush="#2F5E7A" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,8,0,0"
 			Visibility="{Binding ShockedMaxQuestion, Converter={StaticResource TextToVis}}">
 			<StackPanel Orientation="Vertical">
