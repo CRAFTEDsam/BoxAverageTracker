@@ -90,7 +90,7 @@ namespace BoxAverageTracker
         }
 
         // Link encoding: name:kind;... and label=value;...
-        private static string CleanLink(string s) => (s ?? "").Replace(";", " ").Replace(":", " ").Replace("=", " ");
+        private static string CleanLink(string s) => (s ?? "").Replace(";", " ").Replace(":", " ").Replace("=", " ").Replace("\t", " ");
 
         private static string EncodeChips(IEnumerable<CycleEntry> chips) => string.Join(";", chips.Select(e => CleanLink(e.Name) + ":" + e.Kind));
 
@@ -108,16 +108,24 @@ namespace BoxAverageTracker
             return list;
         }
 
-        private static string EncodeRows(IEnumerable<StatRow> rows) => string.Join(";", (rows ?? Enumerable.Empty<StatRow>()).Select(r => CleanLink(r.Label) + "=" + CleanLink(r.Value)));
+        // Label and value are split by a tab: the link's own Clean() turns
+        // every "=" in a value into a space, which used to wipe these rows
+        // (the George section and Moon hack locks came through empty).
+        private static string EncodeRows(IEnumerable<StatRow> rows) => string.Join(";", (rows ?? Enumerable.Empty<StatRow>()).Select(r => CleanLink(r.Label) + "\t" + CleanLink(r.Value)));
 
         private static List<StatRow> DecodeRows(string text, Brush color)
         {
             var list = new List<StatRow>();
             foreach (string part in (text ?? "").Split(';'))
             {
-                int eq = part.IndexOf('=');
-                if (eq <= 0) continue;
-                list.Add(new StatRow { Label = part.Substring(0, eq), Value = part.Substring(eq + 1), Color = color });
+                int tab = part.IndexOf('\t');
+                if (tab <= 0) continue;
+                string label = part.Substring(0, tab);
+                var row = new StatRow { Label = label, Value = part.Substring(tab + 1), Color = color };
+                // Hack-lock rows: bold spot name, then the grey detail.
+                int dot = label.IndexOf(" · ");
+                if (dot > 0) { row.Name = label.Substring(0, dot); row.Detail = label.Substring(dot + 1); }
+                list.Add(row);
             }
             return list;
         }
