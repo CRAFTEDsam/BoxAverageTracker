@@ -42,26 +42,85 @@ namespace BoxAverageTracker
         // a new landing isn't shown; once a player has been outside them all
         // for 3 s it is. A spot already shown stays shown, and its sinking is
         // shown wherever the players are.
-        // A box (MinX..MaxX, MinY..MaxY) or, with Radius > 0, a circle around
-        // (CenterX, CenterY); either way between MinZ and MaxZ in height, so
-        // each floor of a multi-level building can be its own area.
+        // One floor of a closed-off area: its outline (a walked polygon, a
+        // circle, or a box) and the height of its floor. The height it covers
+        // is set from the floor (FinishAreas): from half a player's height
+        // below it (for tracking error) to 2.5 players above it (for jumping),
+        // but never past the floor of an area above it, so a big ground floor
+        // doesn't reach into smaller floors over it.
         public class Area
         {
             public string Name;
-            public float MinX, MaxX, MinY, MaxY;
-            public float CenterX, CenterY, Radius;
+            public float FloorZ;
+            public float[] Polygon;                  // x1, y1, x2, y2, ... (walked outline)
+            public float CenterX, CenterY, Radius;   // circle, if Radius > 0
+            public float MinX, MaxX, MinY, MaxY;     // box, otherwise
             public float MinZ = float.MinValue, MaxZ = float.MaxValue;
-            public bool Contains(float x, float y, float z)
+
+            public bool ContainsXY(float x, float y)
             {
-                if (z < MinZ || z > MaxZ) return false;
+                if (Polygon != null && Polygon.Length >= 6)
+                {
+                    bool inside = false;
+                    int n = Polygon.Length / 2;
+                    for (int i = 0, j = n - 1; i < n; j = i++)
+                    {
+                        float xi = Polygon[2 * i], yi = Polygon[2 * i + 1], xj = Polygon[2 * j], yj = Polygon[2 * j + 1];
+                        if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+                    }
+                    return inside;
+                }
                 if (Radius > 0) return (x - CenterX) * (x - CenterX) + (y - CenterY) * (y - CenterY) <= Radius * Radius;
                 return x >= MinX && x <= MaxX && y >= MinY && y <= MaxY;
             }
+
+            public bool Contains(float x, float y, float z) => z >= MinZ && z <= MaxZ && ContainsXY(x, y);
+
+            // Rough bounds across the map, to find areas stacked over each other.
+            public void Bounds(out float x0, out float y0, out float x1, out float y1)
+            {
+                if (Polygon != null && Polygon.Length >= 6)
+                {
+                    x0 = y0 = float.MaxValue; x1 = y1 = float.MinValue;
+                    for (int i = 0; i < Polygon.Length; i += 2)
+                    {
+                        x0 = Math.Min(x0, Polygon[i]); x1 = Math.Max(x1, Polygon[i]);
+                        y0 = Math.Min(y0, Polygon[i + 1]); y1 = Math.Max(y1, Polygon[i + 1]);
+                    }
+                }
+                else if (Radius > 0) { x0 = CenterX - Radius; x1 = CenterX + Radius; y0 = CenterY - Radius; y1 = CenterY + Radius; }
+                else { x0 = MinX; x1 = MaxX; y0 = MinY; y1 = MaxY; }
+            }
         }
-        public static readonly List<Area> BlindAreas = new List<Area>
+
+        private const float PlayerHeight = 72f; // standing player, in map units
+        public static readonly List<Area> BlindAreas = FinishAreas(new List<Area>
         {
-            // Filled in from positions recorded in game (Debug: save my position).
-        };
+            // Filled in from walked recordings (Debug: record walked area).
+        });
+
+        // Heights: half a player below the floor to 2.5 players above it,
+        // cut off at the floor of any area stacked above.
+        private static List<Area> FinishAreas(List<Area> areas)
+        {
+            foreach (var a in areas)
+            {
+                a.MinZ = a.FloorZ - PlayerHeight * 0.5f;
+                a.MaxZ = a.FloorZ + PlayerHeight * 2.5f;
+            }
+            foreach (var a in areas)
+            {
+                a.Bounds(out float ax0, out float ay0, out float ax1, out float ay1);
+                foreach (var b in areas)
+                {
+                    if (b == a || b.FloorZ <= a.FloorZ || b.FloorZ >= a.MaxZ) continue;
+                    b.Bounds(out float bx0, out float by0, out float bx1, out float by1);
+                    bool overlap = ax0 <= bx1 && bx0 <= ax1 && ay0 <= by1 && by0 <= ay1;
+                    if (overlap) a.MaxZ = b.FloorZ;
+                }
+            }
+            return areas;
+        }
         private const double OutsideSeconds = 3.0;
         private DateTime m_OutsideSince = DateTime.MaxValue;
 
