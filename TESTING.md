@@ -95,7 +95,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 
 ### Ascension — monkey rounds
 - [ ] Monkey round Max Ammo and perk bottles are left out.
-- [ ] Next monkey round shows "1-3 rounds after power is on and a perk is bought" until both happen, then real rounds.
+- [ ] Next monkey round shows "1-3 rounds after power is on and a perk purchased" until both happen, then real rounds.
 - [ ] The Double Points from the rocket is left out.
 
 ### Five — thief rounds
