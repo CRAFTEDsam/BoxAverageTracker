@@ -140,6 +140,7 @@
     <Compile Include="DropCyclePanel.cs" />
     <Compile Include="PackAPunch.cs" />
     <Compile Include="HudStatsLogging.cs" />
+    <Compile Include="BoxSpotPositions.cs" />
     <Compile Include="CotdBlindGrid.cs" />
     <Compile Include="CotdBlindGridData.cs" />
     <Compile Include="CyclePanelsUi.cs" />
