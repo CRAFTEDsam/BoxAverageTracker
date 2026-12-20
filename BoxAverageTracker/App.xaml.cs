@@ -16,8 +16,9 @@ namespace BoxAverageTracker
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
-
-            MainWindow = new MainWindow();
+            // The window comes from StartupUri. A second "new MainWindow()"
+            // here made a hidden copy that, when the app shut down, saved its
+            // own (startup) position over the one the visible window had saved.
         }
     }
 }

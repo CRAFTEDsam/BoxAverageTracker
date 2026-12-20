@@ -1802,7 +1802,8 @@ namespace BoxAverageTracker
 
         private void SaveWindowPosition()
         {
-            if (!m_PositionRestored || double.IsNaN(Left) || double.IsNaN(Top) || WindowState != WindowState.Normal) return;
+            // Only the window on screen saves (a hidden copy must never write its startup spot back).
+            if (!m_PositionRestored || !IsLoaded || !IsVisible || double.IsNaN(Left) || double.IsNaN(Top) || WindowState != WindowState.Normal) return;
             try
             {
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
