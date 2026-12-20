@@ -14,7 +14,7 @@ namespace BoxAverageTracker
     // A test run that checks how the tracker spots zombies George shocked.
     // Read-only, like everything else: it only reads the entity list.
     //
-    // Every 50 ms it follows every zombie and writes a log file with:
+    // Every 25 ms (like drop tracking) it follows every zombie and writes a log file with:
     //  - each zombie: when it spawned, every change of its shock signals
     //    (client flag 2 = electrified, flag 0 = flung, looping sound), its
     //    distance to George and the nearest player when they change, and how
@@ -55,7 +55,7 @@ namespace BoxAverageTracker
                 SetShockTestStatus("Shock test: waiting for Call of the Dead");
                 while (m_ShockTesting)
                 {
-                    Thread.Sleep(50);
+                    Thread.Sleep(25);
                     var process = BoxTracker.m_BlackOpsProcess;
                     var game = BoxTracker.currentGame;
                     if (process == null || process.HasExited || !(game is T5) || game.MapId != "zombie_coast")
