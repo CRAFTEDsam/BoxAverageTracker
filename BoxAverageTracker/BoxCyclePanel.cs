@@ -21,6 +21,9 @@ namespace BoxAverageTracker
         public Brush Background { get; set; }
         public TextDecorationCollection Decorations { get; set; }
         public double Opacity { get; set; } = 1.0;
+        // Drop history chips: the powerup and its kind (shared over the link).
+        public string HistPowerup { get; set; } = "";
+        public string HistKind { get; set; } = "";
         // Drop chips: clicking one marks that drop as seen (too far to count).
         public string Key { get; set; }
         public bool Clickable { get; set; }

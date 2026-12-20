@@ -66,6 +66,8 @@ namespace BoxAverageTracker
             if (kind == "george") { chip.Color = GeorgeChipText; chip.Background = GeorgeChipBack; }
             chip.Icon = CycleEntry.DropIcon(h.Powerup);
             chip.Key = "h:" + h.Index;
+            chip.HistPowerup = h.Powerup;
+            chip.HistKind = h.Kind;
             chip.Clickable = true;
             chip.HistoryTip = chip.Name
                 + (h.Kind == "maybe" ? " (George's or the cycle's)" : h.Kind == "george" ? " (George's)" : "")
@@ -183,7 +185,11 @@ namespace BoxAverageTracker
             int index = HistoryIndex(sender);
             if (index < 0) return;
             e.Handled = true; // not a window drag
-            if (e.ClickCount >= 2) FixHistory(w => w.RemoveHistory(index));
+            if (e.ClickCount >= 2)
+            {
+                if (IsShowingHostData) SendToHost("DO histremove " + index);
+                else FixHistory(w => w.RemoveHistory(index));
+            }
         }
 
         private void HistChipRightClick(object sender, MouseButtonEventArgs e)
@@ -194,30 +200,56 @@ namespace BoxAverageTracker
 
             var menu = new ContextMenu();
             var remove = new MenuItem { Header = "Remove this drop (it wasn't from the cycle)" };
-            remove.Click += (s, a) => FixHistory(w => w.RemoveHistory(index));
+            bool linked = IsShowingHostData;
+            remove.Click += (s, a) => { if (linked) SendToHost("DO histremove " + index); else FixHistory(w => w.RemoveHistory(index)); };
             menu.Items.Add(remove);
 
             var insert = new MenuItem { Header = "Add a missed drop before this one" };
             List<string> pool;
-            pool = m_Drops.Cycle.Pool.ToList(); // no lock on the UI thread (see FixHistory)
+            pool = linked ? m_LinkPool.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).ToList()
+                          : m_Drops.Cycle.Pool.ToList(); // no lock on the UI thread (see FixHistory)
             foreach (string p in pool)
             {
                 string powerup = p;
                 var item = new MenuItem { Header = DropWatcher.Pretty(p) };
-                item.Click += (s, a) => FixHistory(w => w.InsertHistory(index, powerup));
+                item.Click += (s, a) => { if (linked) SendToHost("DO histinsert " + index + " " + powerup); else FixHistory(w => w.InsertHistory(index, powerup)); };
                 insert.Items.Add(item);
             }
             menu.Items.Add(insert);
 
-            if (m_CycleMapId == "zombie_coast" && (sender as FrameworkElement)?.DataContext is CycleEntry c && c.Name == DropWatcher.Pretty("full_ammo"))
+            if ((linked || m_CycleMapId == "zombie_coast") && (sender as FrameworkElement)?.DataContext is CycleEntry c && c.Name == DropWatcher.Pretty("full_ammo"))
             {
                 var george = new MenuItem { Header = "This Max Ammo was George's" };
-                george.Click += (s, a) => FixHistory(w => w.MarkGeorgeHistory(index));
+                george.Click += (s, a) => { if (linked) SendToHost("DO histgeorge " + index); else FixHistory(w => w.MarkGeorgeHistory(index)); };
                 menu.Items.Add(george);
             }
 
             menu.PlacementTarget = sender as UIElement;
             menu.IsOpen = true;
+        }
+
+        // Link: the drop history as "R5|3.full_ammo.george,4.nuke.current;R4|...".
+        private static string EncodeDropHistory(IEnumerable<HistoryRow> rows) =>
+            string.Join(";", (rows ?? Enumerable.Empty<HistoryRow>()).Select(r => r.Label + "|" +
+                string.Join(",", r.Chips.Select(c => (c.Key ?? "h:-1").Substring(2) + "." + c.HistPowerup + "." + c.HistKind))));
+
+        private static List<HistoryRow> DecodeDropHistory(string text)
+        {
+            var rows = new List<HistoryRow>();
+            foreach (string part in (text ?? "").Split(';'))
+            {
+                int bar = part.IndexOf('|');
+                if (bar <= 0) continue;
+                var chips = new List<CycleEntry>();
+                foreach (string c in part.Substring(bar + 1).Split(','))
+                {
+                    var f = c.Split('.');
+                    if (f.Length != 3 || !int.TryParse(f[0], out int index)) continue;
+                    chips.Add(HistoryChip(new DropCycleTracker.HistoryItem { Index = index, Powerup = f[1], Kind = f[2], Round = 0 }));
+                }
+                rows.Add(new HistoryRow { Label = part.Substring(0, bar), Chips = new ObservableCollection<CycleEntry>(chips) });
+            }
+            return rows;
         }
 
         private void FixHistory(Action<DropWatcher> fix)

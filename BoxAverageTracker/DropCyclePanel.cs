@@ -1458,6 +1458,7 @@ namespace BoxAverageTracker
 
         private void RemoveDropClicked(string powerup)
         {
+            if (IsShowingHostData) { SendToHost("DO dropremove " + powerup); return; }
             // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
             System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 if (!m_Drops.RemoveDrop(powerup)) return;
@@ -1473,6 +1474,7 @@ namespace BoxAverageTracker
 
         private void ShiftGeorgeRound(int delta)
         {
+            if (IsShowingHostData) { SendToHost("DO george " + delta); return; }
             System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 if (!m_Drops.Cycle.ShiftLastGeorge(delta)) return;
                 m_DropCycleShown = null;
@@ -1486,6 +1488,7 @@ namespace BoxAverageTracker
 
         private void AdjustDropsLeft(int change)
         {
+            if (IsShowingHostData) { SendToHost("DO dropsleft " + change); return; }
             // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
             System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 m_Drops.AdjustDropsLeft(m_CycleMapId, change);
@@ -1515,6 +1518,10 @@ namespace BoxAverageTracker
         }
 
         private string m_PartnerQuestionId = "";
+        // Link: the host's powerup list (comma-separated), so a partner's
+        // history menu offers the host's drops; and whether its - / + shows.
+        private volatile string m_LinkPool = "";
+        private volatile bool m_LinkGeorgeAdjust;
         private volatile string m_ShownQuestionId = "";
 
         private void AnswerShockedMax(bool george)
@@ -1538,6 +1545,7 @@ namespace BoxAverageTracker
 
         private void MarkDropSeen(string powerup)
         {
+            if (IsShowingHostData) { SendToHost("DO dropseen " + powerup); return; }
             // Not on the UI thread: the scan thread can hold this lock while it waits for the UI.
             System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
                 m_Drops.MarkSeen(powerup);
@@ -1613,6 +1621,7 @@ namespace BoxAverageTracker
         private void PublishDropCycle(string mapId)
         {
             var allowedNow = m_Drops.AllowedNow(m_BoxCycle);
+            m_LinkPool = string.Join(",", m_Drops.Cycle.Pool);
             var view = m_Drops.Cycle.View(allowedNow, out string newCycle);
             string status = newCycle == "YES" ? "next drop starts a new cycle"
                 : newCycle == "CARP_OR_NEW" ? "next drop is a Carpenter or starts a new cycle"
@@ -1737,6 +1746,10 @@ namespace BoxAverageTracker
             add("drop_cycle.last", (string)GetValue(DropCycleLastProperty));
             add("drop_cycle.george", (string)GetValue(DropCycleGeorgeProperty));
             add("drop_cycle.question", (string)GetValue(ShockedMaxQuestionProperty));
+            add("drop_cycle.pool", m_LinkPool);
+            add("ui.george_adjust", ((ObservableCollection<StatRow>)GetValue(SpecialRowsProperty)).Any(r => r.Adjustable) ? "1" : "0");
+            add("hist.drops", EncodeDropHistory((ObservableCollection<HistoryRow>)GetValue(DropHistoryRowsProperty)));
+            add("hist.box", EncodeChips((ObservableCollection<CycleEntry>)GetValue(BoxHistoryEntriesProperty)));
             add("drop_cycle.question_id", m_ShownQuestionId);
             add("drop_cycle.while_asking", (string)GetValue(DropsWhileAskingProperty));
             add("moon.show", (bool)GetValue(ShowMoonProperty) ? "1" : "0");
@@ -1760,6 +1773,13 @@ namespace BoxAverageTracker
             SetValue(DropCycleLastProperty, values.TryGetValue("drop_cycle.last", out string last) ? last : "");
             SetValue(DropCycleGeorgeProperty, values.TryGetValue("drop_cycle.george", out string george) ? george : "");
             SetValue(ShockedMaxQuestionProperty, values.TryGetValue("drop_cycle.question", out string question) ? question : "");
+            m_LinkPool = values.TryGetValue("drop_cycle.pool", out string pool) ? pool : "";
+            m_LinkGeorgeAdjust = values.TryGetValue("ui.george_adjust", out string ga) && ga == "1";
+            SetValue(DropHistoryRowsProperty, new ObservableCollection<HistoryRow>(DecodeDropHistory(values.TryGetValue("hist.drops", out string hd) ? hd : "")));
+            SetValue(ShowDropHistoryProperty, ((ObservableCollection<HistoryRow>)GetValue(DropHistoryRowsProperty)).Count > 0);
+            var boxHist = DecodeChips(values.TryGetValue("hist.box", out string hb) ? hb : "");
+            SetValue(BoxHistoryEntriesProperty, new ObservableCollection<CycleEntry>(boxHist));
+            SetValue(ShowBoxHistoryProperty, boxHist.Count > 0);
             m_PartnerQuestionId = values.TryGetValue("drop_cycle.question_id", out string qid) ? qid : "";
             SetValue(DropsWhileAskingProperty, values.TryGetValue("drop_cycle.while_asking", out string asking) ? asking : "");
             SetValue(ShowMoonProperty, values.TryGetValue("moon.show", out string ms) && ms == "1");
