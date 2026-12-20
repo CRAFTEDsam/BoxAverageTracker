@@ -33,8 +33,25 @@ namespace BoxAverageTracker
         private const double LandedAfterSeconds = 1.5;
         private const float StillDistance = 4f;
         private const float SameSpotDistance = 200f;
-        // A player this close to a spot can see the machine there.
+        // A player this close to a spot can see the machine there (used only
+        // until the blind areas below are filled in).
         private const float RevealDistance = 750f;
+
+        // Areas where the lighthouse beam can't be seen (boxes in map
+        // units: x, y and height ranges). While every player is inside one,
+        // a new landing isn't shown; once a player has been outside them all
+        // for 3 s it is. A spot already shown stays shown, and its sinking is
+        // shown wherever the players are.
+        public class Area { public string Name; public float MinX, MaxX, MinY, MaxY, MinZ, MaxZ; }
+        public static readonly List<Area> BlindAreas = new List<Area>
+        {
+            // Filled in from positions recorded in game (Debug: save my position).
+        };
+        private const double OutsideSeconds = 3.0;
+        private DateTime m_OutsideSince = DateTime.MaxValue;
+
+        private static bool InBlindArea(T5Entity p) => BlindAreas.Any(a =>
+            p.X >= a.MinX && p.X <= a.MaxX && p.Y >= a.MinY && p.Y <= a.MaxY && p.Z >= a.MinZ && p.Z <= a.MaxZ);
 
         // What the player knows (all the panel shows).
         private string m_ShownHere;   // seen landed here
@@ -72,6 +89,7 @@ namespace BoxAverageTracker
             m_SeenBeforePower = false;
             m_ShownHere = null;
             m_ShownLeft = null;
+            m_OutsideSince = DateTime.MaxValue;
         }
 
         // Returns the line to show ("" when not on Call of the Dead).
@@ -157,20 +175,30 @@ namespace BoxAverageTracker
                 return "Pack-a-Punch: comes out after power";
             }
 
-            // Only what a player near enough could see.
+            // Only what a player could see.
             var players = entities.Where(e => e.Number < 4).ToList();
-            bool Near(string name)
+            bool canSeeLanding;
+            if (BlindAreas.Count > 0)
             {
-                var spot = m_Spots.FirstOrDefault(sp => sp.Name == name);
-                return spot != null && players.Any(p => (p.X - spot.X) * (p.X - spot.X) + (p.Y - spot.Y) * (p.Y - spot.Y) <= RevealDistance * RevealDistance);
+                // Someone outside the blind areas for 3 s can see the beam.
+                bool anyOutside = players.Any(p => !InBlindArea(p));
+                if (!anyOutside) m_OutsideSince = DateTime.MaxValue;
+                else if (m_OutsideSince == DateTime.MaxValue) m_OutsideSince = now;
+                canSeeLanding = anyOutside && (now - m_OutsideSince).TotalSeconds >= OutsideSeconds;
             }
+            else
+            {
+                // No areas yet: a player near the spot.
+                canSeeLanding = m_Current != null && players.Any(p => { var sp = m_Current; return (p.X - sp.X) * (p.X - sp.X) + (p.Y - sp.Y) * (p.Y - sp.Y) <= RevealDistance * RevealDistance; });
+            }
+
             if (m_Current != null)
             {
-                if (m_ShownHere != m_Current.Name && Near(m_Current.Name)) { m_ShownHere = m_Current.Name; m_ShownLeft = null; }
+                if (m_ShownHere != m_Current.Name && canSeeLanding) { m_ShownHere = m_Current.Name; m_ShownLeft = null; }
             }
-            else if (m_ShownHere != null && Near(m_ShownHere) && m_LastLanded != null && m_LastLanded.Name == m_ShownHere)
+            else if (m_ShownHere != null && m_LastLanded != null && m_LastLanded.Name == m_ShownHere)
             {
-                // Seen sinking (or gone) where it was.
+                // It sank from the spot shown: shown wherever the players are.
                 m_ShownLeft = m_ShownHere;
                 m_ShownHere = null;
             }

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -81,6 +82,26 @@ namespace BoxAverageTracker
                 DropWatcher.ShockLog = null;
                 logger?.Dispose();
             }
+        }
+
+        // Debug: write every player's position, with a name you type, to
+        // PositionLog.txt next to the tracker (to map out areas).
+        private void SavePositionClick(object sender, RoutedEventArgs e)
+        {
+            var entities = (BoxTracker.m_BlackOpsProcess != null && BoxTracker.currentGame is T5) ? T5Entities.ReadEntities() : null;
+            var players = entities?.Where(x => x.Number < 4).ToList();
+            if (players == null || players.Count == 0)
+            {
+                System.Windows.Forms.MessageBox.Show("Black Ops 1 isn't running (or no players found).", "Save my position");
+                return;
+            }
+            string label = Microsoft.VisualBasic.Interaction.InputBox("Name this point (for example: ship inside, corner 1):", "Save my position", "");
+            if (label == null) return;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string map = BoxTracker.currentGame?.MapId ?? "?";
+            var lines = players.Select(p => string.Format(inv, "{0:yyyy-MM-dd HH:mm:ss}\t{1}\t{2}\tplayer {3}\t{4:0}\t{5:0}\t{6:0}", DateTime.Now, map, label, p.Number + 1, p.X, p.Y, p.Z));
+            File.AppendAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PositionLog.txt"), lines);
+            EntityLogStatus = "Saved position: " + label;
         }
     }
 }
