@@ -149,3 +149,4 @@ Especially useful notes to write down during a game:
 
 - [ ] **Co-op, George max question:** with a partner linked, a George max question shows on both trackers. The partner clicks *George max* or *Cycle max*: both trackers update. If the host answers first, the partner's click does nothing.
 - [ ] **Co-op, Finish setup:** the partner's button shows the host's state. The partner clicks *Finish setup*: both trackers show *Setup finished ✓*. Clicking again undoes it on both.
+- [ ] **Fix the last George max round:** − / + next to *Last George max* moves it a round (not past the current round, not within 3 rounds of the one before). The next George max rounds follow.

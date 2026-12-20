@@ -143,7 +143,35 @@
 			<Grid Margin="0,0,0,6" >
 		<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 		<TextBlock Text="{Binding Label}" FontSize="14" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" />
-		<TextBlock Text="{Binding Value}" FontSize="14" FontFamily="{StaticResource NumFont}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" Grid.Column="1" TextAlignment="Right"/>
+				<StackPanel Grid.Column="1" Orientation="Horizontal">
+					<TextBlock VerticalAlignment="Center" Text="{Binding Value}" FontSize="14" FontFamily="{StaticResource NumFont}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" TextAlignment="Right"/>
+					<StackPanel Orientation="Horizontal" Visibility="{Binding Adjustable, Converter={StaticResource BoolToVis}}">
+					<Button Click="GeorgeRoundMinusClick" Width="20" Height="20" Margin="6,0,0,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="Last George max was a round earlier">
+						<Button.Template>
+							<ControlTemplate TargetType="Button">
+								<Border x:Name="Bd" Background="#23282A" CornerRadius="5">
+									<TextBlock Text="−" FontSize="13" FontWeight="Bold" Foreground="#C9CFCD" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+								</Border>
+								<ControlTemplate.Triggers>
+									<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#33393C"/></Trigger>
+								</ControlTemplate.Triggers>
+							</ControlTemplate>
+						</Button.Template>
+					</Button>
+					<Button Click="GeorgeRoundPlusClick" Width="20" Height="20" Margin="6,0,0,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="Last George max was a round later">
+						<Button.Template>
+							<ControlTemplate TargetType="Button">
+								<Border x:Name="Bd" Background="#23282A" CornerRadius="5">
+									<TextBlock Text="+" FontSize="13" FontWeight="Bold" Foreground="#C9CFCD" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+								</Border>
+								<ControlTemplate.Triggers>
+									<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#33393C"/></Trigger>
+								</ControlTemplate.Triggers>
+							</ControlTemplate>
+						</Button.Template>
+					</Button>
+					</StackPanel>
+				</StackPanel>
 	</Grid>
 		</DataTemplate>
 		<DataTemplate x:Key="LockTemplate">

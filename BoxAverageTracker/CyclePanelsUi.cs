@@ -12,6 +12,8 @@ namespace BoxAverageTracker
     {
         public string Label { get; set; }
         public string Value { get; set; }
+        // Shows - / + to fix the value (the last George max round).
+        public bool Adjustable { get; set; }
         // Optional split of Label for the hack-lock rows: the spot's name in
         // bold, then a grey detail ("· hacked round 14").
         private string m_Name;
@@ -72,7 +74,7 @@ namespace BoxAverageTracker
                 SetValue(SpecialTitleProperty, s?.Title ?? "");
                 SetValue(SpecialCountProperty, s?.Count ?? "");
                 SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>((s?.Rows ?? new List<KeyValuePair<string, string>>())
-                    .Select(r => new StatRow { Label = r.Key, Value = r.Value, Color = RowValueBrush })));
+                    .Select(r => new StatRow { Label = r.Key, Value = r.Value, Color = RowValueBrush, Adjustable = r.Key == "Last George max" && s.Count != "0 GM's" && !r.Value.StartsWith("none") })));
                 SetValue(SpecialNoteProperty, s?.Note ?? "");
             });
         }

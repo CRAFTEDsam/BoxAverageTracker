@@ -377,6 +377,23 @@ namespace BoxAverageTracker
         private bool CountedThisPeriod(int i) =>
             m_Events[i].Kind == EventKind.Drop && !m_Events.Skip(i + 1).Any(e => e.Kind == EventKind.CountReset);
 
+        // The player fixes the round of the last George max (- / + next to
+        // "Last George max"). Kept 4+ rounds from the one before it, not past
+        // the current round. Returns false if it can't move that way.
+        public bool ShiftLastGeorge(int delta)
+        {
+            int i = m_Events.FindLastIndex(e => e.Kind == EventKind.George && e.Round > 0);
+            if (i < 0) return false;
+            int r = m_Events[i].Round + delta;
+            if (r < 1 || (CurrentRound > 0 && r > CurrentRound)) return false;
+            int prev = m_Events.Take(i).Where(e => e.Kind == EventKind.George && e.Round > 0).Select(e => e.Round).DefaultIfEmpty(0).Max();
+            if (prev > 0 && r < prev + 4) return false;
+            var e0 = m_Events[i];
+            m_Events[i] = new Event { Kind = EventKind.George, Powerup = e0.Powerup, Round = r, Time = e0.Time };
+            Rebuild();
+            return true;
+        }
+
         public bool RemoveLast(string powerup) => RemoveLast(powerup, out _);
 
         public bool RemoveLast(string powerup, out bool usedRoundDrop)
