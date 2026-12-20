@@ -691,6 +691,9 @@ namespace BoxAverageTracker
 
             Loaded += MainWindow_Loaded;
             Closed += MainWindow_Closed;
+            RestoreWindowPosition();
+            LocationChanged += WindowLocationChanged;
+            Closing += (o, a) => SaveWindowPosition();
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -703,7 +706,6 @@ namespace BoxAverageTracker
 
         private void MainWindow_Closed(object sender, EventArgs e)
         {
-            SaveApplicationConfig(); // keeps where the window was
             if (BoxHitsCount > 0 && SetupFinished)
             {
                 System.Windows.Forms.DialogResult dialogResult = System.Windows.Forms.MessageBox.Show(
@@ -1456,7 +1458,7 @@ namespace BoxAverageTracker
             if (e.ChangedButton == MouseButton.Left)
             {
                 DragMove();
-                SaveApplicationConfig(); // remember where it was moved to
+                SaveWindowPosition(); // remember where it was moved to
             }
         }
 
@@ -1747,7 +1749,6 @@ namespace BoxAverageTracker
 
             TotalHeight = int.Parse(totalHeight);
             TotalWidth = int.Parse(totalWidth);
-            RestoreWindowPosition(fileText);
             AutoDisplay = bool.Parse(autoDisplay);
             ShowCurrentBoxHits = bool.Parse(showCurrentBoxHits);
             ShowCurrentTradeHits = bool.Parse(showCurrentTradeHits);
@@ -1762,21 +1763,61 @@ namespace BoxAverageTracker
             ConfigLoaded = true;
         }
 
-        // Opens where it was last left. If that spot is no longer on any
-        // screen (a monitor was unplugged), it stays where Windows puts it.
-        private void RestoreWindowPosition(string[] fileText)
+        // Window position: its own small file next to the exe, written
+        // whenever the window stops moving and when it closes, and read
+        // before the window first shows. It doesn't depend on
+        // ApplicationConfig.txt loading, or on which folder the tracker was
+        // started from (a shortcut can start it in another folder).
+        private static string WindowPositionPath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WindowPosition.txt");
+        private System.Windows.Threading.DispatcherTimer m_PositionSaveTimer;
+        private bool m_PositionRestored;
+
+        private void RestoreWindowPosition()
         {
-            var inv = System.Globalization.CultureInfo.InvariantCulture;
-            if (!int.TryParse(GetConfigValue(fileText, "WindowLeft", ""), System.Globalization.NumberStyles.Integer, inv, out int left)
-                || !int.TryParse(GetConfigValue(fileText, "WindowTop", ""), System.Globalization.NumberStyles.Integer, inv, out int top))
-                return;
-            double vl = SystemParameters.VirtualScreenLeft, vt = SystemParameters.VirtualScreenTop;
-            double vr = vl + SystemParameters.VirtualScreenWidth, vb = vt + SystemParameters.VirtualScreenHeight;
-            // At least a 100 x 40 corner of it must be on screen to grab.
-            if (left + 100 > vr || left + TotalWidth - 100 < vl || top < vt - 10 || top + 40 > vb) return;
-            WindowStartupLocation = WindowStartupLocation.Manual;
-            Left = left;
-            Top = top;
+            m_PositionRestored = true;
+            try
+            {
+                if (!File.Exists(WindowPositionPath)) return;
+                var parts = File.ReadAllText(WindowPositionPath).Trim().Split(',');
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                if (parts.Length < 2
+                    || !double.TryParse(parts[0], System.Globalization.NumberStyles.Float, inv, out double left)
+                    || !double.TryParse(parts[1], System.Globalization.NumberStyles.Float, inv, out double top))
+                    return;
+                double vl = SystemParameters.VirtualScreenLeft, vt = SystemParameters.VirtualScreenTop;
+                double vr = vl + SystemParameters.VirtualScreenWidth, vb = vt + SystemParameters.VirtualScreenHeight;
+                // At least a 100 x 40 corner must be on a screen to grab it
+                // (a monitor may have been unplugged since).
+                if (left + 100 > vr || left + 100 < vl || top < vt - 10 || top + 40 > vb) return;
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Left = left;
+                Top = top;
+            }
+            catch { }
+        }
+
+        private void SaveWindowPosition()
+        {
+            if (!m_PositionRestored || double.IsNaN(Left) || double.IsNaN(Top) || WindowState != WindowState.Normal) return;
+            try
+            {
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                File.WriteAllText(WindowPositionPath, Math.Round(Left).ToString(inv) + "," + Math.Round(Top).ToString(inv));
+            }
+            catch { }
+        }
+
+        // Saved half a second after the window stops moving.
+        private void WindowLocationChanged(object sender, EventArgs e)
+        {
+            if (!m_PositionRestored) return;
+            if (m_PositionSaveTimer == null)
+            {
+                m_PositionSaveTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                m_PositionSaveTimer.Tick += (o, a) => { m_PositionSaveTimer.Stop(); SaveWindowPosition(); };
+            }
+            m_PositionSaveTimer.Stop();
+            m_PositionSaveTimer.Start();
         }
 
         private void SaveApplicationConfig()
@@ -1833,11 +1874,6 @@ namespace BoxAverageTracker
 
             toWrite.WriteLine("TotalHeight=" + TotalHeight);
             toWrite.WriteLine("TotalWidth=" + TotalWidth);
-            if (!double.IsNaN(Left) && !double.IsNaN(Top))
-            {
-                toWrite.WriteLine("WindowLeft=" + ((int)Math.Round(Left)).ToString(System.Globalization.CultureInfo.InvariantCulture));
-                toWrite.WriteLine("WindowTop=" + ((int)Math.Round(Top)).ToString(System.Globalization.CultureInfo.InvariantCulture));
-            }
             toWrite.WriteLine("AutoDisplay=" + AutoDisplay);
             toWrite.WriteLine("ShowCurrentBoxHits=" + ShowCurrentBoxHits);
             toWrite.WriteLine("ShowCurrentTradeHits=" + ShowCurrentTradeHits);
