@@ -168,3 +168,4 @@ The tracker now reads the shocked flag from the place the probe found. With the 
 4. Untick the menu item to finish. Send the file *T5CT shock test <date>.log* from the T5CT folder (and the TIM log for the same game if you have one).
 
 - [ ] **Co-op, George max question:** with a partner linked, a shocked-zombie Max Ammo shows the question box on both trackers. The partner clicks *George max* or *Cycle max*: both trackers update. If the host answers first, the partner's click does nothing.
+- [ ] **Co-op, Finish setup:** the partner's button shows the host's state. The partner clicks *Finish setup*: both trackers show *Setup finished ✓*. Clicking again undoes it on both.

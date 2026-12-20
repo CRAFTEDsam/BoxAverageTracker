@@ -21,8 +21,8 @@ namespace BoxAverageTracker
     // own. Besides the hello with the optional link code, the one thing a
     // partner can send is an answer to the George max question the host's
     // tracker is showing (Call of the Dead), and the host takes it only if
-    // that question is still open. Nothing else is accepted, and nothing ever
-    // touches the game.
+    // that question is still open, and the host's "Setup finished" switch.
+    // Nothing else is accepted, and nothing ever touches the game.
     //
     // Protocol (plain text, UTF-8, one item per line):
     //   partner -> host : "BAT-LINK 1 <link code>"
@@ -30,6 +30,7 @@ namespace BoxAverageTracker
     //   host -> partner : "SNAP", then "key=value" lines, then "END"
     //                     (sent on every change, and every 2 s as keep-alive)
     //   partner -> host : "ANSWER george <question id>" or "ANSWER cycle <question id>"
+    //   partner -> host : "SETUP finished" or "SETUP notfinished"
     public partial class MainWindow
     {
         private enum LinkMode { Off, Host, Partner }
@@ -277,6 +278,11 @@ namespace BoxAverageTracker
                     string line = ReadLimitedLine(stream);
                     if (line == null) return;
                     var parts = line.Split(' ');
+                    if (parts.Length == 2 && parts[0] == "SETUP" && (parts[1] == "finished" || parts[1] == "notfinished"))
+                    {
+                        SetupFinished = parts[1] == "finished";
+                        continue;
+                    }
                     if (parts.Length != 3 || parts[0] != "ANSWER") continue;
                     if (parts[1] != "george" && parts[1] != "cycle") continue;
                     if (!long.TryParse(parts[2], out _)) continue;
@@ -284,6 +290,21 @@ namespace BoxAverageTracker
                 }
             }
             catch { }
+        }
+
+        // Partner: set the host's "Setup finished" (the button flips it).
+        private void SendSetupToHost(bool finished)
+        {
+            var client = m_LinkHostConnection;
+            if (client == null) return;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    lock (m_LinkSendLock) WriteLine(client.GetStream(), "SETUP " + (finished ? "finished" : "notfinished"));
+                }
+                catch { }
+            });
         }
 
         // Partner: send an answer to the host's open question.
@@ -371,6 +392,7 @@ namespace BoxAverageTracker
             {
                 Add(sb, "map", SelectedMap);
                 Add(sb, "box_hits", BoxHitsCount.ToString(CultureInfo.InvariantCulture));
+                Add(sb, "setup_finished", (bool)GetValue(SetupFinishedProperty) ? "1" : "0");
                 Add(sb, "current_box", CurrentBoxHitsCount.ToString(CultureInfo.InvariantCulture));
                 Add(sb, "last_box", LastBoxHitsCount.ToString(CultureInfo.InvariantCulture));
                 Add(sb, "current_trade", CurrentTradeHitsCount.ToString(CultureInfo.InvariantCulture));
@@ -519,6 +541,7 @@ namespace BoxAverageTracker
                 m_LinkLocalBackup = new Dictionary<string, object>
                 {
                     { "box_hits", BoxHitsCount },
+                    { "setup_finished", (bool)GetValue(SetupFinishedProperty) },
                     { "current_box", CurrentBoxHitsCount },
                     { "last_box", LastBoxHitsCount },
                     { "current_trade", CurrentTradeHitsCount },
@@ -548,6 +571,7 @@ namespace BoxAverageTracker
                 if (backup == null) return;
 
                 BoxHitsCount = (int)backup["box_hits"];
+                SetValue(SetupFinishedProperty, (bool)backup["setup_finished"]);
                 CurrentBoxHitsCount = (int)backup["current_box"];
                 LastBoxHitsCount = (int)backup["last_box"];
                 CurrentTradeHitsCount = (int)backup["current_trade"];
@@ -568,6 +592,7 @@ namespace BoxAverageTracker
                 if (!m_LinkReceiving) return;
 
                 BoxHitsCount = Int("box_hits");
+                if (values.ContainsKey("setup_finished")) SetValue(SetupFinishedProperty, Str("setup_finished") == "1");
                 CurrentBoxHitsCount = Int("current_box");
                 LastBoxHitsCount = Int("last_box");
                 CurrentTradeHitsCount = Int("current_trade");
