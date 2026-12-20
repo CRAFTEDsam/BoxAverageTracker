@@ -703,6 +703,7 @@ namespace BoxAverageTracker
 
         private void MainWindow_Closed(object sender, EventArgs e)
         {
+            SaveApplicationConfig(); // keeps where the window was
             if (BoxHitsCount > 0 && SetupFinished)
             {
                 System.Windows.Forms.DialogResult dialogResult = System.Windows.Forms.MessageBox.Show(
@@ -1452,7 +1453,11 @@ namespace BoxAverageTracker
 
         private void Window_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton == MouseButton.Left) DragMove();
+            if (e.ChangedButton == MouseButton.Left)
+            {
+                DragMove();
+                SaveApplicationConfig(); // remember where it was moved to
+            }
         }
 
         private void RightClick_Export(object sender, RoutedEventArgs e) => ExportGame();
@@ -1735,6 +1740,7 @@ namespace BoxAverageTracker
 
             TotalHeight = int.Parse(totalHeight);
             TotalWidth = int.Parse(totalWidth);
+            RestoreWindowPosition(fileText);
             AutoDisplay = bool.Parse(autoDisplay);
             ShowCurrentBoxHits = bool.Parse(showCurrentBoxHits);
             ShowCurrentTradeHits = bool.Parse(showCurrentTradeHits);
@@ -1747,6 +1753,23 @@ namespace BoxAverageTracker
             LoadCycleConfig(fileText, currentBoxFont, currentBoxColor, currentBoxSize);
 
             ConfigLoaded = true;
+        }
+
+        // Opens where it was last left. If that spot is no longer on any
+        // screen (a monitor was unplugged), it stays where Windows puts it.
+        private void RestoreWindowPosition(string[] fileText)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (!int.TryParse(GetConfigValue(fileText, "WindowLeft", ""), System.Globalization.NumberStyles.Integer, inv, out int left)
+                || !int.TryParse(GetConfigValue(fileText, "WindowTop", ""), System.Globalization.NumberStyles.Integer, inv, out int top))
+                return;
+            double vl = SystemParameters.VirtualScreenLeft, vt = SystemParameters.VirtualScreenTop;
+            double vr = vl + SystemParameters.VirtualScreenWidth, vb = vt + SystemParameters.VirtualScreenHeight;
+            // At least a 100 x 40 corner of it must be on screen to grab.
+            if (left + 100 > vr || left + TotalWidth - 100 < vl || top < vt - 10 || top + 40 > vb) return;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = left;
+            Top = top;
         }
 
         private void SaveApplicationConfig()
@@ -1803,6 +1826,11 @@ namespace BoxAverageTracker
 
             toWrite.WriteLine("TotalHeight=" + TotalHeight);
             toWrite.WriteLine("TotalWidth=" + TotalWidth);
+            if (!double.IsNaN(Left) && !double.IsNaN(Top))
+            {
+                toWrite.WriteLine("WindowLeft=" + ((int)Math.Round(Left)).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                toWrite.WriteLine("WindowTop=" + ((int)Math.Round(Top)).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
             toWrite.WriteLine("AutoDisplay=" + AutoDisplay);
             toWrite.WriteLine("ShowCurrentBoxHits=" + ShowCurrentBoxHits);
             toWrite.WriteLine("ShowCurrentTradeHits=" + ShowCurrentTradeHits);
