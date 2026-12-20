@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -1470,7 +1470,6 @@ namespace BoxAverageTracker
         // Double-click: the newest counted drop of that kind was not from the cycle.
         private void DropChipClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            if (sender is FrameworkElement pe && pe.DataContext is CycleEntry pc && pc.Key != null && pc.Key.StartsWith("pap:")) { PapChipClick(sender, e); return; }
             if (!(sender is FrameworkElement el && el.DataContext is CycleEntry chip && chip.Clickable && chip.Key != null)) return;
             e.Handled = true; // not a window drag
             string key = chip.Key;
@@ -1606,7 +1605,6 @@ namespace BoxAverageTracker
             {
                 m_Drops.Scan(entities, m_CycleNames, mapId, m_BoxCycle, round);
                 PublishDropCycle(mapId);
-                UpdatePap(entities, mapId, m_Drops.PowerOn);
             }
         }
 
@@ -1633,7 +1631,6 @@ namespace BoxAverageTracker
                 m_Drops.Reset(mapId, fromStartOfGame);
                 m_DropCycleShown = null;
                 StartHistoryFile(mapId);
-                ResetPap();
             }
         }
 

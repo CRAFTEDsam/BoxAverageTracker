@@ -42,7 +42,6 @@
 				<MenuItem Header="Colour legend" IsCheckable="True" IsChecked="{Binding OptLegend, Mode=TwoWay}"/>
 				<Separator/>
 				<MenuItem Header="Box hack locks (Moon)" IsCheckable="True" IsChecked="{Binding OptBoxLocks, Mode=TwoWay}"/>
-				<MenuItem Header="Pack-a-Punch spot (Call of the Dead)" IsCheckable="True" IsChecked="{Binding OptPap, Mode=TwoWay}"/>
 				<MenuItem Header="Drop history" IsCheckable="True" IsChecked="{Binding OptDropHistory, Mode=TwoWay}"/>
 				<MenuItem Header="Box order" IsCheckable="True" IsChecked="{Binding OptBoxHistory, Mode=TwoWay}"/>
 				<MenuItem Header="Special rounds (dogs, monkeys, thief, George)" IsCheckable="True" IsChecked="{Binding OptSpecial, Mode=TwoWay}"/>
@@ -461,13 +460,6 @@
 		<ItemsControl ItemsSource="{Binding BoxCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
 		<Border Visibility="{Binding OptBoxLocks, Converter={StaticResource BoolToVis}}">
 			<ItemsControl ItemsSource="{Binding BoxLocks}" ItemTemplate="{StaticResource LockTemplate}" Margin="0,2,0,0" Visibility="{Binding ShowBoxLocks, Converter={StaticResource BoolToVis}}"/>
-		</Border>
-		<Border Visibility="{Binding OptPap, Converter={StaticResource BoolToVis}}">
-			<StackPanel Orientation="Vertical" Margin="0,12,0,0" Visibility="{Binding ShowPap, Converter={StaticResource BoolToVis}}">
-				<TextBlock Text="{Binding PapTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" />
-				<TextBlock FontWeight="SemiBold" Text="Next spot can be (green)" FontSize="13.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" Margin="0,4,0,6"/>
-				<ItemsControl ItemsSource="{Binding PapEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
-			</StackPanel>
 		</Border>
 	</StackPanel>
 	<StackPanel Orientation="Vertical" Visibility="{Binding OptBoxHistory, Converter={StaticResource BoolToVis}}">

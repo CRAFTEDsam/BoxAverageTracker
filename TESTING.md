@@ -23,9 +23,9 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 | Colour | Means |
 |---|---|
 | Green | Can be next |
-| Orange | Here now (box or Pack-a-Punch), or active right now: a Death Machine being held, or a Fire Sale that's on |
+| Orange | Here now (box), or active right now: a Death Machine being held, or a Fire Sale that's on |
 | Red, struck through | Already used this cycle |
-| Orange "(here)" | Where the box is (only once it has been hit there), and where Pack-a-Punch is |
+| Orange "(here)" | Where the box is (only once it has been hit there) |
 | Purple (Moon only) | Box spot locked by a Hacker summon |
 
 ---
@@ -81,7 +81,6 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 
 - [ ] **George max question:** only for a Max Ammo when power is on, George is on the map that round (or was earlier that round), and it's 4+ rounds since his last max. Any other Max Ammo goes straight into the cycle. Answering *George max* also turns any other open question within 3 rounds into a cycle max.
 - [ ] **Box names:** Power, Lighthouse, Mule Kick, PHD, Stamin-Up, Spawn.
-- [ ] **Pack-a-Punch** always lists Stamin-Up, Juggernog and Spawn. Tracking starts when power is on and PaP first comes up. It only says where PaP is **after** it has fully risen and stopped (not while underground or rising): that spot shows grey "(here)". While it moves, the spot it left is red; the other two are green.
 - [ ] **George section:**
   - "George" title with the whole game's George max count ("2 GM's") on the right of the same line; rows: last George max, next George max (rounds like "28, 29+"; "possible this round" from the first round it can unlock; "guaranteed from shocked kills" from the last, since it must have unlocked by then).
   - George's own Wunderwaffe / Death Machine drop (with a perk bottle) is left out. Picking up a Wunderwaffe (George's or the Easter egg's) must **not** make Death Machine show as not allowed: the game uses the Death Machine model for the Wunderwaffe powerup, so watch for this.
@@ -129,14 +128,12 @@ For each issue, please send:
 Especially useful notes to write down during a game:
 - The order the box went to each spot.
 - Every drop in order, and which ones came from George, a special round, a teleporter, a QED or the Hacker.
-- Where Pack-a-Punch landed each time (CotD).
 
 ## Known limits
 
 - The tracker doesn't read broken windows, so it works out Carpenter from the drops you see.
 - If the app is opened mid-game, some things are shown as unknown until they happen again (power round, first special round, Quick Revive bought).
 
-- [ ] **Pack-a-Punch colours (Call of the Dead):** the spot it's at shows orange "(here)", the same as the box; while it's moving or gone, that spot shows grey.
 - [ ] **Double drop:** the same powerup twice in a row means a new cycle started with it. On Call of the Dead a second Max Ammo isn't proof of a new cycle.
 - [ ] **Strat tester:** with the power on from the start, a Fire Sale before the box has moved switches the tracker to strat tester rules for that game: Fire Sale counts as allowed from then on (except during a Fire Sale). "Last:" says so and the log shows `STRAT-TESTER`. A restart goes back to normal rules. The tracker must be open before the map loads for this.
   - Call of the Dead on the strat tester (power on at the start): any Max Ammo with George on the map asks the question until the first George max is answered.

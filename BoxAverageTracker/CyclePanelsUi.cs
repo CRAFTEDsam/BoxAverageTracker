@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -37,8 +37,6 @@ namespace BoxAverageTracker
         public static DependencyProperty ShowBoxLocksProperty = Prop("ShowBoxLocks", false);
 
         // Pack-a-Punch (Call of the Dead)
-        public static DependencyProperty PapTitleProperty = Prop("PapTitle", "");
-        public static DependencyProperty PapEntriesProperty = Prop("PapEntries", new ObservableCollection<CycleEntry>());
 
         // Drops
         public static DependencyProperty DropTitleProperty = Prop("DropTitle", "Drops: waiting for Black Ops 1");
@@ -136,8 +134,6 @@ namespace BoxAverageTracker
 
         private void AddPanelsToSnapshot(Action<string, string> add)
         {
-            add("ui.pap_title", (string)GetValue(PapTitleProperty));
-            add("ui.pap", EncodeChips((ObservableCollection<CycleEntry>)GetValue(PapEntriesProperty)));
             add("ui.drop_title", (string)GetValue(DropTitleProperty));
             add("ui.drop_count", (string)GetValue(DropCountProperty));
             add("ui.special_show", (bool)GetValue(ShowSpecialProperty) ? "1" : "0");
@@ -152,11 +148,6 @@ namespace BoxAverageTracker
         private void ApplyPanelsFromSnapshot(Dictionary<string, string> values)
         {
             string V(string k) => values.TryGetValue(k, out string v) ? v : "";
-            SetValue(PapTitleProperty, V("ui.pap_title"));
-            SetValue(ShowPapProperty, V("ui.pap_title").Length > 0);
-            var papChips = DecodeChips(V("ui.pap"));
-            foreach (var c in papChips) c.Key = "pap:" + c.Name.Replace(" (here)", ""); // clickable on a partner too
-            SetValue(PapEntriesProperty, new ObservableCollection<CycleEntry>(papChips));
             SetValue(DropTitleProperty, V("ui.drop_title"));
             SetValue(DropCountProperty, V("ui.drop_count"));
             SetValue(ShowSpecialProperty, V("ui.special_show") == "1");

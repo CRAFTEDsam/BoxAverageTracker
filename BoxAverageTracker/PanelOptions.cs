@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -17,7 +17,6 @@ namespace BoxAverageTracker
 
         public static DependencyProperty AutoFitHeightProperty = SavedOption("AutoFitHeight", true);
         public static DependencyProperty OptBoxLocksProperty = SavedOption("OptBoxLocks", true);
-        public static DependencyProperty OptPapProperty = SavedOption("OptPap", true);
         public static DependencyProperty OptSpecialProperty = SavedOption("OptSpecial", true);
         public static DependencyProperty OptMoonRoundProperty = SavedOption("OptMoonRound", true);
         public static DependencyProperty OptLegendProperty = SavedOption("OptLegend", true);
@@ -32,7 +31,6 @@ namespace BoxAverageTracker
         {
             (AutoFitHeightProperty, "AutoFitHeight"),
             (OptBoxLocksProperty, "OptBoxLocks"),
-            (OptPapProperty, "OptPap"),
             (OptSpecialProperty, "OptSpecial"),
             (OptMoonRoundProperty, "OptMoonRound"),
             (OptLegendProperty, "OptLegend"),
