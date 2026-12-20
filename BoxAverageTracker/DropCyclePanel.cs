@@ -1145,7 +1145,12 @@ namespace BoxAverageTracker
                 // while the client-flag bit only showed on about 1 in 10, so
                 // the hum is the signal; the flag bit still counts too.
                 int flags = ent.ClientFlags;
-                if (ent.LoopSound != ShockLoopSound && (flags & ElectrifiedBit) == 0) continue;
+                // Backup for a zombie shocked and killed between two scans
+                // (the hum never seen): its flags read exactly 4. Not a
+                // Wunderwaffe kill (health -666), whose flags also carry bit 4
+                // among others.
+                bool flagOnly = (flags & 0xFFFF) == ElectrifiedBit && ent.Health != -666;
+                if (ent.LoopSound != ShockLoopSound && !flagOnly) continue;
 
                 if (!m_Electrified.TryGetValue(ent.Number, out Electrified z) || z.Done)
                 {
@@ -1154,7 +1159,10 @@ namespace BoxAverageTracker
                     // while alive. Flung bodies show the bit too once they're
                     // dead, but those were never George's shocked zombies.
                     string body = names.Model(ent.ModelIndex);
-                    if (!body.StartsWith("c_zom_") || body.Contains("george") || ent.Health <= 0) continue;
+                    if (!body.StartsWith("c_zom_") || body.Contains("george")) continue;
+                    // Dead already: only the flag backup (killed the moment it
+                    // was shocked); a body still humming is one we saw alive.
+                    if (ent.Health <= 0 && !flagOnly) continue;
                     z = new Electrified();
                     m_Electrified[ent.Number] = z;
                     ShockLog?.Invoke("SHOCK-ON ent=" + ent.Number + " health=" + ent.Health + " loop=" + ent.LoopSound + " flags=" + flags + " model=" + body);
