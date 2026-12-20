@@ -125,7 +125,7 @@ A partner can click anything the host's tracker shows, as if it were their own: 
 ### What it shows
 The rule everything follows: **the tracker only shows what a player could work out by hand from what they see and hear in game, plus the game's own rules.** It never shows hidden information. For example:
 - **Box:** the box's spot only appears after someone hits it there. After a teddy bear, the new spot stays hidden until it's hit.
-- **Drops:** a drop only counts if a player was near it, picked it up, or you marked it. A drop that spawned and timed out where nobody could see it is ignored, exactly as if you'd never known about it.
+- **Drops:** a drop only counts if a player was near it on the same floor (one on the floor below or above, or under the map, doesn't count even if you stand right over it), picked it up, or you marked it. A drop that spawned and timed out where nobody could see it is ignored, exactly as if you'd never known about it.
 - **George maxes:** the tracker never reads which Max was George's from the game. (Tools that hook into the game's scripts can, which shows information players don't have.) It only asks about a Max Ammo when George is on the map and his rules allow one, which you can see in game, and **you** decide whether it was George's.
 - **Special rounds and George's next max:** shown as the range the game's rules allow, never the real round the game picked.
 - **No hidden counters:** no number you couldn't keep yourself.
