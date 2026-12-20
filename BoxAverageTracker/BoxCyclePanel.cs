@@ -406,7 +406,7 @@ namespace BoxAverageTracker
             if (++m_RoundReadTick >= 3)
             {
                 m_RoundReadTick = 0;
-                int round = T5Round.Read(m_CycleNames);
+                int round = T5Round.Read(mapId, time < GameStartWindow * 2);
                 if (round > 0) m_Round = round;
                 NotePerkIcon(T5Round.PerkIconSeen, m_Round);
                 NoteQuickRevive(T5Round.QuickReviveIconSeen);

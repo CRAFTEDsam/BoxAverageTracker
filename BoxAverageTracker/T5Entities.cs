@@ -99,16 +99,22 @@ namespace BoxAverageTracker
     }
 
     // Reads the round number from the chalk counter on screen (server hud
-    // elements), from outside the game.
+    // elements), from outside the game, without looking up any names.
     //   HudElem_Alloc 0x504390 : 1024 elements at 0x1A565A8, 0x84 bytes each,
     //                            type byte +0x6E (0 = free, 2 = value, 4 = material)
     //   SetValue      0x7DE390 : value (float) +0x3C
     //   SetShader     0x7DE580 : material index (byte) +0x72
     //   hudelem fields table   : fontScale (float) +0x0C
-    //   G_MaterialIndex 0x519180 : material names in configstrings 0x9E8+
-    // _zombiemode.gsc chalk_one_up(): rounds 1-5 show "hud_chalk_<round>",
-    // 6-10 "hud_chalk_5" plus "hud_chalk_<round-5>", 11+ SetValue(round)
-    // with fontScale 32.
+    // _zombiemode.gsc: the two chalk elements are made with fontScale 32
+    // (create_chalk_hud), which nothing else on screen uses, and show
+    // (chalk_one_up): rounds 1-5 "hud_chalk_<round>" in the first; 6-10
+    // "hud_chalk_5" in the first and "hud_chalk_<round-5>" in the second;
+    // 11+ the number itself (SetValue). hud_chalk_1..5 are precached one
+    // after another, so their material numbers run in order: the round is
+    // worked out from the numbers alone (base = hud_chalk_1's number).
+    //   6-10: round = 10 + second - first (no base needed)
+    //   1-5:  round = first - base + 1, base learned at round 1 (game start),
+    //         from rounds 6-10 (base = first - 4), or from the last round.
     public static class T5Round
     {
         private const int HudElemAddress = 0x01A565A8;
@@ -120,62 +126,121 @@ namespace BoxAverageTracker
         private const int OffsetMaterial = 0x72;
         private const int TypeValue = 2;
         private const int TypeMaterial = 4;
-        private const int MaterialConfigStringBase = 0x9E7;
-        private const int ConfigStringTable = 0x027F7EB6;
 
-        // Whether the last Read saw a perk icon (_zombiemode_perks.gsc
-        // perk_hud_create: "specialty_<perk>_zombies"), i.e. someone has a perk.
-        public static bool PerkIconSeen { get; private set; }
-        // Quick Revive's icon (specialty_quickrevive_zombies) in the last Read.
-        public static bool QuickReviveIconSeen { get; private set; }
+        // Perk icons can't be told apart without their names: not read here.
+        public static bool PerkIconSeen => false;
+        public static bool QuickReviveIconSeen => false;
 
-        // 0 when the round can't be read.
-        public static int Read(T5NameCache names)
+        private static string s_Map;
+        private static int s_Base = -1, s_LastRound, s_LastFirst = -1;
+
+        // The base is the same every time a map loads, so it is kept in
+        // RoundChalk.txt next to the tracker: a tracker opened mid-game in
+        // rounds 1-5 then still knows the round. A saved base that doesn't
+        // fit (round outside 1-5) is dropped and learned again.
+        private static readonly string BaseFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RoundChalk.txt");
+
+        public static void Reset(string mapId)
         {
-            bool perk = false, quickRevive = false;
-            byte[] block = T5Entities.ReadBytes(HudElemAddress, HudElemSize * HudElemCount);
-            if (block == null)
-            {
-                return 0;
-            }
+            s_Map = mapId;
+            s_Base = LoadBase(mapId);
+            s_LastRound = 0;
+            s_LastFirst = -1;
+        }
 
-            int chalkSum = 0, chalkCount = 0;
+        private static int LoadBase(string mapId)
+        {
+            try
+            {
+                if (mapId == null || !System.IO.File.Exists(BaseFile)) return -1;
+                foreach (string line in System.IO.File.ReadAllLines(BaseFile))
+                {
+                    var f = line.Split('\t');
+                    if (f.Length == 2 && f[0] == mapId && int.TryParse(f[1], out int b)) return b;
+                }
+            }
+            catch (Exception ex) { Console.WriteLine(ex); }
+            return -1;
+        }
+
+        private static void SaveBase(string mapId, int b)
+        {
+            try
+            {
+                var lines = new List<string>();
+                if (System.IO.File.Exists(BaseFile))
+                    foreach (string line in System.IO.File.ReadAllLines(BaseFile))
+                        if (!line.StartsWith(mapId + "\t")) lines.Add(line);
+                lines.Add(mapId + "\t" + b);
+                System.IO.File.WriteAllLines(BaseFile, lines);
+            }
+            catch (Exception ex) { Console.WriteLine(ex); }
+        }
+
+        private static int s_SavedBase = -2;
+
+        private static void Learned(int b)
+        {
+            s_Base = b;
+            if (b != s_SavedBase && s_Map != null) { s_SavedBase = b; SaveBase(s_Map, b); }
+        }
+
+        // 0 when the round can't be read. atGameStart: the game has only just
+        // begun, so a single chalk mark is round 1.
+        public static int Read(string mapId, bool atGameStart)
+        {
+            if (mapId != s_Map) Reset(mapId);
+            byte[] block = T5Entities.ReadBytes(HudElemAddress, HudElemSize * HudElemCount);
+            if (block == null) return 0;
+
+            var chalk = new List<int>(); // material numbers, in element order
             for (int i = 0; i < HudElemCount; i++)
             {
                 int o = i * HudElemSize;
                 byte type = block[o + OffsetType];
-
+                if (type != TypeValue && type != TypeMaterial) continue;
+                if (Math.Abs(BitConverter.ToSingle(block, o + OffsetFontScale) - 32f) > 0.5f) continue;
                 if (type == TypeValue)
                 {
-                    float scale = BitConverter.ToSingle(block, o + OffsetFontScale);
                     float value = BitConverter.ToSingle(block, o + OffsetValue);
-                    if (Math.Abs(scale - 32f) < 0.5f && value >= 1 && value < 100000)
-                    {
-                        // Keep looking for perk icons, then return this.
-                        chalkSum = (int)Math.Round(value);
-                        chalkCount = -1;
-                    }
+                    if (value >= 11 && value < 100000) return Remember((int)Math.Round(value), -1);
+                    continue;
                 }
-                else if (type == TypeMaterial)
-                {
-                    string name = names.Material(block[o + OffsetMaterial]);
-                    if (name.StartsWith("specialty_") && name.Contains("_zombies"))
-                    {
-                        perk = true;
-                        if (name.Contains("quickrevive")) quickRevive = true;
-                    }
-                    if (chalkCount >= 0 && name.StartsWith("hud_chalk_") && int.TryParse(name.Substring(10), out int n) && n >= 1 && n <= 5)
-                    {
-                        chalkSum += n;
-                        chalkCount++;
-                    }
-                }
+                chalk.Add(block[o + OffsetMaterial]);
             }
 
-            PerkIconSeen = perk;
-            QuickReviveIconSeen = quickRevive;
-            if (chalkCount == -1) return chalkSum;
-            return chalkCount >= 1 && chalkCount <= 2 ? chalkSum : 0;
+            if (chalk.Count >= 2)
+            {
+                int first = chalk[0], second = chalk[1];
+                int round = 10 + second - first;
+                if (round >= 6 && round <= 10)
+                {
+                    if (s_Base != first - 4) Learned(first - 4);
+                    return Remember(round, first);
+                }
+                return 0;
+            }
+            if (chalk.Count == 1)
+            {
+                int m = chalk[0];
+                if (atGameStart && s_Base != m && s_LastRound == 0) Learned(m);
+                // Last round known and the mark moved on by one: count it.
+                if (s_Base < 0 && s_LastRound >= 1 && s_LastRound <= 4 && s_LastFirst >= 0 && m == s_LastFirst + 1) Learned(m - s_LastRound);
+                if (s_Base >= 0)
+                {
+                    int round = m - s_Base + 1;
+                    if (round >= 1 && round <= 5) return Remember(round, m);
+                    s_Base = -1; // didn't fit: learn it again
+                }
+            }
+            return 0;
+        }
+
+        private static int Remember(int round, int first)
+        {
+            s_LastRound = round;
+            s_LastFirst = first;
+            return round;
         }
 
         // Material names come from the config strings: not read in this version.
