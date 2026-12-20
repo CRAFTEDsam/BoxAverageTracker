@@ -18,15 +18,18 @@ namespace BoxAverageTracker
     // One player hosts: their tracker shares what it shows on screen. A co-op
     // partner connects with the host's IP (e.g. a Radmin / ZeroTier / Hamachi
     // VPN address) and their tracker shows the host's numbers instead of its
-    // own. The partner never sends anything but a hello with the optional link
-    // code, and the host never accepts commands, so the link can only display
-    // data, never control either tracker or the game.
+    // own. Besides the hello with the optional link code, the one thing a
+    // partner can send is an answer to the George max question the host's
+    // tracker is showing (Call of the Dead), and the host takes it only if
+    // that question is still open. Nothing else is accepted, and nothing ever
+    // touches the game.
     //
     // Protocol (plain text, UTF-8, one item per line):
     //   partner -> host : "BAT-LINK 1 <link code>"
     //   host -> partner : "OK" or "DENIED"
     //   host -> partner : "SNAP", then "key=value" lines, then "END"
     //                     (sent on every change, and every 2 s as keep-alive)
+    //   partner -> host : "ANSWER george <question id>" or "ANSWER cycle <question id>"
     public partial class MainWindow
     {
         private enum LinkMode { Off, Host, Partner }
@@ -251,6 +254,7 @@ namespace BoxAverageTracker
                 client.ReceiveTimeout = 0;
 
                 lock (m_LinkLock) m_LinkPartners.Add(client);
+                StartBackground(() => HostReadPartner(client, token));
                 m_LinkLastSnapshot = null; // send a full snapshot right away
                 UpdateHostStatus();
             }
@@ -261,6 +265,42 @@ namespace BoxAverageTracker
         }
 
         private string m_LinkLastSnapshot = null;
+
+        // Lines from a connected partner: only George max answers count.
+        private void HostReadPartner(TcpClient client, CancellationToken token)
+        {
+            try
+            {
+                var stream = client.GetStream();
+                while (!token.IsCancellationRequested)
+                {
+                    string line = ReadLimitedLine(stream);
+                    if (line == null) return;
+                    var parts = line.Split(' ');
+                    if (parts.Length != 3 || parts[0] != "ANSWER") continue;
+                    if (parts[1] != "george" && parts[1] != "cycle") continue;
+                    if (!long.TryParse(parts[2], out _)) continue;
+                    AnswerShockedMaxFromPartner(parts[1] == "george", parts[2]);
+                }
+            }
+            catch { }
+        }
+
+        // Partner: send an answer to the host's open question.
+        private readonly object m_LinkSendLock = new object();
+        private void SendAnswerToHost(bool george, string questionId)
+        {
+            var client = m_LinkHostConnection;
+            if (client == null || string.IsNullOrEmpty(questionId)) return;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    lock (m_LinkSendLock) WriteLine(client.GetStream(), "ANSWER " + (george ? "george" : "cycle") + " " + questionId);
+                }
+                catch { }
+            });
+        }
 
         private void HostBroadcastLoop(CancellationToken token)
         {
