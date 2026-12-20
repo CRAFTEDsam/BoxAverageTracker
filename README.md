@@ -74,7 +74,7 @@ The cycle rebuilds itself after every fix.
 - Corrects itself when drops stop lining up (for example after a missed drop).
 
 ### George maxes (Call of the Dead)
-No guessing: **you decide.** A Max Ammo that drops from a shocked zombie is **not** added to the drop cycle on its own. A box pops up under the drops: *Max Ammo from a shocked zombie (round N). Was it George's?* The same box comes up for a Max Ammo **right after another Max Ammo** (George's shock may not have been seen), so two Max Ammos in a row never start a new cycle on their own on Call of the Dead.
+No guessing: **you decide.** A Max Ammo that drops from a shocked zombie is **not** added to the drop cycle on its own. A box pops up under the drops: *Max Ammo from a shocked zombie (round N). Was it George's?* A Max Ammo **not** from a shocked zombie always counts in the cycle. If a Max Ammo was already used this cycle, it isn't taken as proof of a new cycle (the earlier one may have been George's with his shock not seen): the tracker keeps both possibilities and the next drops settle it.
 - **George max:** it's counted as George's and stays out of the cycle.
 - **Cycle max:** it's added to the drop cycle, in its place in the order (even if other drops came before you answered).
 

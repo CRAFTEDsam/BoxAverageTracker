@@ -755,16 +755,6 @@ namespace BoxAverageTracker
             seen.FromCycle = true;
             Do(seen, () =>
             {
-                // Call of the Dead: a Max Ammo right after another Max Ammo
-                // may be George's (his shock wasn't seen), so it doesn't
-                // start a new cycle on its own: the player is asked.
-                if (mapId == CotdMapId && seen.Powerup == "full_ammo"
-                    && Cycle.LastCountedBefore(Cycle.IndexForTime(seen.Spawned)) == "full_ammo")
-                {
-                    ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = seen.Spawned, Round = seen.Round, Allowed = seen.AllowedAtSpawn, Reason = "right after another Max Ammo" });
-                    LastEvent = "Max Ammo right after another Max Ammo: George max or cycle max?";
-                    return;
-                }
                 // Counted at its place in the order (by when it spawned), so a
                 // drop picked up late isn't read as coming after later drops.
                 Cycle.OnDropAt(seen.Powerup, seen.AllowedAtSpawn, seen.Round, seen.Spawned, out bool used, out _);
@@ -851,7 +841,7 @@ namespace BoxAverageTracker
         }
 
         // Shocked-zombie Max Ammos waiting for the player's answer.
-        // Spawned: when it dropped, so a "Cycle max" answer goes back to its
+        // Reason: "from a shocked zombie". Spawned: when it dropped, so a "Cycle max" answer goes back to its
         // place in the order; Allowed: what could drop when it spawned.
         public class ShockedMaxQuestion { public DateTime Spawned; public int Round; public int[] Allowed; public string Reason; }
         public readonly List<ShockedMaxQuestion> ShockedMaxQuestions = new List<ShockedMaxQuestion>();
