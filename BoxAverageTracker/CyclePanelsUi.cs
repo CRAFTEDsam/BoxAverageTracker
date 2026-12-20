@@ -45,6 +45,7 @@ namespace BoxAverageTracker
         // Special rounds / George / Astronaut
         public static DependencyProperty ShowSpecialProperty = Prop("ShowSpecial", false);
         public static DependencyProperty SpecialTitleProperty = Prop("SpecialTitle", "");
+        public static DependencyProperty SpecialCountProperty = Prop("SpecialCount", "");
         public static DependencyProperty SpecialRowsProperty = Prop("SpecialRows", new ObservableCollection<StatRow>());
         public static DependencyProperty SpecialNoteProperty = Prop("SpecialNote", "");
 
@@ -62,13 +63,14 @@ namespace BoxAverageTracker
         private void PublishSpecial(string mapId)
         {
             var s = m_Drops.BuildSpecial(mapId, m_Round);
-            string sig = s == null ? "" : s.Title + "|" + string.Join(";", s.Rows.Select(r => r.Key + "=" + r.Value)) + "|" + s.Note;
+            string sig = s == null ? "" : s.Title + "|" + s.Count + "|" + string.Join(";", s.Rows.Select(r => r.Key + "=" + r.Value)) + "|" + s.Note;
             if (sig == m_SpecialShown) return;
             m_SpecialShown = sig;
             Dispatcher.Invoke(() =>
             {
                 SetValue(ShowSpecialProperty, s != null);
                 SetValue(SpecialTitleProperty, s?.Title ?? "");
+                SetValue(SpecialCountProperty, s?.Count ?? "");
                 SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>((s?.Rows ?? new List<KeyValuePair<string, string>>())
                     .Select(r => new StatRow { Label = r.Key, Value = r.Value, Color = RowValueBrush })));
                 SetValue(SpecialNoteProperty, s?.Note ?? "");
@@ -138,6 +140,7 @@ namespace BoxAverageTracker
             add("ui.drop_count", (string)GetValue(DropCountProperty));
             add("ui.special_show", (bool)GetValue(ShowSpecialProperty) ? "1" : "0");
             add("ui.special_title", (string)GetValue(SpecialTitleProperty));
+            add("ui.special_count", (string)GetValue(SpecialCountProperty));
             add("ui.special_rows", EncodeRows((ObservableCollection<StatRow>)GetValue(SpecialRowsProperty)));
             add("ui.special_note", (string)GetValue(SpecialNoteProperty));
             add("ui.moon_left", (string)GetValue(MoonDropsLeftProperty));
@@ -154,6 +157,7 @@ namespace BoxAverageTracker
             SetValue(DropCountProperty, V("ui.drop_count"));
             SetValue(ShowSpecialProperty, V("ui.special_show") == "1");
             SetValue(SpecialTitleProperty, V("ui.special_title"));
+            SetValue(SpecialCountProperty, V("ui.special_count"));
             SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>(DecodeRows(V("ui.special_rows"), RowValueBrush)));
             SetValue(SpecialNoteProperty, V("ui.special_note"));
             SetValue(MoonDropsLeftProperty, V("ui.moon_left"));

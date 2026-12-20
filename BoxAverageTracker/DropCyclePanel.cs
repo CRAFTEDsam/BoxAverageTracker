@@ -952,6 +952,7 @@ namespace BoxAverageTracker
         public class SpecialSection
         {
             public string Title = "";
+            public string Count = ""; // shown on the title line, on the right
             public List<KeyValuePair<string, string>> Rows = new List<KeyValuePair<string, string>>();
             public string Note = "";
         }
@@ -967,8 +968,7 @@ namespace BoxAverageTracker
                 s.Title = "George";
                 s.Rows.Add(new KeyValuePair<string, string>("Last George max", count == 0 ? "none" : lastRound > 0 ? "round " + lastRound : "unknown"));
                 s.Rows.Add(new KeyValuePair<string, string>("Next George max", NextGeorgeMax(lastRound, round)));
-                int undecided = Cycle.UndecidedMaxes;
-                s.Rows.Add(new KeyValuePair<string, string>("George maxes", count + (undecided > 0 ? " · " + undecided + " not known yet" : "")));
+                s.Count = count == 1 ? "1 George max" : count + " George maxes";
                 return s;
             }
 

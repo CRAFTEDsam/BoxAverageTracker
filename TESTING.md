@@ -83,7 +83,7 @@ The app only reads game memory (like Evelyn's tracker). It does not change any g
 - [ ] **Box names:** Power, Lighthouse, Mule Kick, PHD, Stamin-Up, Spawn.
 - [ ] **Pack-a-Punch** always lists Stamin-Up, Juggernog and Spawn. Tracking starts when power is on and PaP first comes up. It only says where PaP is **after** it has fully risen and stopped (not while underground or rising): that spot shows grey "(here)". While it moves, the spot it left is red; the other two are green.
 - [ ] **George section:**
-  - Last George max, next George max (shown as rounds like "12, 13+"), George max count.
+  - "George" title with the George max count on the right of the same line; rows: last George max, next George max (rounds like "12, 13+").
   - George's own Wunderwaffe / Death Machine drop (with a perk bottle) is left out. Picking up a Wunderwaffe (George's or the Easter egg's) must **not** make Death Machine show as not allowed: the game uses the Death Machine model for the Wunderwaffe powerup, so watch for this.
 - [ ] **Easter egg Wunderwaffe**: if you finish the egg, its reward (at its fixed spot by the metal door) should be left out.
 
