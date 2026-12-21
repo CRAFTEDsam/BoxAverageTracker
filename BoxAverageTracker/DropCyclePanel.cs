@@ -880,6 +880,7 @@ namespace BoxAverageTracker
         private DateTime m_LastFreePerk = DateTime.MinValue;
         private bool m_FreePerkClaimed = true;
         private DateTime m_LastCycleDeathMachine = DateTime.MinValue;
+        private DateTime m_LastGeorgeDm = DateTime.MinValue;
         public bool EveryoneHasAllPerks { get; set; }
 
         public void NoteFreePerk(string mapId)
@@ -895,6 +896,7 @@ namespace BoxAverageTracker
             {
                 m_LastCycleDeathMachine = DateTime.MinValue;
                 m_FreePerkClaimed = true;
+                m_LastGeorgeDm = now;
                 if (m_DropsSinceReset > 0) m_DropsSinceReset--;
                 LastEvent = "George's Death Machine (taken back out of the cycle: a free perk came with it)";
             }
@@ -921,10 +923,11 @@ namespace BoxAverageTracker
                 if (!m_FreePerkClaimed && (now - m_LastFreePerk).TotalSeconds <= GeorgeDropSeconds)
                 {
                     m_FreePerkClaimed = true;
+                    m_LastGeorgeDm = now;
                     LastEvent = "George's Death Machine (a free perk came with it: not from the cycle)";
                     return;
                 }
-                if (EveryoneHasAllPerks)
+                if (EveryoneHasAllPerks && (now - m_LastGeorgeDm).TotalSeconds > GeorgeDropSeconds)
                 {
                     ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = now, Round = round, Allowed = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray(), Reason = "picked up, everyone has every perk", Powerup = "minigun" });
                     LastEvent = "Death Machine: George's or the cycle's?";
@@ -1127,7 +1130,22 @@ namespace BoxAverageTracker
             if (ShockedMaxQuestions.Count == 0) DropsWhileAsking.Clear();
             if (q.Powerup == "minigun")
             {
-                if (george) LastEvent = "George's Death Machine (not from the cycle)";
+                if (george)
+                {
+                    m_LastGeorgeDm = q.Spawned;
+                    LastEvent = "George's Death Machine (not from the cycle)";
+                    // George drops only one: any other Death Machine asked about
+                    // from the same death is the cycle's.
+                    var others = ShockedMaxQuestions.Where(o => o.Powerup == "minigun" && Math.Abs((o.Spawned - q.Spawned).TotalSeconds) <= GeorgeDropSeconds).ToList();
+                    foreach (var o in others)
+                    {
+                        ShockedMaxQuestions.Remove(o);
+                        Cycle.OnDropAt("minigun", o.Allowed, o.Round, o.Spawned, out bool usedOther, out _);
+                        if (usedOther) m_DropsSinceReset++;
+                    }
+                    if (others.Count > 0) LastEvent = "George's Death Machine; the other one counted as a cycle drop";
+                    if (ShockedMaxQuestions.Count == 0) DropsWhileAsking.Clear();
+                }
                 else
                 {
                     Cycle.OnDropAt("minigun", q.Allowed, q.Round, q.Spawned, out bool usedDm, out _);
