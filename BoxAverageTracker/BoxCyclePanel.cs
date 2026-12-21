@@ -416,6 +416,7 @@ namespace BoxAverageTracker
             }
 
             UpdateSpecialSignals(mapId);
+            UpdateMoonFogTeleport(mapId);
 
             if (m_BoxCycle.LoadSpots(mapId))
             {
@@ -467,6 +468,22 @@ namespace BoxAverageTracker
         // counts as a normal round (special rounds show from their start).
         private const double NormalRoundAfterSeconds = 25.0;
 
+        // Moon's second teleport check: the fog switching between No Man's
+        // Land and the Moon (works before the position is known).
+        private bool? m_MoonOnNml;
+
+        private void UpdateMoonFogTeleport(string mapId)
+        {
+            if (mapId != "zombie_moon") { m_MoonOnNml = null; return; }
+            bool? now = SpecialRoundSignals.MoonOnNoMansLand();
+            if (now == null) return;
+            if (m_MoonOnNml != null && now != m_MoonOnNml)
+            {
+                lock (m_DropsLock) m_Drops.NoteTeleport(mapId, DateTime.UtcNow);
+            }
+            m_MoonOnNml = now;
+        }
+
         private void UpdateSpecialSignals(string mapId)
         {
             int round = m_Round;
@@ -498,6 +515,7 @@ namespace BoxAverageTracker
             m_BoxCycle.Reset();
             m_BoxHits.Reset();
             m_SpecialSignals.Reset();
+            m_MoonOnNml = null;
             m_Pickups.Reset();
             m_SpecialRoundSeen = -1;
             m_RoundStartedFor = -1;

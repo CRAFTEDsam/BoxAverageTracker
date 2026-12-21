@@ -530,13 +530,7 @@ namespace BoxAverageTracker
                 Cycle.OnDropCountReset();
                 TeleportedThisRound = false;
             }
-            bool teleportedNow = TrackTeleports(entities, now);
-            if (teleportedNow && mapId == MoonMapId)
-            {
-                m_DropsSinceReset = 0;      // the round loop restarts: 4 more drops
-                Cycle.OnDropCountReset();
-                TeleportedThisRound = true;
-            }
+            if (TrackTeleports(entities, now)) NoteTeleport(mapId, now);
             if (mapId == MoonMapId)
             {
                 TrackAstronaut(entities, names, round);
@@ -1293,6 +1287,21 @@ namespace BoxAverageTracker
         }
 
         // Player entities are numbers 0-3 (clients), with no AI actor.
+        // A teleport, seen from a player's position jumping or (Moon) the fog
+        // switching between No Man's Land and the Moon. Both can see the same
+        // one: a second within a few seconds is the same teleport.
+        private const double SameTeleportSeconds = 5.0;
+
+        public void NoteTeleport(string mapId, DateTime now)
+        {
+            bool same = (now - m_LastTeleport).TotalSeconds < SameTeleportSeconds;
+            m_LastTeleport = now;
+            if (same || mapId != MoonMapId) return;
+            m_DropsSinceReset = 0;      // the round loop restarts: 4 more drops
+            Cycle.OnDropCountReset();
+            TeleportedThisRound = true;
+        }
+
         private bool TrackTeleports(List<T5Entity> entities, DateTime now)
         {
             bool teleported = false;
@@ -1304,7 +1313,6 @@ namespace BoxAverageTracker
                 if (m_Players.TryGetValue(e.Number, out T5Entity before)
                     && Dist(before.X, before.Y, before.Z, e.X, e.Y, e.Z) > TeleportJump)
                 {
-                    m_LastTeleport = now;
                     teleported = true;
                 }
                 m_Players[e.Number] = e;

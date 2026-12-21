@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace BoxAverageTracker
@@ -38,6 +38,26 @@ namespace BoxAverageTracker
             { "zombie_cosmodrome",   new[] { 335.113f, 512.821f, 0.231373f, 0.176471f, 0.254902f } }, // zombie_cosmodrome.csc set_fog("monkey")
         };
 
+        // Moon: No Man's Land's fog (zombie_moon.csc, before and after the
+        // Earth is destroyed). Any other fog on Moon is the Moon itself.
+        private static readonly float[][] NoMansLandFog =
+        {
+            new[] { 1662.13f, 18604.1f, 0.764706f, 0.505882f, 0.231373f },
+            new[] { 2146.77f, 14890.1f, 0.819608f, 0.34902f, 0.176471f },
+        };
+
+        // Moon: true on No Man's Land, false on the Moon, null if unreadable.
+        public static bool? MoonOnNoMansLand()
+        {
+            byte[] slot = T5Entities.ReadBytes(FogStateAddress + FogSlotOffset, FogSlotSize);
+            if (slot == null) return null;
+            foreach (var fog in NoMansLandFog) if (Matches(slot, fog)) return true;
+            // A fog that's all zeros isn't set yet.
+            bool any = false;
+            for (int o = 0; o + 4 <= slot.Length; o += 4) if (BitConverter.ToSingle(slot, o) != 0f) { any = true; break; }
+            return any ? (bool?)false : null;
+        }
+
         private float m_LastMelee = float.NaN;
 
         public void Reset()
@@ -58,7 +78,11 @@ namespace BoxAverageTracker
         {
             if (mapId == null || !SpecialFog.TryGetValue(mapId, out float[] want)) return false;
             byte[] slot = T5Entities.ReadBytes(FogStateAddress + FogSlotOffset, FogSlotSize);
-            if (slot == null) return false;
+            return slot != null && Matches(slot, want);
+        }
+
+        private static bool Matches(byte[] slot, float[] want)
+        {
             var have = new List<float>();
             for (int o = 0; o + 4 <= slot.Length; o += 4) have.Add(BitConverter.ToSingle(slot, o));
             // Every value of the special fog must be there (the halfway
