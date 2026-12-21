@@ -408,6 +408,7 @@ namespace BoxAverageTracker
             m_SpecialMaxes = 0;
             m_SpecialMaxRound = -1;
             m_ThiefFireSaleRound = -1;
+            m_MoonFirstTripDone = false;
             m_PowerRound = 0;
             m_StratPowerRoundPending = false;
             m_PowerRoundHigh = 0;
@@ -945,6 +946,7 @@ namespace BoxAverageTracker
 
         private int m_SpecialMaxRound = -1;
         private int m_ThiefFireSaleRound = -1;
+        private bool m_MoonFirstTripDone;
         private const double SpecialMaxAfterSeconds = 90.0;
 
         // A powerup was picked up now. Same rules as for a drop seen on the
@@ -1512,6 +1514,14 @@ namespace BoxAverageTracker
             bool same = (now - m_LastTeleport).TotalSeconds < SameTeleportSeconds;
             m_LastTeleport = now;
             if (same || mapId != MoonMapId) return;
+            // The game starts on No Man's Land: the first trip to the Moon
+            // doesn't reset the drop limit (watched from the start only; joined
+            // later, there's no telling which trip is the first).
+            if (m_KnowsFromStart && !m_MoonFirstTripDone)
+            {
+                m_MoonFirstTripDone = true;
+                return;
+            }
             m_DropsSinceReset = 0;      // the round loop restarts: 4 more drops
             Cycle.OnDropCountReset();
             TeleportedThisRound = true;

@@ -301,9 +301,15 @@ namespace BoxAverageTracker
 
         // 0: not a perk; 1: a perk that needs power (co-op Quick Revive
         // included); 2: solo Quick Revive.
+        // Moon's No Man's Land (Juggernog and Speed Cola there work without the
+        // power and have nothing to do with it): far out at x > 10000.
+        private static bool IsMoonNoMansLand(int player, BoxHitWatcher positions) =>
+            positions.TryPosition(player, out float x, out _, out _) && x > 10000f;
+
         private static int PerkBoughtAt(string mapId, int player, int spent, BoxHitWatcher positions)
         {
             if (mapId == null || !Perks.TryGetValue(mapId, out PerkMachine[] machines)) return 0;
+            if (mapId == "zombie_moon" && positions != null && IsMoonNoMansLand(player, positions)) return 0;
             if (positions == null || !positions.TryPosition(player, out float x, out float y, out float z)) return 0;
             foreach (var m in machines)
             {
