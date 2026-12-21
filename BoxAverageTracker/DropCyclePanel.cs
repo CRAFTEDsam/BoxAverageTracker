@@ -960,7 +960,7 @@ namespace BoxAverageTracker
         // A drop stays on the ground 26.5 s (powerup_timeout): the thief's
         // Fire Sale and Max Ammo, dropped together, can be picked up that far
         // apart (one left for a partner to reach a box first).
-        private const double ThiefDropLifeSeconds = 27.0;
+        private const double ThiefDropLifeSeconds = 24.0; // the player's choice (drops last 26.5 s)
         private DateTime m_LastAtTeleSpot = DateTime.MinValue;
         private const double SpecialMaxAfterSeconds = 90.0;
 
@@ -1053,7 +1053,7 @@ namespace BoxAverageTracker
             // Five, once a thief round is known: the first Max Ammo picked up
             // after it is his, whenever (got away: the Max Ammo at his start;
             // killed: by where he died). A Fire Sale is his only when killed,
-            // so only with his Max Ammo (up to 27 s apart: they both lie there
+            // so only with his Max Ammo (up to 24 s apart: they both lie there
             // 26.5 s); any other
             // Fire Sale, like the next round's first drop, is the cycle's.
             if (mapId == "zombie_pentagon" && (powerup == "full_ammo" || powerup == "fire_sale"))
