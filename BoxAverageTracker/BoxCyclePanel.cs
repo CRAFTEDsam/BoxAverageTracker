@@ -471,11 +471,15 @@ namespace BoxAverageTracker
                 if (r.SpawnPerks && !m_Drops.StratTester) { TrackerLog("perks at spawn: strat tester, power on, Fire Sale allowed"); m_Drops.NoteStratTester(m_Round); m_DropCycleShown = null; }
                 // Drops picked up, from the screen (DropHud).
                 bool fsWas = m_DropHud.FireSaleOn, dmWas = m_DropHud.DeathMachineOn;
-                foreach (string drop in m_DropHud.Tick(mapId, time, m_Popups.New))
+                foreach (string found in m_DropHud.Tick(mapId, time, m_Popups.New))
                 {
-                    TrackerLog("drop " + drop);
+                    TrackerLog("drop " + found);
+                    string drop = found;
+                    int ago = 0;
+                    int bar = found.IndexOf('|');
+                    if (bar > 0) { drop = found.Substring(0, bar); int.TryParse(found.Substring(bar + 1), out ago); }
                     if (drop == "tesla") m_Drops.NoteGeorgeWaffe();
-                    else m_Drops.OnPickup(drop, mapId, m_Round, m_BoxCycle);
+                    else m_Drops.OnPickup(drop, mapId, m_Round, m_BoxCycle, ago);
                     m_DropCycleShown = null;
                 }
                 m_Drops.DeathMachineOnScreen = m_DropHud.DeathMachineOn;

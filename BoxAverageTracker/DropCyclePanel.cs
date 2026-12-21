@@ -945,10 +945,12 @@ namespace BoxAverageTracker
         // ground: a special round's Max Ammo isn't from the cycle; on Call of
         // the Dead a Max Ammo in a round George could give one asks; anything
         // else is a cycle drop.
-        public void OnPickup(string powerup, string mapId, int round, BoxCycleTracker box)
+        // msAgo: picked up that long ago (seen only later: picked up again
+        // while the same drop was running); it goes in at that time.
+        public void OnPickup(string powerup, string mapId, int round, BoxCycleTracker box, int msAgo = 0)
         {
             if (powerup == "minigun") m_DeathMachineSeen = true;
-            var now = DateTime.UtcNow;
+            var now = DateTime.UtcNow.AddMilliseconds(-msAgo);
             // A Fire Sale before the box ever moved: only the strat tester mod
             // allows that; from then on Fire Sale isn't held back.
             if (powerup == "fire_sale" && !StratTester && box != null && !box.EverMoved && box.WatchedFromStart)

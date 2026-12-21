@@ -37,6 +37,7 @@ namespace BoxAverageTracker
         private int m_DoublePointsAt = -100000, m_DoublePointsIconAt = -100000;
         private int m_FireSaleIconAt = -100000, m_WeaponIconOnAt = -100000, m_Now;
         private string m_LastWeapon = "";
+        private const int FlashAfterMs = 20000;
 
         // Active now: the icon is on, or was a moment ago (it flashes in its
         // last seconds, off for up to 0.38 s at a time).
@@ -66,7 +67,8 @@ namespace BoxAverageTracker
 
         // Drops picked up since the last call: "double_points", "insta_kill",
         // "fire_sale", "minigun", "tesla" (George's Wunderwaffe), "carpenter",
-        // "nuke". time: game time (ms).
+        // "nuke". time: game time (ms). "kind|ms": picked up that many ms ago
+        // (seen only later).
         public List<string> Tick(string mapId, int time, List<int> popups)
         {
             var found = new List<string>();
@@ -104,6 +106,20 @@ namespace BoxAverageTracker
                 }
                 else if (!on && icon.On)
                 {
+                    // The first flash: 10 s left, so it was last picked up 20 s
+                    // ago (all four last 30 s). If the one we counted was longer
+                    // ago, the same drop was picked up again while it was
+                    // running (that keeps the icon on, so it isn't seen then):
+                    // count it, 20 s back.
+                    if (!m_First && time - icon.OnSince >= 5000)
+                    {
+                        string k = kind == "weapon" ? m_LastWeapon : kind;
+                        if (k != "" && k != "tesla" && m_LastPickup.TryGetValue(k, out int last) && time - last > 22500)
+                        {
+                            m_LastPickup[k] = time - FlashAfterMs;
+                            found.Add(k + "|" + FlashAfterMs);
+                        }
+                    }
                     icon.On = false; icon.OffSince = icon.LastOff = time;
                 }
                 // Picked up again while flashing: it stays on.
