@@ -478,6 +478,12 @@ namespace BoxAverageTracker
                 m_Drops.AskGeorgeDeathMachine = m_AskGeorgeDm;
                 if (r.FreePerk) { TrackerLog("free perk"); m_Drops.NoteFreePerk(mapId); m_DropCycleShown = null; }
                 m_Drops.NoteRoundForStratTester(m_Round);
+                if (r.WeaponTaken && mapId == "zombie_pentagon" && m_Drops.NoteThiefRound(m_Round))
+                {
+                    TrackerLog("weapon taken: thief round " + m_Round);
+                    m_SpecialRoundSeen = m_Round;
+                    m_SpecialShown = null;
+                }
                 if (r.SpawnPerks && !m_Drops.StratTester) { TrackerLog("perks at spawn: strat tester, power on, Fire Sale allowed"); m_Drops.NoteStratTester(m_Round); m_DropCycleShown = null; }
                 // Drops picked up, from the screen (DropHud).
                 bool fsWas = m_DropHud.FireSaleOn, dmWas = m_DropHud.DeathMachineOn;

@@ -106,6 +106,9 @@ namespace BoxAverageTracker
             // one that fast): the strat tester mod, which also turns the
             // power on at the start.
             public bool SpawnPerks;
+            // A weapon gone from a player's hands with nothing paid and no
+            // down (Five: the thief took it).
+            public bool WeaponTaken;
         }
 
         // Each map's perks (game perk order: Stamin-Up 0, Speed Cola 3, PhD 6,
@@ -115,6 +118,9 @@ namespace BoxAverageTracker
             { "zombie_coast", new[] { 0, 3, 6, 7, 8, 10, 13, 14 } },
         };
         private readonly int[] m_PerkBits = new int[4];
+        private readonly int[] m_Downs = new int[4];
+        private readonly DateTime[] m_DownAt = new DateTime[4];
+        private const int DownsOffset = 0x1C; // points + 0x1C (T5.cs downs)
         private readonly DateTime[] m_PerkPaidAt = new DateTime[4];
         private readonly DateTime[] m_PerkLostAt = new DateTime[4];
         private const double PerkLossSeconds = 60.0;
@@ -252,6 +258,7 @@ namespace BoxAverageTracker
                 {
                     m_Known[p] = true;
                     m_Points[p] = points; m_Reserve[p] = reserve; m_Weapons[p] = weapons;
+                    m_Downs[p] = BoxTracker.ReadInt(PointsAddress + p * ClientStride + DownsOffset);
                     m_PaidAt[p] = DateTime.MinValue;
                     m_WeaponChangedAt[p] = DateTime.MinValue;
                     continue;
@@ -272,6 +279,26 @@ namespace BoxAverageTracker
                     }
                 }
 
+                int downs = BoxTracker.ReadInt(PointsAddress + p * ClientStride + DownsOffset);
+                // The thief takes the gun in hand: its slot (one of the first
+                // three, the guns) empties and nothing else changes; he gives
+                // it back when killed. Not on going down or paying (PaP takes
+                // the gun for a moment too).
+                if (downs != m_Downs[p]) m_DownAt[p] = now;
+                m_Downs[p] = downs;
+                var nowIds = weapons.Split(',');
+                var beforeIds = (m_Weapons[p] ?? "").Split(',');
+                if (nowIds.Length == beforeIds.Length && (now - m_PaidAt[p]).TotalSeconds > 3.0 && (now - m_DownAt[p]).TotalSeconds > 10.0)
+                {
+                    int emptied = 0, changed = 0;
+                    for (int s2 = 0; s2 < nowIds.Length; s2++)
+                    {
+                        if (nowIds[s2] == beforeIds[s2]) continue;
+                        changed++;
+                        if (s2 < 3 && nowIds[s2] == "0" && beforeIds[s2] != "0") emptied++;
+                    }
+                    if (emptied == 1 && changed == 1) result.WeaponTaken = true;
+                }
                 bool sameWeapons = weapons == m_Weapons[p];
                 if (!sameWeapons) m_WeaponChangedAt[p] = now;
                 long gained = reserve - m_Reserve[p];

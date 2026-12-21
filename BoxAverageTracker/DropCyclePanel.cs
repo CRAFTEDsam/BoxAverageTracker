@@ -1008,6 +1008,20 @@ namespace BoxAverageTracker
             }
             if (powerup == "bonfire_sale")
             {
+                // Only the thief drops it (killed before he took a weapon):
+                // this is a thief round, and a Max Ammo counted just before
+                // was his too.
+                if (mapId == "zombie_pentagon")
+                {
+                    NoteThiefRound(round);
+                    if (m_FiveLastCounted == "full_ammo" && (now - m_FiveLastCountedAt).TotalSeconds <= ThiefPairSeconds && Cycle.RemoveLast("full_ammo"))
+                    {
+                        if (m_DropsSinceReset > 0) m_DropsSinceReset--;
+                        m_FiveLastCounted = null;
+                        m_SpecialMaxRound = round;
+                        m_SpecialMaxes++;
+                    }
+                }
                 LastEvent = "Bonfire Sale (from the thief: not from the cycle)";
                 return;
             }
@@ -1090,6 +1104,15 @@ namespace BoxAverageTracker
         }
 
         // Without the entity list (SpecialRoundSignals, the panel button).
+        // Five: something only the thief does (took a weapon, dropped a
+        // Bonfire Sale): this round is a thief round.
+        public bool NoteThiefRound(int round)
+        {
+            if (round <= 0 || IsSpecialRound(round)) return false;
+            NoteSpecialRound(round);
+            return true;
+        }
+
         public bool HasSpecialRounds(string mapId) => SpecialEnemy.ContainsKey(mapId ?? "");
         public bool IsSpecialRound(int round) => m_SpecialEnemyRounds.Contains(round) && !m_NormalEnemyRounds.Contains(round);
 
