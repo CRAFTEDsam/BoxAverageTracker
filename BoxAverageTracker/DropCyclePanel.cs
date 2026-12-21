@@ -821,6 +821,53 @@ namespace BoxAverageTracker
             LastEvent = "Power on";
         }
 
+        // A player within reach of a spot (feet up to a floor below the
+        // floating drop, or above it).
+        private bool PlayerAt(float x, float y, float z, float reach) =>
+            m_Players.Values.Any(p =>
+            {
+                float dx = p.X - x, dy = p.Y - y, dz = p.Z - z;
+                return dx * dx + dy * dy <= reach * reach && (float.IsNaN(z) || (dz > -120f && dz < 120f));
+            });
+
+        private const double MainframeDropSeconds = 30.0; // spawned 2 s after a teleport, gone ~25 s later
+
+        private string NotFromCycleByPlace(string powerup, string mapId, int round, DateTime now)
+        {
+            switch (mapId)
+            {
+                case "zombie_cod5_factory":
+                    // The mainframe drop after a teleport (special_powerup_drop at
+                    // "teleporter_powerup", 44 -526): rounds 1-10 the cycle's next
+                    // drop, from round 11 a random one, not from the cycle.
+                    if (round > 10 && (now - m_LastTeleport).TotalSeconds <= MainframeDropSeconds && PlayerAt(44f, -526f, 1f, 110f))
+                        return Pretty(powerup) + " from the teleporter (round 11+: not from the cycle)";
+                    break;
+                case "zombie_theater":
+                    for (int i = 0; i < KinoRoomDropPoints.GetLength(0); i++)
+                        if (PlayerAt(KinoRoomDropPoints[i, 0], KinoRoomDropPoints[i, 1], KinoRoomDropPoints[i, 2], 110f))
+                            return Pretty(powerup) + " in the secret room (not from the cycle)";
+                    break;
+                case "zombie_cosmodrome":
+                    if (powerup == "double_points" && PlayerAt(1379f, 380.5f, float.NaN, 160f))
+                        return "Double Points from the rocket (not from the cycle)";
+                    break;
+                case "zombie_moon":
+                    for (int i = 0; i < BiodomeTemptPoints.GetLength(0); i++)
+                        if (PlayerAt(BiodomeTemptPoints[i, 0], BiodomeTemptPoints[i, 1], BiodomeTemptPoints[i, 2], 80f))
+                            return Pretty(powerup) + " from the Biodome jump pad (not from the cycle)";
+                    break;
+                case "zombie_coast":
+                    if (powerup == "minigun" && !m_EggRewardSeen && PlayerAt(EggRewardX, EggRewardY, EggRewardZ, 110f))
+                    {
+                        m_EggRewardSeen = true;
+                        return "Easter egg Wunderwaffe (not from the cycle)";
+                    }
+                    break;
+            }
+            return null;
+        }
+
         private int m_SpecialMaxRound = -1;
         private const double SpecialMaxAfterSeconds = 90.0;
 
@@ -833,6 +880,16 @@ namespace BoxAverageTracker
             if (powerup == "minigun") m_DeathMachineSeen = true;
             var now = DateTime.UtcNow;
             if (round > 0) Cycle.CurrentRound = round;
+
+            // Drops that aren't from the cycle, by where they are: the player
+            // picking it up stands at its spot, so a player at one of these
+            // fixed spots when it's picked up means it came from there.
+            string notCycle = NotFromCycleByPlace(powerup, mapId, round, now);
+            if (notCycle != null)
+            {
+                LastEvent = notCycle;
+                return;
+            }
             if (box != null) m_LastBox = box;
             int[] allowed = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray();
 
