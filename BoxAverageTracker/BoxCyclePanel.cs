@@ -401,7 +401,7 @@ namespace BoxAverageTracker
             // No entity list in this version. The only "entities" the drop
             // watcher gets are the players, from their own client data
             // (positions), so teleports (Moon's "Teleported this round", Der
-            // Riese's mainframe drops) are still seen as a player jumping
+            // Riese's teleporter drop) are still seen as a player jumping
             // across the map in one scan.
             var entities = m_BoxHits.PlayerPositions();
 
