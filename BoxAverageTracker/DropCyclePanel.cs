@@ -408,6 +408,7 @@ namespace BoxAverageTracker
             m_SpecialMaxes = 0;
             m_SpecialMaxRound = -1;
             m_PowerRound = 0;
+            m_StratPowerRoundPending = false;
             m_PowerRoundHigh = 0;
             m_ZombiesStarted = false;
             m_ShockKills.Clear();
@@ -889,7 +890,19 @@ namespace BoxAverageTracker
         {
             StratTester = true;
             NotePowerOn(round, false);
+            // Power came on with the game: its first round is the power round
+            // (George's first max unlocks 1-3 rounds after it).
+            m_StratPowerRoundPending = true;
+            NoteRoundForStratTester(round);
             LastEvent = "Strat tester: power on, Fire Sale allowed";
+        }
+
+        private bool m_StratPowerRoundPending;
+        public void NoteRoundForStratTester(int round)
+        {
+            if (!m_StratPowerRoundPending || round <= 0) return;
+            m_StratPowerRoundPending = false;
+            if (m_PowerRound == 0) m_PowerRound = round;
         }
 
         // George's Wunderwaffe picked up (its perk bottle, if one came, is
