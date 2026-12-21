@@ -434,7 +434,11 @@ namespace BoxAverageTracker
         }
 
         // What is allowed right now, per pool entry, from visible things.
-        public bool DeathMachineHeld => DateTime.UtcNow < m_DeathMachineUntil;
+        public bool DeathMachineHeld => DateTime.UtcNow < m_DeathMachineUntil || (DeathMachineOnScreen && m_ActiveDmIsCycle);
+        // From the screen (DropHud): a Death Machine icon on. Only the cycle's
+        // shows orange: George's (taken out of the cycle) doesn't.
+        public bool DeathMachineOnScreen { get; set; }
+        private bool m_ActiveDmIsCycle;
 
         public int[] AllowedNow(BoxCycleTracker box)
         {
@@ -928,6 +932,7 @@ namespace BoxAverageTracker
                 m_LastCycleDeathMachine = DateTime.MinValue;
                 m_FreePerkClaimed = true;
                 m_LastGeorgeDm = now;
+                m_ActiveDmIsCycle = false;
                 if (m_DropsSinceReset > 0) m_DropsSinceReset--;
                 LastEvent = "George's Death Machine (taken back out of the cycle: a free perk came with it)";
             }
@@ -959,12 +964,14 @@ namespace BoxAverageTracker
                 {
                     m_FreePerkClaimed = true;
                     m_LastGeorgeDm = now;
+                    m_ActiveDmIsCycle = false;
                     LastEvent = "George's Death Machine (a free perk came with it: not from the cycle)";
                     return;
                 }
                 if (EveryoneHasAllPerks && (now - m_LastGeorgeDm).TotalSeconds > GeorgeDropSeconds)
                 {
                     ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = now, Round = round, Allowed = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray(), Reason = "picked up, everyone has every perk", Powerup = "minigun" });
+                    m_ActiveDmIsCycle = false; // not orange until answered "cycle"
                     LastEvent = "Death Machine: George's or the cycle's?";
                     return;
                 }
@@ -1006,7 +1013,7 @@ namespace BoxAverageTracker
 
             Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _);
             if (used) m_DropsSinceReset++;
-            if (powerup == "minigun") m_LastCycleDeathMachine = now;
+            if (powerup == "minigun") { m_LastCycleDeathMachine = now; m_ActiveDmIsCycle = true; }
             if (powerup == "carpenter") CarpenterListed = true;
             if (ShockedMaxQuestions.Count > 0) DropsWhileAsking.Add(Pretty(powerup));
             LastEvent = Pretty(powerup);
@@ -1194,6 +1201,7 @@ namespace BoxAverageTracker
                 {
                     Cycle.OnDropAt("minigun", q.Allowed, q.Round, q.Spawned, out bool usedDm, out _);
                     if (usedDm) m_DropsSinceReset++;
+                    m_ActiveDmIsCycle = true;
                     LastEvent = "Death Machine (round " + q.Round + ") counted as a cycle drop";
                 }
                 return;
@@ -2049,7 +2057,7 @@ namespace BoxAverageTracker
                 // Orange whenever it's active (a Death Machine held, a Fire
                 // Sale on), whatever the cycle says; otherwise its cycle colour.
                 bool active = (kv.Key == "minigun" && m_Drops.DeathMachineHeld)
-                    || (kv.Key == "fire_sale" && m_BoxCycle.FireSale);
+                    || (kv.Key == "fire_sale" && (m_BoxCycle.FireSale || m_DropHud.FireSaleOn));
                 if (active) { entries.Add(DropChip(kv.Key, "later")); continue; }
                 // Death Machine before it can drop (power, or Quick Revive in
                 // solo) and Fire Sale before the box has moved: greyed out.

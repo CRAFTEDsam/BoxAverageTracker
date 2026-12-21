@@ -470,6 +470,7 @@ namespace BoxAverageTracker
                 m_Drops.NoteRoundForStratTester(m_Round);
                 if (r.SpawnPerks && !m_Drops.StratTester) { TrackerLog("perks at spawn: strat tester, power on, Fire Sale allowed"); m_Drops.NoteStratTester(m_Round); m_DropCycleShown = null; }
                 // Drops picked up, from the screen (DropHud).
+                bool fsWas = m_DropHud.FireSaleOn, dmWas = m_DropHud.DeathMachineOn;
                 foreach (string drop in m_DropHud.Tick(mapId, time, m_Popups.New))
                 {
                     TrackerLog("drop " + drop);
@@ -477,6 +478,9 @@ namespace BoxAverageTracker
                     else m_Drops.OnPickup(drop, mapId, m_Round, m_BoxCycle);
                     m_DropCycleShown = null;
                 }
+                m_Drops.DeathMachineOnScreen = m_DropHud.DeathMachineOn;
+                // Orange on / off as an icon comes or goes.
+                if (fsWas != m_DropHud.FireSaleOn || dmWas != m_DropHud.DeathMachineOn) m_DropCycleShown = null;
                 if (r.QuickRevive) m_Drops.NoteQuickRevive(true);
             }
             if (!r.PowerOn && !r.MaxAmmo && !r.PerkBought) return;
@@ -603,7 +607,7 @@ namespace BoxAverageTracker
                 // only moves on once the box has been used at its new spot.
                 var view = m_BoxCycle.PlayerView(out string newCycle, out bool pending);
                 string here = m_BoxCycle.RevealedName;
-                title = m_BoxCycle.FireSale ? "Fire Sale"
+                title = m_BoxCycle.FireSale || m_DropHud.FireSaleOn ? "Fire Sale"
                     : here != null ? "Box at " + here
                     : m_BoxCycle.EverUsed ? "Box moved"
                     : "Box location unknown";

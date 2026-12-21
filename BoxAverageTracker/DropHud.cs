@@ -35,6 +35,14 @@ namespace BoxAverageTracker
         private readonly bool[] m_PointsKnown = new bool[4];
         private readonly int[] m_Candidate = new int[4];
         private int m_DoublePointsAt = -100000, m_DoublePointsIconAt = -100000;
+        private int m_FireSaleIconAt = -100000, m_WeaponIconOnAt = -100000, m_Now;
+        private string m_LastWeapon = "";
+
+        // Active now: the icon is on, or was a moment ago (it flashes in its
+        // last seconds, off for up to 0.38 s at a time).
+        public bool FireSaleOn => m_Now - m_FireSaleIconAt <= 700;
+        // A Death Machine running (not George's Wunderwaffe).
+        public bool DeathMachineOn => m_Now - m_WeaponIconOnAt <= 700 && m_LastWeapon == "minigun";
         private bool m_First = true;
 
         // George's Wunderwaffe on Call of the Dead (tesla_gun_powerup_zm):
@@ -48,7 +56,8 @@ namespace BoxAverageTracker
             Array.Clear(m_PointsKnown, 0, 4);
             Array.Clear(m_Candidate, 0, 4);
             m_LastPickup.Clear();
-            m_DoublePointsAt = m_DoublePointsIconAt = -100000;
+            m_DoublePointsAt = m_DoublePointsIconAt = m_FireSaleIconAt = m_WeaponIconOnAt = -100000;
+            m_LastWeapon = "";
             m_WeaponIconAt = -1;
             m_First = true;
         }
@@ -61,6 +70,7 @@ namespace BoxAverageTracker
         public List<string> Tick(string mapId, int time, List<int> popups)
         {
             var found = new List<string>();
+            m_Now = time;
             byte[] block = T5Entities.ReadBytes(HudElemAddress, HudElemSize * HudElemCount);
             if (block == null) return found;
             var seen = new HashSet<int>();
@@ -74,6 +84,8 @@ namespace BoxAverageTracker
                 seen.Add(i);
                 bool on = block[o + OffsetAlpha] > 0;
                 if (on && kind == "double_points") m_DoublePointsIconAt = time;
+                if (on && kind == "fire_sale") m_FireSaleIconAt = time;
+                if (on && kind == "weapon") m_WeaponIconOnAt = time;
                 if (!m_Icons.TryGetValue(i, out Icon icon))
                 {
                     // The icons wait off-screen until first used: the first
@@ -163,6 +175,7 @@ namespace BoxAverageTracker
                 else { m_WeaponIconAt = time; return; } // decided next ticks
             }
             if (kind == "double_points") m_DoublePointsAt = time;
+            if (kind == "minigun" || kind == "tesla") m_LastWeapon = kind;
             // Every player's popup / icon for the same drop: count it once.
             if (m_LastPickup.TryGetValue(kind, out int at) && time - at < 3000) return;
             m_LastPickup[kind] = time;
