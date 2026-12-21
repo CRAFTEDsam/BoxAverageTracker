@@ -4,8 +4,9 @@ using System.Linq;
 
 namespace BoxAverageTracker
 {
-    // Follows the box without the entity list, from what every player's
-    // points and position show (_zombiemode_weapons.gsc treasure_chest_think):
+    // Follows the box without the entity list, from the game's points popups
+    // (ScorePopups: the exact price, -950, even if kills land at the same
+    // time), whose points changed, and that player's position (_zombiemode_weapons.gsc treasure_chest_think):
     //  - a box hit takes exactly the box's cost (950) from the player who
     //    used it (10 during a fire sale);
     //  - the teddy bear gives that cost back to the same player a few seconds
@@ -87,6 +88,8 @@ namespace BoxAverageTracker
         {
             Array.Clear(m_Known, 0, 4);
             Array.Clear(m_Pending, 0, 4);
+            Array.Clear(m_Change, 0, 4);
+            for (int p = 0; p < 4; p++) m_ChangedAt[p] = DateTime.MinValue;
             // The learned offset stays: it is the same on every map.
         }
 
@@ -94,10 +97,39 @@ namespace BoxAverageTracker
         // gameTime: the game's own clock (ms). Waits are timed on it, so a
         // paused game (solo) doesn't count as time passing.
         // The price, less any points for hits or a kill read in the same tick
-        // (10 a hit, up to 130 for a kill; seen in the Kino test: 940, 930).
+        // (10 a hit, up to 130 for a kill). Only a fallback now: the game's
+        // own points popup gives the exact price.
         public static bool PaidAbout(int spent, int cost) => spent <= cost && spent >= cost - 130 && (cost - spent) % 10 == 0;
 
-        public List<BoxEvent> Tick(string mapId, int gameTime)
+        // Each player's points changes in the last moments, to tell whose
+        // popup it is (in co-op every player's popups are on the host).
+        private readonly DateTime[] m_ChangedAt = new DateTime[4];
+        private readonly int[] m_Change = new int[4];
+        private const double ChangeWindowSeconds = 0.6;
+
+        // The player whose points just changed by about this much (a popup's
+        // value; hits and kills in the same moment may add up to a few
+        // hundred). Solo: the one player. -1 if nobody fits.
+        public int WhoChanged(int value, DateTime now)
+        {
+            int present = 0, only = -1, best = -1, bestDiff = int.MaxValue;
+            for (int p = 0; p < 4; p++)
+            {
+                if (BoxTracker.ReadInt(PointsAddress + p * ClientStride) == 0) continue;
+                present++; only = p;
+                if ((now - m_ChangedAt[p]).TotalSeconds > ChangeWindowSeconds) continue;
+                if (Math.Sign(m_Change[p]) != Math.Sign(value)) continue;
+                int diff = Math.Abs(m_Change[p] - value);
+                if (diff <= 400 && diff < bestDiff) { best = p; bestDiff = diff; }
+            }
+            if (best >= 0) return best;
+            return present == 1 ? only : -1;
+        }
+
+        // gameTime: the game's own clock (ms). Waits are timed on it, so a
+        // paused game (solo) doesn't count as time passing.
+        // popups: the points popups that appeared this tick (ScorePopups).
+        public List<BoxEvent> Tick(string mapId, int gameTime, List<int> popups)
         {
             var events = new List<BoxEvent>();
             var now = PickupWatcher.GameClock(gameTime);
@@ -112,39 +144,49 @@ namespace BoxAverageTracker
                 }
                 int delta = points - m_Points[p];
                 m_Points[p] = points;
-
+                if (delta != 0)
+                {
+                    // Changes close together add up (a hit and its kill).
+                    if ((now - m_ChangedAt[p]).TotalSeconds > ChangeWindowSeconds || Math.Sign(delta) != Math.Sign(m_Change[p])) m_Change[p] = 0;
+                    m_Change[p] += delta;
+                    m_ChangedAt[p] = now;
+                }
                 var pending = m_Pending[p];
-                if (pending != null && (now - pending.At).TotalSeconds > TeddyMaxSeconds) m_Pending[p] = pending = null;
-                if (delta == 0) continue;
+                if (pending != null && (now - pending.At).TotalSeconds > TeddyMaxSeconds) m_Pending[p] = null;
+            }
 
-                if (delta == -SummonCost)
+            foreach (int value in popups ?? new List<int>())
+            {
+                if (value == -SummonCost || value == -BoxCost || value == -FireSaleCost || value == -RespinCost)
                 {
-                    string summoned = Locate(mapId, p);
-                    if (summoned != null) events.Add(new BoxEvent { Kind = Kind.Summon, Player = p, Spot = summoned });
-                    continue;
-                }
-                if (delta == -RespinCost && pending != null)
-                {
-                    pending.Respun = true; // the +950 that may follow is the second re-spin hack
-                    pending.At = now;
-                    continue;
-                }
-
-                if (PaidAbout(-delta, BoxCost) || delta == -FireSaleCost)
-                {
+                    int p = WhoChanged(value, now);
+                    if (p < 0) continue;
+                    var pending = m_Pending[p];
+                    if (value == -RespinCost)
+                    {
+                        if (pending != null) { pending.Respun = true; pending.At = now; } // the +950 that may follow is the second re-spin hack
+                        continue;
+                    }
                     string spot = Locate(mapId, p);
                     if (spot == null) continue; // paid for something else
-                    bool fireSale = delta == -FireSaleCost;
+                    if (value == -SummonCost)
+                    {
+                        events.Add(new BoxEvent { Kind = Kind.Summon, Player = p, Spot = spot });
+                        continue;
+                    }
+                    bool fireSale = value == -FireSaleCost;
                     events.Add(new BoxEvent { Kind = fireSale ? Kind.FireSaleHit : Kind.Hit, Player = p, Spot = spot });
                     m_Pending[p] = fireSale ? null : new Pending { Spot = spot, At = now };
-                    continue;
                 }
-
-                // The teddy bear's refund: the cost back, possibly with a kill
-                // or two counted in the same read.
-                if (pending != null && !pending.Respun && delta >= BoxCost && delta - BoxCost <= 260 && (delta - BoxCost) % 10 == 0
-                    && (now - pending.At).TotalSeconds >= TeddyMinSeconds)
+                else if (value == BoxCost)
                 {
+                    // The teddy bear's refund, to the player who hit the box.
+                    int p = WhoChanged(value, now);
+                    if (p < 0 || m_Pending[p] == null)
+                        for (int q = 0; q < 4; q++) if (m_Pending[q] != null && !m_Pending[q].Respun) { p = q; break; }
+                    if (p < 0) continue;
+                    var pending = m_Pending[p];
+                    if (pending == null || pending.Respun || (now - pending.At).TotalSeconds < TeddyMinSeconds) continue;
                     events.Add(new BoxEvent { Kind = Kind.Teddy, Player = p, Spot = pending.Spot });
                     m_Pending[p] = null;
                 }

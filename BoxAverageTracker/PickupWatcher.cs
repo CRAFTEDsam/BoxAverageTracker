@@ -177,7 +177,7 @@ namespace BoxAverageTracker
         // (to type a note, say) doesn't make a paid perk look free.
         public static DateTime GameClock(int gameTime) => new DateTime(2000, 1, 1).AddMilliseconds(Math.Max(0, gameTime));
 
-        public Result Tick(string mapId, int round, BoxHitWatcher positions, int gameTime)
+        public Result Tick(string mapId, int round, BoxHitWatcher positions, int gameTime, List<int> popups)
         {
             var result = new Result();
             var now = GameClock(gameTime);
@@ -251,12 +251,7 @@ namespace BoxAverageTracker
                 if (spent > 0)
                 {
                     m_PaidAt[p] = now;
-                    if (spent >= 500) m_PerkPaidAt[p] = now; // perhaps a perk (any perk costs 500 or more)
-                    switch (PerkBoughtAt(mapId, p, spent, positions))
-                    {
-                        case 1: result.PerkBought = true; result.PowerOn = true; result.PowerSwitchedNow = true; break;
-                        case 2: result.PerkBought = true; result.QuickRevive = true; break;
-                    }
+                    if (spent >= 370) m_PerkPaidAt[p] = now; // perhaps a perk (500 or more, less any kill points)
                 }
 
                 bool sameWeapons = weapons == m_Weapons[p];
@@ -266,6 +261,20 @@ namespace BoxAverageTracker
 
 
             }
+            // Perks bought: the points popup gives the exact price.
+            foreach (int value in popups ?? new List<int>())
+            {
+                if (value > -500 || positions == null) continue;
+                int p = positions.WhoChanged(value, now);
+                if (p < 0) continue;
+                m_PerkPaidAt[p] = now;
+                switch (PerkBoughtAt(mapId, p, -value, positions))
+                {
+                    case 1: result.PerkBought = true; result.PowerOn = true; result.PowerSwitchedNow = true; break;
+                    case 2: result.PerkBought = true; result.QuickRevive = true; break;
+                }
+            }
+
             if (MaxAmmoTextAppeared() && (now - m_LastMaxAmmo).TotalSeconds > MaxAmmoGapSeconds)
             {
                 m_LastMaxAmmo = now;

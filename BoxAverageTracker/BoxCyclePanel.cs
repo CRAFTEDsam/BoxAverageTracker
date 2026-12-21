@@ -426,12 +426,15 @@ namespace BoxAverageTracker
                 NoteQuickRevive(T5Round.QuickReviveIconSeen);
             }
 
+            m_Popups.Scan();
             UpdateSpecialSignals(mapId);
             UpdateMoonFogTeleport(mapId);
 
+            // Always read (it also follows whose points changed, for perks).
+            var boxEvents = m_BoxHits.Tick(mapId, time, m_Popups.New);
             if (m_BoxCycle.LoadSpots(mapId))
             {
-                foreach (var ev in m_BoxHits.Tick(mapId, time))
+                foreach (var ev in boxEvents)
                 {
                     int spot = m_BoxCycle.SpotIndex(ev.Spot);
                     TrackerLog("box " + ev.Kind + " at " + ev.Spot);
@@ -451,10 +454,11 @@ namespace BoxAverageTracker
         private readonly BoxHitWatcher m_BoxHits = new BoxHitWatcher();
         private readonly SpecialRoundSignals m_SpecialSignals = new SpecialRoundSignals();
         private readonly PickupWatcher m_Pickups = new PickupWatcher();
+        private readonly ScorePopups m_Popups = new ScorePopups();
 
         private void UpdatePickups(string mapId, int time)
         {
-            var r = m_Pickups.Tick(mapId, m_Round, m_BoxHits, time);
+            var r = m_Pickups.Tick(mapId, m_Round, m_BoxHits, time, m_Popups.New);
             lock (m_DropsLock) m_Drops.PlayersInGame = m_Pickups.PlayersInGame;
             lock (m_DropsLock)
             {
@@ -546,6 +550,7 @@ namespace BoxAverageTracker
             m_SpecialSignals.Reset();
             m_MoonOnNml = null;
             m_Pickups.Reset();
+            m_Popups.Reset();
             m_SpecialRoundSeen = -1;
             m_SpecialSignalOn = false;
             m_RoundStartedFor = -1;
