@@ -182,6 +182,6 @@ Especially useful notes to write down during a game:
 - [ ] **Round from the chalk on every map:** right from round 1 (also after a strat tester countdown, on Moon after No Man's Land, and on Five/Ascension); no "round 10" at the start of a round-1 game.
 - [ ] **Five:** box spots (Pig Room, Morgue, Bowie Knife, QR, MPL, War Room) and the power switch; thief rounds from the screen's vision (Five's electrician vision).
 - [ ] **Ascension:** power switch; monkey round from its fog.
-- [ ] **Der Riese:** a drop picked up at the teleporter drop spot from round 11 isn't counted in the cycle, linked with or without teleporting; a Carpenter picked up there asks *Teleporter / Cycle drop*; two Carpenters close together both count.
+- [ ] **Der Riese:** a drop picked up at the teleporter drop spot from round 11 isn't counted in the cycle, linked with or without teleporting; a Carpenter picked up there (seen once the boards are rebuilt) counts as the teleporter's; two Carpenters close together both count.
 - [ ] **M72 LAW:** not shown or traded by default on Five and Verrückt (like CotD).
 - [ ] **Verrückt / Shi No Numa box spots:** Verrückt (Power, STG, Thompson, Jug Side, Double Tap) and Shi No Numa (Thompson, Drop Down, Comm Room, Fishing Hut, Doctor's Quarters, Storage); Verrückt's power switch.

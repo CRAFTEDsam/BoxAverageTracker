@@ -994,12 +994,12 @@ namespace BoxAverageTracker
             // isn't from the cycle either, like his Max Ammo.
             // Der Riese, round 11+: a Carpenter is seen late, so whether it was
             // the teleporter's can't be told by where the player is then.
-            // Someone stood at the teleporter drop's spot shortly before: ask.
+            // Someone stood at the teleporter drop's spot shortly before: taken
+            // as the teleporter's (the cycle sorts itself out if not).
             if (powerup == "carpenter" && mapId == "zombie_cod5_factory" && round > 10 && (now - m_LastAtTeleSpot).TotalSeconds <= 30)
             {
-                var allowedNow = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray();
-                ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = now, Round = round, Allowed = allowedNow, Reason = "picked up: from the teleporter or the cycle?", Powerup = "carpenter_tele" });
-                LastEvent = "Carpenter: teleporter or cycle?";
+                m_LastAtTeleSpot = DateTime.MinValue; // one teleporter drop
+                LastEvent = "Carpenter from the teleporter (not from the cycle)";
                 return;
             }
             if (powerup == "bonfire_sale")
