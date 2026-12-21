@@ -90,9 +90,35 @@ namespace BoxAverageTracker
         // (everyone starts with 500).
         public int PlayersInGame { get; private set; }
 
-        public struct Result { public bool MaxAmmo; public bool PowerOn; public bool PowerSwitchedNow; public bool QuickRevive; public bool PerkBought; public bool AnyPerk; }
+        public struct Result
+        {
+            public bool MaxAmmo, PowerOn, PowerSwitchedNow, QuickRevive, PerkBought, AnyPerk;
+            // A perk given for free (no perk paid for): a free perk bottle
+            // (on Call of the Dead only George's death drop gives those).
+            public bool FreePerk;
+            // Every living player has every perk on this map (a free perk
+            // bottle then gives nothing, so it can't be seen).
+            public bool EveryoneHasAllPerks;
+        }
+
+        // Each map's perks (game perk order: Stamin-Up 0, Speed Cola 3, PhD 6,
+        // Juggernog 7, Quick Revive 8, Double Tap 10, Deadshot 13, Mule Kick 14).
+        private static readonly Dictionary<string, int[]> MapPerks = new Dictionary<string, int[]>
+        {
+            { "zombie_coast", new[] { 0, 3, 6, 7, 8, 10, 13, 14 } },
+        };
+        private readonly int[] m_PerkBits = new int[4];
+        private readonly DateTime[] m_PerkPaidAt = new DateTime[4];
+        private const double PerkDrinkSeconds = 8.0; // paying, then the perk arrives after the drink
 
         private const int PerksOffset = 0x4FC, QuickReviveBits = 3 << (8 * 2);
+
+        private static int PerkCount(int bits)
+        {
+            int n = 0;
+            for (int i = 0; i < 16; i++) if (((bits >> (i * 2)) & 3) != 0) n++;
+            return n;
+        }
 
         private const int ClientData = 0x01C08AF0, ButtonsOffset = 0x1C2C, PressedOffset = 0x1C14;
         private const int UseButtons = (1 << 28) | (1 << 26);
@@ -132,6 +158,7 @@ namespace BoxAverageTracker
             if (round != m_Round) { m_Round = round; m_RoundChangedAt = now; }
 
             int present = 0;
+            bool allPerksSeen = true, anyAlive = false;
             for (int p = 0; p < 4; p++)
             {
                 int points = BoxTracker.ReadInt(PointsAddress + p * ClientStride);
@@ -141,6 +168,16 @@ namespace BoxAverageTracker
                     int perks = BoxTracker.ReadInt(ClientData + p * ClientStride + PerksOffset);
                     if (perks != 0) result.AnyPerk = true;
                     if ((perks & QuickReviveBits) != 0) result.QuickRevive = true;
+                    if (m_Known[p] && PerkCount(perks) > PerkCount(m_PerkBits[p]) && (now - m_PerkPaidAt[p]).TotalSeconds > PerkDrinkSeconds)
+                        result.FreePerk = true;
+                    m_PerkBits[p] = perks;
+                    if (mapId != null && MapPerks.TryGetValue(mapId, out int[] all))
+                    {
+                        bool hasAll = true;
+                        foreach (int i in all) if (((perks >> (i * 2)) & 3) == 0) { hasAll = false; break; }
+                        allPerksSeen = allPerksSeen && hasAll;
+                        anyAlive = true;
+                    }
                 }
                 byte[] ammo = T5Entities.ReadBytes(ReserveAmmo + p * ClientStride, ReserveAmmoSize);
                 byte[] list = T5Entities.ReadBytes(WeaponList + p * ClientStride, WeaponSlots * 8);
@@ -165,6 +202,7 @@ namespace BoxAverageTracker
                 if (spent > 0)
                 {
                     m_PaidAt[p] = now;
+                    if (spent >= 500) m_PerkPaidAt[p] = now; // perhaps a perk (any perk costs 500 or more)
                     switch (PerkBoughtAt(mapId, p, spent, positions))
                     {
                         case 1: result.PerkBought = true; result.PowerOn = true; result.PowerSwitchedNow = true; break;
@@ -190,6 +228,7 @@ namespace BoxAverageTracker
                 }
             }
             PlayersInGame = present;
+            result.EveryoneHasAllPerks = anyAlive && allPerksSeen;
             return result;
         }
 

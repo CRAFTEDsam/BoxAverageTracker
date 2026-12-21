@@ -155,7 +155,7 @@ namespace BoxAverageTracker
         private bool m_InFireSale;
         private int m_FireSaleShown;
         private int m_FireSaleRound;
-        public string SummonedAt => m_SummonSpot >= 0 ? m_Spots[m_SummonSpot].Name : null;
+        public string SummonedAt => m_SummonSpot >= 0 && (m_SummonShownAt == DateTime.MinValue || (DateTime.UtcNow - m_SummonShownAt).TotalSeconds < SummonShownSeconds) ? m_Spots[m_SummonSpot].Name : null;
 
         public class SpotLock
         {
@@ -350,7 +350,32 @@ namespace BoxAverageTracker
             var table = BoxSpotPositions.For(mapId);
             if (table.Count < 2) return false;
             foreach (var t in table) m_Spots.Add(new Spot { Name = t.Name, EntityNumber = -1, X = t.X, Y = t.Y, Z = t.Z });
+            m_Hackable = mapId == "zombie_moon";
             return true;
+        }
+
+        // Moon: the box summoned to this spot with the Hacker (1200 paid there).
+        // It opens once for free and goes; the spot is then locked 2-4 rounds.
+        private DateTime m_SummonShownAt = DateTime.MinValue;
+        private const double SummonShownSeconds = 20.0;
+
+        public void OnSummon(int spot, int round)
+        {
+            if (!m_Hackable || spot < 0 || spot >= m_Spots.Count || spot == m_Current) return;
+            if (round > 0) m_Round = round;
+            Summon(spot);
+            m_SummonSpot = spot;
+            m_SummonShownAt = DateTime.UtcNow;
+        }
+
+        // Moon: a fire sale box was paid for at this spot (10 points), so it
+        // showed a box: a summoned spot there was not locked that round.
+        public void OnFireSaleHit(int spot, int round)
+        {
+            if (!m_Hackable || spot < 0 || spot >= m_Spots.Count || round <= 0) return;
+            if (m_SummonRound[spot] == 0) return;
+            var kept = new HashSet<long>(m_Cases.Where(c => CurrentOf(c) == spot || LockUntil(LocksOf(c), spot) < round));
+            if (kept.Count > 0) m_Cases = kept;
         }
 
         public int SpotIndex(string name) => m_Spots.FindIndex(s => s.Name == name);

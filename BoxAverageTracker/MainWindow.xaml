@@ -490,7 +490,7 @@
 					<Button.Template>
 						<ControlTemplate TargetType="Button">
 							<Border x:Name="Bd" Background="#1E3A4C" CornerRadius="6" Padding="10,5">
-								<TextBlock Text="George max" FontSize="14" FontWeight="SemiBold" Foreground="#6FB7E8" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
+								<TextBlock Text="{Binding QuestionGeorgeText, ElementName=BoxAverageTrackerWindow}" FontSize="14" FontWeight="SemiBold" Foreground="#6FB7E8" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
 							</Border>
 							<ControlTemplate.Triggers>
 								<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#27506A"/></Trigger>
@@ -502,7 +502,7 @@
 					<Button.Template>
 						<ControlTemplate TargetType="Button">
 							<Border x:Name="Bd" Background="#23282A" CornerRadius="6" Padding="10,5">
-								<TextBlock Text="Cycle max" FontSize="14" FontWeight="SemiBold" Foreground="#C9CFCD" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
+								<TextBlock Text="{Binding QuestionCycleText, ElementName=BoxAverageTrackerWindow}" FontSize="14" FontWeight="SemiBold" Foreground="#C9CFCD" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
 							</Border>
 							<ControlTemplate.Triggers>
 								<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#33393C"/></Trigger>

@@ -425,6 +425,8 @@ namespace BoxAverageTracker
                     int spot = m_BoxCycle.SpotIndex(ev.Spot);
                     if (ev.Kind == BoxHitWatcher.Kind.Hit) m_BoxCycle.OnHit(spot, m_Round);
                     else if (ev.Kind == BoxHitWatcher.Kind.Teddy) m_BoxCycle.OnTeddy(spot);
+                    else if (ev.Kind == BoxHitWatcher.Kind.Summon) m_BoxCycle.OnSummon(spot, m_Round);
+                    else if (ev.Kind == BoxHitWatcher.Kind.FireSaleHit) m_BoxCycle.OnFireSaleHit(spot, m_Round);
                 }
             }
             PublishBoxCycle();
@@ -446,6 +448,8 @@ namespace BoxAverageTracker
             {
                 // Someone has a perk now (bought or from a bottle).
                 m_Drops.NotePerk(r.AnyPerk, m_Round);
+                m_Drops.EveryoneHasAllPerks = r.EveryoneHasAllPerks;
+                if (r.FreePerk) { m_Drops.NoteFreePerk(mapId); m_DropCycleShown = null; }
                 if (r.QuickRevive) m_Drops.NoteQuickRevive(true);
             }
             if (!r.PowerOn && !r.MaxAmmo && !r.PerkBought) return;

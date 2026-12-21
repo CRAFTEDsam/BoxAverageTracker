@@ -869,6 +869,30 @@ namespace BoxAverageTracker
             return null;
         }
 
+        // Call of the Dead: George's death drop is a Wunderwaffe or a Death
+        // Machine with a free perk bottle next to it (director_death). A free
+        // perk given within this long of a Death Machine makes it George's;
+        // with every player already on every perk the bottle gives nothing,
+        // so then it asks.
+        private const double GeorgeDropSeconds = 30.0;
+        private DateTime m_LastFreePerk = DateTime.MinValue;
+        private DateTime m_LastCycleDeathMachine = DateTime.MinValue;
+        public bool EveryoneHasAllPerks { get; set; }
+
+        public void NoteFreePerk(string mapId)
+        {
+            var now = DateTime.UtcNow;
+            m_LastFreePerk = now;
+            if (mapId != CotdMapId) return;
+            // A Death Machine already counted just before: it was George's.
+            if ((now - m_LastCycleDeathMachine).TotalSeconds <= GeorgeDropSeconds && Cycle.RemoveLast("minigun"))
+            {
+                m_LastCycleDeathMachine = DateTime.MinValue;
+                if (m_DropsSinceReset > 0) m_DropsSinceReset--;
+                LastEvent = "George's Death Machine (taken back out of the cycle: a free perk came with it)";
+            }
+        }
+
         private int m_SpecialMaxRound = -1;
         private const double SpecialMaxAfterSeconds = 90.0;
 
@@ -885,6 +909,21 @@ namespace BoxAverageTracker
             // Drops that aren't from the cycle, by where they are: the player
             // picking it up stands at its spot, so a player at one of these
             // fixed spots when it's picked up means it came from there.
+            if (mapId == CotdMapId && powerup == "minigun")
+            {
+                if ((now - m_LastFreePerk).TotalSeconds <= GeorgeDropSeconds)
+                {
+                    LastEvent = "George's Death Machine (a free perk came with it: not from the cycle)";
+                    return;
+                }
+                if (EveryoneHasAllPerks)
+                {
+                    ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = now, Round = round, Allowed = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray(), Reason = "picked up, everyone has every perk", Powerup = "minigun" });
+                    LastEvent = "Death Machine: George's or the cycle's?";
+                    return;
+                }
+            }
+
             string notCycle = NotFromCycleByPlace(powerup, mapId, round, now);
             if (notCycle != null)
             {
@@ -921,6 +960,7 @@ namespace BoxAverageTracker
 
             Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _);
             if (used) m_DropsSinceReset++;
+            if (powerup == "minigun") m_LastCycleDeathMachine = now;
             if (powerup == "carpenter") CarpenterListed = true;
             if (ShockedMaxQuestions.Count > 0) DropsWhileAsking.Add(Pretty(powerup));
             LastEvent = Pretty(powerup);
@@ -1059,7 +1099,7 @@ namespace BoxAverageTracker
         // Shocked-zombie Max Ammos waiting for the player's answer.
         // Reason: "from a shocked zombie". Spawned: when it dropped, so a "Cycle max" answer goes back to its
         // place in the order; Allowed: what could drop when it spawned.
-        public class ShockedMaxQuestion { public DateTime Spawned; public int Round; public int[] Allowed; public string Reason; }
+        public class ShockedMaxQuestion { public DateTime Spawned; public int Round; public int[] Allowed; public string Reason; public string Powerup = "full_ammo"; }
         public readonly List<ShockedMaxQuestion> ShockedMaxQuestions = new List<ShockedMaxQuestion>();
         // Call of the Dead: drops counted while a question is open, in order.
         // The icons wait for the answer; these are listed under them.
@@ -1077,6 +1117,17 @@ namespace BoxAverageTracker
             var q = ShockedMaxQuestions[0];
             ShockedMaxQuestions.RemoveAt(0);
             if (ShockedMaxQuestions.Count == 0) DropsWhileAsking.Clear();
+            if (q.Powerup == "minigun")
+            {
+                if (george) LastEvent = "George's Death Machine (not from the cycle)";
+                else
+                {
+                    Cycle.OnDropAt("minigun", q.Allowed, q.Round, q.Spawned, out bool usedDm, out _);
+                    if (usedDm) m_DropsSinceReset++;
+                    LastEvent = "Death Machine (round " + q.Round + ") counted as a cycle drop";
+                }
+                return;
+            }
             if (george)
             {
                 Cycle.ConfirmGeorgeMax(q.Round);
@@ -1757,6 +1808,14 @@ namespace BoxAverageTracker
 
         public static DependencyProperty DropsWhileAskingProperty = DependencyProperty.Register("DropsWhileAsking", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
         public static DependencyProperty ShockedMaxQuestionProperty = DependencyProperty.Register("ShockedMaxQuestion", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
+        public static DependencyProperty QuestionGeorgeTextProperty = DependencyProperty.Register("QuestionGeorgeText", typeof(string), typeof(MainWindow), new PropertyMetadata("George max"));
+        public static DependencyProperty QuestionCycleTextProperty = DependencyProperty.Register("QuestionCycleText", typeof(string), typeof(MainWindow), new PropertyMetadata("Cycle max"));
+
+        private void SetQuestionButtons(bool deathMachine)
+        {
+            string g = deathMachine ? "George's" : "George max", c = deathMachine ? "Cycle drop" : "Cycle max";
+            Dispatcher.BeginInvoke(new Action(() => { SetValue(QuestionGeorgeTextProperty, g); SetValue(QuestionCycleTextProperty, c); }));
+        }
 
         // Answer to "George max or cycle max?" for a shocked-zombie Max Ammo.
         private void ShockedMaxGeorgeClick(object sender, RoutedEventArgs e) => AnswerShockedMax(true);
@@ -1808,7 +1867,7 @@ namespace BoxAverageTracker
                 // This version sees drops only when picked up: a Max Ammo you mark
                 // is handled like one picked up (special round's, or the George
                 // question on Call of the Dead).
-                if (powerup == "full_ammo") m_Drops.OnPickup(powerup, m_CycleMapId, m_Round, m_BoxCycle);
+                if (powerup == "full_ammo" || (powerup == "minigun" && m_CycleMapId == "zombie_coast")) m_Drops.OnPickup(powerup, m_CycleMapId, m_Round, m_BoxCycle);
                 else m_Drops.MarkSeen(powerup);
                 m_DropCycleShown = null;
                 m_SpecialShown = null;
@@ -1960,8 +2019,10 @@ namespace BoxAverageTracker
                 m_FrozenDropTitle = dropTitle;
                 m_FrozenDropStatus = status;
             }
+            bool dmQuestion = questions.Count > 0 && questions[0].Powerup == "minigun";
             string question = questions.Count == 0 ? ""
-                : "Max Ammo " + questions[0].Reason + " (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
+                : (dmQuestion ? "Death Machine " : "Max Ammo ") + questions[0].Reason + " (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
+            SetQuestionButtons(dmQuestion);
 
             string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + question + "|" + whileAsking + "|" + dropTitle + "|" + moon + teleported + moonDrops + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)
@@ -2006,6 +2067,7 @@ namespace BoxAverageTracker
             add("drop_cycle.last", (string)GetValue(DropCycleLastProperty));
             add("drop_cycle.george", (string)GetValue(DropCycleGeorgeProperty));
             add("drop_cycle.question", (string)GetValue(ShockedMaxQuestionProperty));
+            add("drop_cycle.question_dm", (string)GetValue(QuestionGeorgeTextProperty) == "George's" ? "1" : "0");
             add("drop_cycle.pool", m_LinkPool);
             add("ui.george_adjust", ((ObservableCollection<StatRow>)GetValue(SpecialRowsProperty)).Any(r => r.Adjustable) ? "1" : "0");
             add("hist.drops", EncodeDropHistory((ObservableCollection<HistoryRow>)GetValue(DropHistoryRowsProperty)));
@@ -2033,6 +2095,9 @@ namespace BoxAverageTracker
             SetValue(DropCycleLastProperty, values.TryGetValue("drop_cycle.last", out string last) ? last : "");
             SetValue(DropCycleGeorgeProperty, values.TryGetValue("drop_cycle.george", out string george) ? george : "");
             SetValue(ShockedMaxQuestionProperty, values.TryGetValue("drop_cycle.question", out string question) ? question : "");
+            bool qdm = values.TryGetValue("drop_cycle.question_dm", out string qd) && qd == "1";
+            SetValue(QuestionGeorgeTextProperty, qdm ? "George's" : "George max");
+            SetValue(QuestionCycleTextProperty, qdm ? "Cycle drop" : "Cycle max");
             m_LinkPool = values.TryGetValue("drop_cycle.pool", out string pool) ? pool : "";
             m_LinkGeorgeAdjust = values.TryGetValue("ui.george_adjust", out string ga) && ga == "1";
             SetValue(DropHistoryRowsProperty, new ObservableCollection<HistoryRow>(DecodeDropHistory(values.TryGetValue("hist.drops", out string hd) ? hd : "")));

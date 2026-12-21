@@ -34,7 +34,12 @@ namespace BoxAverageTracker
         private const double TeddyMinSeconds = 2.0, TeddyMaxSeconds = 12.0;
         private const float SpotDistance = 200f, SpotHeight = 160f;
 
-        public enum Kind { Hit, FireSaleHit, Teddy }
+        // Moon's Hacker (_zombiemode_hackables_box.gsc): summoning the box to
+        // an empty spot costs 1200; re-spinning the weapon in the box costs
+        // 600, and re-spinning that again gives 950 back (not a teddy bear).
+        public const int SummonCost = 1200, RespinCost = 600;
+
+        public enum Kind { Hit, FireSaleHit, Teddy, Summon }
 
         public struct BoxEvent
         {
@@ -43,7 +48,7 @@ namespace BoxAverageTracker
             public string Spot;
         }
 
-        private class Pending { public string Spot; public DateTime At; }
+        private class Pending { public string Spot; public DateTime At; public bool Respun; }
 
         private readonly int[] m_Points = new int[4];
         private readonly bool[] m_Known = new bool[4];
@@ -145,6 +150,19 @@ namespace BoxAverageTracker
                 if (pending != null && (now - pending.At).TotalSeconds > TeddyMaxSeconds) m_Pending[p] = pending = null;
                 if (delta == 0) continue;
 
+                if (delta == -SummonCost)
+                {
+                    string summoned = Locate(mapId, p);
+                    if (summoned != null) events.Add(new BoxEvent { Kind = Kind.Summon, Player = p, Spot = summoned });
+                    continue;
+                }
+                if (delta == -RespinCost && pending != null)
+                {
+                    pending.Respun = true; // the +950 that may follow is the second re-spin hack
+                    pending.At = now;
+                    continue;
+                }
+
                 if (delta == -BoxCost || delta == -FireSaleCost)
                 {
                     string spot = Locate(mapId, p);
@@ -157,7 +175,7 @@ namespace BoxAverageTracker
 
                 // The teddy bear's refund: the cost back, possibly with a kill
                 // or two counted in the same read.
-                if (pending != null && delta >= BoxCost && delta - BoxCost <= 260 && (delta - BoxCost) % 10 == 0
+                if (pending != null && !pending.Respun && delta >= BoxCost && delta - BoxCost <= 260 && (delta - BoxCost) % 10 == 0
                     && (now - pending.At).TotalSeconds >= TeddyMinSeconds)
                 {
                     events.Add(new BoxEvent { Kind = Kind.Teddy, Player = p, Spot = pending.Spot });
