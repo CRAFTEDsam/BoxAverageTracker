@@ -492,6 +492,7 @@ namespace BoxAverageTracker
                 // Someone has a perk now (bought or from a bottle).
                 m_Drops.NotePerk(r.AnyPerk, m_Round);
                 m_Drops.EveryoneHasAllPerks = r.EveryoneHasAllPerks;
+                if (m_Drops.AnyPerkNow != r.AnyPerk) { m_Drops.AnyPerkNow = r.AnyPerk; m_SpecialShown = null; }
                 m_Drops.AskGeorgeDeathMachine = m_AskGeorgeDm;
                 if (r.FreePerk) { TrackerLog("free perk"); m_Drops.NoteFreePerk(mapId); m_DropCycleShown = null; }
                 m_Drops.NoteRoundForStratTester(m_Round);
@@ -566,6 +567,9 @@ namespace BoxAverageTracker
             int round = m_Round;
             if (round <= 0) return;
             if (round != m_RoundStartedFor) { m_RoundStartedFor = round; m_RoundStartedAt = DateTime.UtcNow; }
+            // Dogs and monkeys show from the round's first moment; the thief
+            // takes a while to show himself (no screen signal yet).
+            double decide = mapId == "zombie_pentagon" ? NormalRoundAfterSeconds : 5.0;
             bool special = m_SpecialSignals.SpecialNow(mapId);
             // A special round counts for the round it starts in. The game
             // only undoes the special fog and melee range when the next round
@@ -579,8 +583,16 @@ namespace BoxAverageTracker
                 // Special rounds come 4 or 5 rounds apart: with none seen by the
                 // 5th round after the last one, this round is one. The player
                 // can move it with - / + next to "Last ... round".
+                m_Drops.RoundStartedAt = m_RoundStartedAt;
+                m_Drops.RoundDecideSeconds = decide;
                 int lastSpecial = m_Drops.LastSpecialRound();
-                if (!started && lastSpecial > 0 && round == lastSpecial + 5 && !m_Drops.IsSpecialRound(round))
+                // Monkeys: the 5th round after, or later if put off for want of
+                // a perk, once someone has one as the round starts.
+                bool due = mapId == "zombie_cosmodrome"
+                    ? lastSpecial > 0 && round >= lastSpecial + 5 && m_Drops.AnyPerkNow && (round == lastSpecial + 5 || m_Drops.IsNormalRound(round - 1))
+                        && (DateTime.UtcNow - m_RoundStartedAt).TotalSeconds < 3
+                    : lastSpecial > 0 && round == lastSpecial + 5;
+                if (!started && due && !m_Drops.IsSpecialRound(round))
                 {
                     TrackerLog("special round " + round + " assumed (5 rounds after the last)");
                     m_Drops.NoteSpecialRound(round);
@@ -594,7 +606,7 @@ namespace BoxAverageTracker
                     m_Drops.NoteSpecialRound(round);
                     m_SpecialRoundSeen = round;
                 }
-                else if (!special && m_SpecialRoundSeen != round && (DateTime.UtcNow - m_RoundStartedAt).TotalSeconds >= NormalRoundAfterSeconds)
+                else if (!special && m_SpecialRoundSeen != round && (DateTime.UtcNow - m_RoundStartedAt).TotalSeconds >= decide)
                 {
                     m_Drops.NoteNormalRound(round);
                 }

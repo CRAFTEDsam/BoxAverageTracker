@@ -409,6 +409,7 @@ namespace BoxAverageTracker
             m_SpecialMaxRound = -1;
             m_ThiefFireSaleRound = -1;
             m_MoonFirstTripDone = false;
+            m_LastNextText.Clear();
             m_FiveLastCounted = null;
             m_LastAtTeleSpot = DateTime.MinValue;
             m_PowerRound = 0;
@@ -1540,7 +1541,27 @@ namespace BoxAverageTracker
             return "round " + string.Join(", ", options) + "+";
         }
 
+        // When the round began (chalk changed) and how long its special-round
+        // signals are waited for (BoxCyclePanel); someone holding a perk now.
+        public DateTime RoundStartedAt { get; set; } = DateTime.MinValue;
+        public double RoundDecideSeconds { get; set; } = 5;
+        public bool AnyPerkNow { get; set; }
+        public bool IsNormalRound(int round) => m_NormalEnemyRounds.Contains(round);
+        private readonly Dictionary<string, string> m_LastNextText = new Dictionary<string, string>();
+
+        // While a new round's signals are still awaited, the line stays as it
+        // was (no "possible this round" flash before it turns out normal).
         private string NextSpecial(string kind, int last, int round)
+        {
+            string text = NextSpecialText(kind, last, round);
+            bool undecided = round > 0 && !m_NormalEnemyRounds.Contains(round) && !IsSpecialRound(round)
+                && (DateTime.UtcNow - RoundStartedAt).TotalSeconds < RoundDecideSeconds;
+            if (undecided && m_LastNextText.TryGetValue(kind, out string before)) return before;
+            m_LastNextText[kind] = text;
+            return text;
+        }
+
+        private string NextSpecialText(string kind, int last, int round)
         {
             if (round > 0 && last == round && !m_NormalEnemyRounds.Contains(round) && (DateTime.UtcNow - m_SpecialLastSeen).TotalSeconds < SpecialAfterSeconds)
             {
@@ -1582,10 +1603,11 @@ namespace BoxAverageTracker
             {
                 int floor = m_NormalEnemyRounds.Contains(round) ? round + 1 : round;
                 options.RemoveAll(o => o < floor);
-                if (options.Count == 0)
-                {
-                    return kind == "monkey" ? "round " + floor + " or later" : "unknown";
-                }
+                // Monkeys only come when someone has a perk at the round's
+                // start (monkey_player_has_perk); without one the round is put
+                // off by one, again and again: the next round then, perks allowing.
+                if (options.Count == 0 && kind == "monkey") options.Add(floor);
+                if (options.Count == 0) return "unknown";
             }
 
             // Special rounds come on one of a fixed set of rounds (4 or 5
@@ -1594,7 +1616,8 @@ namespace BoxAverageTracker
             if (round > 0)
             {
                 bool roundIsNormal = m_NormalEnemyRounds.Contains(round);
-                if (roundIsNormal && options.Count == 1 && options[0] == round + 1) return "guaranteed next round" + note;
+                if (roundIsNormal && options.Count == 1 && options[0] == round + 1)
+                    return kind == "monkey" && !AnyPerkNow ? "possible next round (someone needs a perk)" : "guaranteed next round" + note;
                 if (options[0] == round + 1) return "possible next round" + note;
                 if (options[0] == round) return "possible this round" + note;
             }
