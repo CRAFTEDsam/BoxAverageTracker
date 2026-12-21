@@ -471,6 +471,7 @@ namespace BoxAverageTracker
             }
         }
         private int m_SpecialRoundSeen = -1;
+        private bool m_SpecialSignalOn;
         private DateTime m_RoundStartedAt = DateTime.MinValue;
         private int m_RoundStartedFor = -1;
         // A round with no special-round signal this long after it started
@@ -499,16 +500,22 @@ namespace BoxAverageTracker
             if (round <= 0) return;
             if (round != m_RoundStartedFor) { m_RoundStartedFor = round; m_RoundStartedAt = DateTime.UtcNow; }
             bool special = m_SpecialSignals.SpecialNow(mapId);
+            // A special round counts for the round it starts in. The game
+            // only undoes the special fog and melee range when the next round
+            // properly begins, after the chalk has already moved on, so a
+            // signal still on from the last round says nothing about this one.
+            bool started = special && !m_SpecialSignalOn;
+            m_SpecialSignalOn = special;
             lock (m_DropsLock)
             {
                 if (!m_Drops.HasSpecialRounds(mapId)) return;
-                if (special)
+                if (started)
                 {
                     if (m_SpecialRoundSeen != round) TrackerLog("special round " + round);
                     m_Drops.NoteSpecialRound(round);
                     m_SpecialRoundSeen = round;
                 }
-                else if (m_SpecialRoundSeen != round && (DateTime.UtcNow - m_RoundStartedAt).TotalSeconds >= NormalRoundAfterSeconds)
+                else if (!special && m_SpecialRoundSeen != round && (DateTime.UtcNow - m_RoundStartedAt).TotalSeconds >= NormalRoundAfterSeconds)
                 {
                     m_Drops.NoteNormalRound(round);
                 }
@@ -528,6 +535,7 @@ namespace BoxAverageTracker
             m_MoonOnNml = null;
             m_Pickups.Reset();
             m_SpecialRoundSeen = -1;
+            m_SpecialSignalOn = false;
             m_RoundStartedFor = -1;
             m_CycleNames.Clear();
             ClearDropCycleDisplay(status);

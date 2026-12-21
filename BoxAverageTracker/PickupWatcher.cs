@@ -4,18 +4,15 @@ using System.Collections.Generic;
 namespace BoxAverageTracker
 {
     // Drops and power without the entity list, from the players' own data:
-    //  - Max Ammo: every held weapon's reserve ammo refills at once
-    //    (_zombiemode_powerups.gsc full_ammo_powerup). Seen as a player's
-    //    reserve ammo going up with no weapon changed and nothing paid for
-    //    (buying ammo off the wall costs points), and not at the start of a
-    //    round (grenades refill then).
+    //  - Max Ammo: its "Max Ammo!" text appearing on the HUD (see
+    //    MaxAmmoTextAppeared).
     //  - Power: a perk other than Quick Revive bought (its exact price paid
     //    while standing at that perk machine) means power is on (perk machines
     //    need it; solo Quick Revive doesn't).
     //  - Power (main signal): a player presses Use at the power switch (the
     //    switch is free and only turns the power on). Position from the
     //    player's client data (BoxHitWatcher), the Use button from the same
-    //    data: gclient[0] at 0x01C08AF0 (0x1D28 each), buttons +0x1C2C and
+    //    data: gclient[0] at 0x01C08B40 (level.clients) (0x1D28 each), buttons +0x1C2C and
     //    the ones pressed since last frame +0x1C14, Use = bit 28 or 26
     //    (Scr_UseButtonPressed 0x589170). Switch positions from the map files.
     //  - Perks owned: each player's perks, 2 bits a perk, in their client data
@@ -84,6 +81,8 @@ namespace BoxAverageTracker
             Array.Clear(m_Known, 0, 4);
             m_LastMaxAmmo = DateTime.MinValue;
             m_Round = 0;
+            m_HudSeenOnce = false;
+            m_MaxTextShown.Clear();
         }
 
         // Players in the game: a player's points are never 0 once they are in
@@ -108,15 +107,43 @@ namespace BoxAverageTracker
             { "zombie_coast", new[] { 0, 3, 6, 7, 8, 10, 13, 14 } },
         };
         private readonly int[] m_PerkBits = new int[4];
-        // Spawning in fills every weapon's ammo, which looks just like a Max
-        // Ammo: nothing counts until the player has been in the game this long,
-        // with weapons in hand.
-        private readonly DateTime[] m_InGameSince = new DateTime[4];
-        private const double SpawnQuietSeconds = 10.0;
         private readonly DateTime[] m_PerkPaidAt = new DateTime[4];
         private const double PerkDrinkSeconds = 8.0; // paying, then the perk arrives after the drink
 
         private const int PerksOffset = 0x4FC, QuickReviveBits = 3 << (8 * 2);
+
+        // Max Ammo: the game shows its "Max Ammo!" text on a new HUD element
+        // (_zombiemode_powerups.gsc full_ammo_on_hud: createFontString(
+        // "objective", 2), centred at the top, y = timer offset - 2 intervals:
+        // 290, or 220 where the offset is 280). Nothing else in the game makes
+        // a text like it. Read raw (no names), like the chalk.
+        private const int HudElemAddress = 0x01A565A8, HudElemSize = 0x84, HudElemCount = 1024;
+        private readonly HashSet<int> m_MaxTextShown = new HashSet<int>();
+
+        private bool MaxAmmoTextAppeared()
+        {
+            byte[] block = T5Entities.ReadBytes(HudElemAddress, HudElemSize * HudElemCount);
+            if (block == null) return false;
+            bool appeared = false;
+            var now = new HashSet<int>();
+            for (int i = 0; i < HudElemCount; i++)
+            {
+                int o = i * HudElemSize;
+                if (block[o + 0x6E] != 1) continue; // text
+                float x = BitConverter.ToSingle(block, o), y = BitConverter.ToSingle(block, o + 4), scale = BitConverter.ToSingle(block, o + 0x0C);
+                if (Math.Abs(scale - 2f) > 0.01f || Math.Abs(x) > 0.5f) continue;
+                if (Math.Abs(y - 290f) > 0.5f && Math.Abs(y - 220f) > 0.5f) continue;
+                now.Add(i);
+                if (!m_MaxTextShown.Contains(i)) appeared = true;
+            }
+            m_MaxTextShown.Clear();
+            m_MaxTextShown.UnionWith(now);
+            // The first look only learns what is already on screen.
+            bool first = !m_HudSeenOnce;
+            m_HudSeenOnce = true;
+            return appeared && !first;
+        }
+        private bool m_HudSeenOnce;
 
         private static int PerkCount(int bits)
         {
@@ -125,7 +152,7 @@ namespace BoxAverageTracker
             return n;
         }
 
-        private const int ClientData = 0x01C08AF0, ButtonsOffset = 0x1C2C, PressedOffset = 0x1C14;
+        private const int ClientData = 0x01C08B40, ButtonsOffset = 0x1C2C, PressedOffset = 0x1C14;
         private const int UseButtons = (1 << 28) | (1 << 26);
         private const float SwitchReach = 110f, SwitchHeight = 120f;
 
@@ -168,8 +195,6 @@ namespace BoxAverageTracker
             {
                 int points = BoxTracker.ReadInt(PointsAddress + p * ClientStride);
                 if (points != 0) present++;
-                if (points == 0) m_InGameSince[p] = DateTime.MinValue;
-                else if (m_InGameSince[p] == DateTime.MinValue) m_InGameSince[p] = now;
                 if (points != 0)
                 {
                     int perks = BoxTracker.ReadInt(ClientData + p * ClientStride + PerksOffset);
@@ -195,12 +220,6 @@ namespace BoxAverageTracker
                 for (int s = 0; s < WeaponSlots; s++) ids.Append(BitConverter.ToInt32(list, s * 8)).Append(',');
                 string weapons = ids.ToString();
 
-                bool noWeapons = true;
-                for (int s = 0; s < WeaponSlots; s++) if (BitConverter.ToInt32(list, s * 8) != 0) { noWeapons = false; break; }
-                // A new game (points back to the 500 you start with) or no weapons
-                // yet: still spawning.
-                if (noWeapons || (m_Known[p] && points == 500 && Math.Abs(points - m_Points[p]) > 1000))
-                    m_InGameSince[p] = now;
                 if (!m_Known[p])
                 {
                     m_Known[p] = true;
@@ -228,18 +247,12 @@ namespace BoxAverageTracker
                 long gained = reserve - m_Reserve[p];
                 m_Reserve[p] = reserve; m_Weapons[p] = weapons;
 
-                if (gained > 0 && sameWeapons
-                    && m_InGameSince[p] != DateTime.MinValue && (now - m_InGameSince[p]).TotalSeconds > SpawnQuietSeconds
-                    && (now - m_WeaponChangedAt[p]).TotalSeconds > WeaponChangeQuietSeconds
-                    && (now - m_PaidAt[p]).TotalSeconds > PaidWithinSeconds
-                    && (now - m_RoundChangedAt).TotalSeconds > RoundStartQuietSeconds
-                    && (now - m_LastMaxAmmo).TotalSeconds > MaxAmmoGapSeconds)
-                {
-                    // Nothing paid and no weapon changed: a Max Ammo (in co-op
-                    // every player refills at once; one is enough).
-                    m_LastMaxAmmo = now;
-                    result.MaxAmmo = true;
-                }
+
+            }
+            if (MaxAmmoTextAppeared() && (now - m_LastMaxAmmo).TotalSeconds > MaxAmmoGapSeconds)
+            {
+                m_LastMaxAmmo = now;
+                result.MaxAmmo = true;
             }
             PlayersInGame = present;
             result.EveryoneHasAllPerks = anyAlive && allPerksSeen;

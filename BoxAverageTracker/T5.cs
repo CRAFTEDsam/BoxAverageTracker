@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace BoxAverageTracker
 {
@@ -6,7 +6,12 @@ namespace BoxAverageTracker
     {
         static class Constants
         {
-            public const int C_TIMEADDRESS = 0x01A79870;
+            // Game time: the level's frame count (level.framenum, next to
+            // level.time 0x01C04890 that the game's gettime() returns), 50 ms a
+            // frame. It starts again at 0 when a map loads or restarts. (The
+            // old address was inside the entity list, which this version can't read.)
+            public const int C_FRAMENUM_ADDRESS = 0x01C0488C;
+            public const int C_LEVELTIME_ADDRESS = 0x01C04890;
             public const int C_GMAPNAME_ADDRESS = 0x02562950;
 
             #region White Addresses
@@ -128,7 +133,7 @@ namespace BoxAverageTracker
         }
 
         #region Memory Reads
-        public int TimeCount => BoxTracker.ReadInt(Constants.C_TIMEADDRESS);
+        public int TimeCount => BoxTracker.ReadInt(Constants.C_FRAMENUM_ADDRESS) * 50;
 
         public string MapId => BoxTracker.ReadString(Constants.C_GMAPNAME_ADDRESS);
 

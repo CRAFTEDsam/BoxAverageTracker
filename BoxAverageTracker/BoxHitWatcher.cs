@@ -15,11 +15,7 @@ namespace BoxAverageTracker
     // nearest spot in BoxSpotPositions.
     //
     // The player's position is read from their own client data (not the
-    // entity list). Its exact place in that block is learned from the hits
-    // themselves: at a hit the player stands at a box, so the three numbers in
-    // the block that land next to a known box spot are their position. The
-    // first hits already agree on the spot; after a couple of hits the one
-    // place that keeps matching is used.
+    // entity list): their playerState origin.
     public class BoxHitWatcher
     {
         public const int BoxCost = 950;
@@ -53,46 +49,18 @@ namespace BoxAverageTracker
         private readonly int[] m_Points = new int[4];
         private readonly bool[] m_Known = new bool[4];
         private readonly Pending[] m_Pending = new Pending[4];
-        // Offsets in the client data whose numbers matched the hit's box.
-        private readonly Dictionary<int, int> m_Votes = new Dictionary<int, int>();
-
-        public int LearnedOffset => m_Votes.Count == 0 ? -1 : m_Votes.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).First().Key;
-
-        // Where the position sits in the client data, once learned (two box
-        // hits agreed). Kept in PlayerPosition.txt next to the tracker, so it
-        // works from the start next time (it is the same in every game).
-        private static readonly string OffsetFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PlayerPosition.txt");
-        private int m_SavedOffset = -1;
-
-        public BoxHitWatcher()
-        {
-            try
-            {
-                if (System.IO.File.Exists(OffsetFile) && int.TryParse(System.IO.File.ReadAllText(OffsetFile).Trim(), out int o) && o >= 0 && o + 12 <= ClientStride)
-                {
-                    m_Votes[o] = 2;
-                    m_SavedOffset = o;
-                }
-            }
-            catch (Exception ex) { Console.WriteLine(ex); }
-        }
-
-        private int KnownOffset
-        {
-            get
-            {
-                if (m_Votes.Count == 0) return -1;
-                var best = m_Votes.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).First();
-                return best.Value >= 2 ? best.Key : -1;
-            }
-        }
+        // The player's position (playerState origin) in their client data:
+        // gclient + 0x24, just before the velocity at gclient + 0x30 that the
+        // game's own getvelocity() reads. gclient[0] is at 0x01C08B40 (the
+        // address the game stores in level.clients), 0x1A0 into the block.
+        public const int PositionOffset = 0x1A0 + 0x24;
+        public int LearnedOffset => PositionOffset;
 
         // A player's position (feet), once the place is known.
         public bool TryPosition(int player, out float x, out float y, out float z)
         {
             x = y = z = 0;
-            int o = KnownOffset;
-            if (o < 0) return false;
+            int o = PositionOffset;
             byte[] b = T5Entities.ReadBytes(ClientBlock + player * ClientStride + o, 12);
             if (b == null) return false;
             x = BitConverter.ToSingle(b, 0); y = BitConverter.ToSingle(b, 4); z = BitConverter.ToSingle(b, 8);
@@ -114,13 +82,6 @@ namespace BoxAverageTracker
             return list;
         }
 
-        private void SaveOffset()
-        {
-            int o = KnownOffset;
-            if (o < 0 || o == m_SavedOffset) return;
-            m_SavedOffset = o;
-            try { System.IO.File.WriteAllText(OffsetFile, o.ToString()); } catch (Exception ex) { Console.WriteLine(ex); }
-        }
 
         public void Reset()
         {
@@ -188,39 +149,10 @@ namespace BoxAverageTracker
         // The box spot the player is standing at, from their client data.
         private string Locate(string mapId, int player)
         {
-            var spots = BoxSpotPositions.For(mapId);
-            if (spots.Count == 0) return null;
-            byte[] block = T5Entities.ReadBytes(ClientBlock + player * ClientStride, ClientStride);
-            if (block == null) return null;
-
-            // Every place in the block holding three numbers right at a box spot.
-            var matches = new Dictionary<int, string>();
-            for (int o = 0; o + 12 <= block.Length; o += 4)
-            {
-                float x = BitConverter.ToSingle(block, o), y = BitConverter.ToSingle(block, o + 4), z = BitConverter.ToSingle(block, o + 8);
-                if (float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z) || Math.Abs(x) > 50000 || Math.Abs(y) > 50000 || Math.Abs(z) > 50000) continue;
-                if (x == 0 && y == 0) continue;
-                var s = BoxSpotPositions.Nearest(mapId, x, y, z, SpotDistance, SpotHeight);
-                if (s.HasValue) matches[o] = s.Value.Name;
-            }
-            if (matches.Count == 0) return null;
-
-            // A place that matched at earlier hits decides; else the spot most
-            // places agree on.
-            string spot = null;
-            var learned = m_Votes.Where(kv => kv.Value >= 2 && matches.ContainsKey(kv.Key)).OrderByDescending(kv => kv.Value).Select(kv => kv.Key).ToList();
-            if (learned.Count > 0) spot = matches[learned[0]];
-            else if (m_Votes.Any(kv => kv.Value >= 2)) return null; // the known place isn't at a box: not a box hit
-            else spot = matches.GroupBy(kv => kv.Value).OrderByDescending(g => g.Count()).First().Key;
-
-            foreach (var kv in matches)
-            {
-                if (kv.Value != spot) continue;
-                m_Votes.TryGetValue(kv.Key, out int v);
-                m_Votes[kv.Key] = v + 1;
-            }
-            SaveOffset();
-            return spot;
+            if (BoxSpotPositions.For(mapId).Count == 0) return null;
+            if (!TryPosition(player, out float x, out float y, out float z)) return null;
+            var s = BoxSpotPositions.Nearest(mapId, x, y, z, SpotDistance, SpotHeight);
+            return s.HasValue ? s.Value.Name : null;
         }
     }
 }

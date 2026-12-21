@@ -816,12 +816,15 @@ namespace BoxAverageTracker
                     }
 
                     var timeCount = game.TimeCount;
-                    var mapUpdated = timeCount < 50 || string.IsNullOrEmpty(SelectedMap) || SelectedMap != mapData.MapName;
+                    // Game time going backwards also means the map restarted
+                    // (in case the very first frame was missed).
+                    var mapUpdated = timeCount < 50 || timeCount < previousTime || string.IsNullOrEmpty(SelectedMap) || SelectedMap != mapData.MapName;
                     var sameFrame = timeCount == previousTime;
 
                     // map restarted
                     if (mapUpdated)
                     {
+                        previousTime = timeCount;
                         UpdateSelectedMap(mapData);
                         RefreshWeaponAverages();
                         ResetTracking();
