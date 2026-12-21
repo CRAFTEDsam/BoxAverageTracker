@@ -259,6 +259,13 @@ namespace BoxAverageTracker
                 {
                     m_PaidAt[p] = now;
                     if (spent >= 370) m_PerkPaidAt[p] = now; // perhaps a perk (500 or more, less any kill points)
+                    // Backup for a purchase with no points popup (solo Quick
+                    // Revive showed none in the CotD test): the price taken.
+                    switch (PerkBoughtAt(mapId, p, spent, positions))
+                    {
+                        case 1: result.PerkBought = true; result.PowerOn = true; result.PowerSwitchedNow = true; break;
+                        case 2: result.PerkBought = true; result.QuickRevive = true; break;
+                    }
                 }
 
                 bool sameWeapons = weapons == m_Weapons[p];
