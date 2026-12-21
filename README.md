@@ -80,7 +80,7 @@ The cycle rebuilds itself after every fix.
 
 ### Drop cycle (BO1)
 
-- Shows the powerups still to come in the current cycle as icons, with the per-round drop limit: 4 a round, or 3 on Der Riese.
+- Shows the powerups still to come in the current cycle as icons, with the per-round drop limit: 4 a round on every map.
 - **How a pickup is seen.** Each check uses only what appears on your screen or in your points:
   - **Insta-Kill, Double Points, Fire Sale, Death Machine:** the powerup's icon appears on your HUD. If you pick up the same powerup again while it's still running, its timer restarting is noticed too.
   - **Max Ammo:** its "Max Ammo!" text on screen.

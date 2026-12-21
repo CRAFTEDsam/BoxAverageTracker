@@ -87,7 +87,7 @@ namespace BoxAverageTracker
         // The game gives at most this many cycle drops between drop count
         // resets (each round, and Moon teleports): powerup_drop() in
         // _zombiemode_powerups.gsc, zombie_powerup_drop_max_per_round = 4
-        // (3 on Der Riese). George's Max Ammo and special-round drops don't
+        // (every map). George's Max Ammo and special-round drops don't
         // count. So past the limit a shocked-zombie Max Ammo must be George's.
         public int RoundLimit { get; private set; } = 4;
         private class Event
@@ -198,7 +198,7 @@ namespace BoxAverageTracker
         {
             m_Pool.Clear();
             m_Pool.AddRange(MapPools.TryGetValue(mapId ?? "", out string[] pool) ? pool : DefaultPool);
-            RoundLimit = mapId == "zombie_cod5_factory" ? 3 : 4;
+            RoundLimit = 4;
             m_Cotd = mapId == "zombie_coast";
             m_State = NewState();
             m_History.Clear();

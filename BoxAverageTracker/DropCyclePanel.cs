@@ -260,7 +260,7 @@ namespace BoxAverageTracker
         // Moon: "teleported this round" box and the drop limit.
         public string MoonDropsText(string mapId)
         {
-            int limit = mapId == "zombie_cod5_factory" ? 3 : 4;
+            int limit = 4;
             int left = Math.Max(0, limit - m_DropsSinceReset);
             return "Drops left this round: " + left + " of " + limit + (TeleportedThisRound ? " (reset by the teleport)" : "");
         }
@@ -344,7 +344,7 @@ namespace BoxAverageTracker
         private bool m_EggRewardSeen;
 
         // Per-round drop limit (_zombiemode_powerups: zombie_powerup_drop_max_per_round,
-        // 4; Der Riese 3). powerup_round_start() resets the count each time
+        // 4 on every map). powerup_round_start() resets the count each time
         // the round loop restarts, which on Moon also happens on every
         // teleport (to or from No Man's Land).
         private int m_LimitRound;
@@ -1565,7 +1565,7 @@ namespace BoxAverageTracker
             m_DropsSinceReset = Math.Max(0, Math.Min(DropLimit(mapId), m_DropsSinceReset - change));
 
         public int DropsLeft(string mapId) => Math.Max(0, DropLimit(mapId) - m_DropsSinceReset);
-        public static int DropLimit(string mapId) => mapId == "zombie_cod5_factory" ? 3 : 4;
+        public static int DropLimit(string mapId) => 4;
 
         public string SpecialSummary(string mapId, int round)
         {
