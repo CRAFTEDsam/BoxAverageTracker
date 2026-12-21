@@ -954,6 +954,7 @@ namespace BoxAverageTracker
         private int m_ThiefFireSaleRound = -1;
         private bool m_MoonFirstTripDone;
         private string m_FiveLastCounted;
+        private DateTime m_ThiefMaxAt = DateTime.MinValue;
         private DateTime m_FiveLastCountedAt = DateTime.MinValue;
         private const double ThiefPairSeconds = 6.0;
         private DateTime m_LastAtTeleSpot = DateTime.MinValue;
@@ -1045,21 +1046,24 @@ namespace BoxAverageTracker
                     return;
                 }
             }
-            // Five, once a thief round is known: the first Max Ammo and the
-            // first Fire Sale picked up after it are his (killed: both where
-            // he died; got away: the Max Ammo at his start), whenever they're
-            // picked up. One of each per thief round.
+            // Five, once a thief round is known: the first Max Ammo picked up
+            // after it is his, whenever (got away: the Max Ammo at his start;
+            // killed: by where he died). A Fire Sale is his only when killed,
+            // so only right with his Max Ammo (a few seconds apart); any other
+            // Fire Sale, like the next round's first drop, is the cycle's.
             if (mapId == "zombie_pentagon" && (powerup == "full_ammo" || powerup == "fire_sale"))
             {
                 int lastThief = LastSpecialRound();
                 if (lastThief > 0 && powerup == "full_ammo" && m_SpecialMaxRound != lastThief)
                 {
+                    m_ThiefMaxAt = now;
                     m_SpecialMaxRound = lastThief;
                     m_SpecialMaxes++;
                     LastEvent = "Max Ammo from the thief (not from the cycle)";
                     return;
                 }
-                if (lastThief > 0 && powerup == "fire_sale" && m_ThiefFireSaleRound != lastThief)
+                if (lastThief > 0 && powerup == "fire_sale" && m_ThiefFireSaleRound != lastThief
+                    && m_SpecialMaxRound == lastThief && (now - m_ThiefMaxAt).TotalSeconds <= ThiefPairSeconds)
                 {
                     m_ThiefFireSaleRound = lastThief;
                     LastEvent = "Fire Sale from the thief (not from the cycle)";
