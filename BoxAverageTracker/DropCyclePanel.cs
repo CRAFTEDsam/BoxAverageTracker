@@ -407,6 +407,7 @@ namespace BoxAverageTracker
             m_NormalEnemyRounds.Clear();
             m_SpecialMaxes = 0;
             m_SpecialMaxRound = -1;
+            m_ThiefFireSaleRound = -1;
             m_PowerRound = 0;
             m_StratPowerRoundPending = false;
             m_PowerRoundHigh = 0;
@@ -943,6 +944,7 @@ namespace BoxAverageTracker
         }
 
         private int m_SpecialMaxRound = -1;
+        private int m_ThiefFireSaleRound = -1;
         private const double SpecialMaxAfterSeconds = 90.0;
 
         // A powerup was picked up now. Same rules as for a drop seen on the
@@ -955,10 +957,6 @@ namespace BoxAverageTracker
         {
             if (powerup == "minigun") m_DeathMachineSeen = true;
             var now = DateTime.UtcNow.AddMilliseconds(-msAgo);
-            // A Fire Sale before the box ever moved: only the strat tester mod
-            // allows that; from then on Fire Sale isn't held back.
-            if (powerup == "fire_sale" && !StratTester && box != null && !box.EverMoved && box.WatchedFromStart)
-                StratTester = true;
             if (round > 0) Cycle.CurrentRound = round;
 
             // Drops that aren't from the cycle, by where they are: the player
@@ -982,6 +980,30 @@ namespace BoxAverageTracker
                     return;
                 }
             }
+
+            // Five's thief: the Bonfire Sale only ever comes from him, and the
+            // Fire Sale he drops when killed in his round (or just after it)
+            // isn't from the cycle either, like his Max Ammo.
+            if (powerup == "bonfire_sale")
+            {
+                LastEvent = "Bonfire Sale (from the thief: not from the cycle)";
+                return;
+            }
+            if (powerup == "fire_sale" && mapId == "zombie_pentagon")
+            {
+                int lastThief = LastSpecialRound();
+                if (lastThief > 0 && lastThief != m_ThiefFireSaleRound && (round == lastThief || (round == lastThief + 1 && (now - m_SpecialLastSeen).TotalSeconds <= SpecialMaxAfterSeconds)))
+                {
+                    m_ThiefFireSaleRound = lastThief;
+                    LastEvent = "Fire Sale from the thief (not from the cycle)";
+                    return;
+                }
+            }
+
+            // A Fire Sale before the box ever moved: only the strat tester mod
+            // allows that; from then on Fire Sale isn't held back.
+            if (powerup == "fire_sale" && !StratTester && box != null && !box.EverMoved && box.WatchedFromStart)
+                StratTester = true;
 
             string notCycle = NotFromCycleByPlace(powerup, mapId, round, now);
             if (notCycle != null)

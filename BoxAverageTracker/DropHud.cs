@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace BoxAverageTracker
 {
     // Drops picked up, from what the player sees on screen (no entity list):
-    //  - Double Points, Insta-Kill, Fire Sale: their icon at the bottom of
-    //    the screen (_zombiemode_powerups.gsc Power_up_hud: x = -44, -4, 36)
+    //  - Double Points, Insta-Kill, Fire Sale, Bonfire Sale: their icon at the bottom of
+    //    the screen (_zombiemode_powerups.gsc Power_up_hud: x = -44, -4, 36, 116)
     //    turns on. It flashes in its last 10 seconds; picking the same drop
     //    up again then makes it stay on.
     //  - Death Machine (and Call of the Dead's George Wunderwaffe): the
@@ -25,6 +25,7 @@ namespace BoxAverageTracker
         private static readonly Dictionary<int, string> IconAt = new Dictionary<int, string>
         {
             { -44, "double_points" }, { -4, "insta_kill" }, { 36, "fire_sale" }, { 76, "weapon" },
+            { 116, "bonfire_sale" }, // Five: only the thief drops it
         };
 
         private class Icon { public bool On; public int OnSince, OffSince = -100000, LastOff = -100000; public bool Counted; }
