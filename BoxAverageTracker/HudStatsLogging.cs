@@ -225,7 +225,8 @@ namespace BoxAverageTracker
         // The host's screen state, to check the special-round signals: the
         // renderer's fog (SpecialRoundSignals), the ai_meleeRange setting,
         // and the client's naked vision set (cg + 3 * 0x2A0 + 0xC90A8).
-        private byte[] m_Fog, m_Vision;
+        private byte[] m_Fog;
+        private string m_VisionName;
         private float m_Melee = float.NaN;
         private int m_Buttons = int.MinValue, m_Perks = int.MinValue;
         private int m_ScreenLoggedAt = -1000000;
@@ -254,11 +255,11 @@ namespace BoxAverageTracker
             int held = BoxTracker.ReadInt(0x01C08B40 + 0x1C2C), pressed = BoxTracker.ReadInt(0x01C08B40 + 0x1C14);
             if (held != m_Buttons) { m_Buttons = held; Line(time, "BUTTONS\theld=" + held.ToString("X8") + "\tpressed=" + pressed.ToString("X8")); }
             int cg = BoxTracker.ReadInt(0x02FF5354);
-            byte[] vision = cg != 0 ? T5Entities.ReadBytes(cg + 3 * 0x2A0 + 0xC90A8, 0x2A0) : null;
-            if (vision != null && (m_Vision == null || !Same(m_Vision, vision)))
+            string visionName = SpecialRoundSignals.NakedVision() ?? "";
+            if (visionName != m_VisionName)
             {
-                m_Vision = vision;
-                Line(time, "VISION\t" + Convert.ToBase64String(vision));
+                m_VisionName = visionName;
+                Line(time, "VISION\t" + visionName);
             }
         }
 

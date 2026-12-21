@@ -409,6 +409,7 @@ namespace BoxAverageTracker
             m_SpecialMaxRound = -1;
             m_ThiefFireSaleRound = -1;
             m_MoonFirstTripDone = false;
+            m_LastAtTeleSpot = DateTime.MinValue;
             m_PowerRound = 0;
             m_StratPowerRoundPending = false;
             m_PowerRoundHigh = 0;
@@ -538,6 +539,9 @@ namespace BoxAverageTracker
                 TeleportedThisRound = false;
             }
             if (TrackTeleports(entities, now)) NoteTeleport(mapId, now);
+            // Der Riese: someone at the teleporter drop's spot (for a Carpenter,
+            // only seen once the boards are rebuilt, well after it's taken).
+            if (mapId == "zombie_cod5_factory" && PlayerAt(44f, -526f, 1f, 110f)) m_LastAtTeleSpot = now;
             if (mapId == MoonMapId)
             {
                 TrackAstronaut(entities, names, round);
@@ -848,7 +852,8 @@ namespace BoxAverageTracker
                     // 44 -526: across the spawn room from the mainframe, by the
                     // Kar98k), 2 s after a teleport: rounds 1-10 the cycle's next
                     // drop, from round 11 a random one, not from the cycle.
-                    if (round > 10 && (now - m_LastTeleport).TotalSeconds <= MainframeDropSeconds && PlayerAt(44f, -526f, 1f, 110f))
+                    // Linking a teleporter drops one too, with nobody teleporting.
+                    if (round > 10 && PlayerAt(44f, -526f, 1f, 110f))
                         return Pretty(powerup) + " from the teleporter (round 11+: not from the cycle)";
                     break;
                 case "zombie_theater":
@@ -947,6 +952,7 @@ namespace BoxAverageTracker
         private int m_SpecialMaxRound = -1;
         private int m_ThiefFireSaleRound = -1;
         private bool m_MoonFirstTripDone;
+        private DateTime m_LastAtTeleSpot = DateTime.MinValue;
         private const double SpecialMaxAfterSeconds = 90.0;
 
         // A powerup was picked up now. Same rules as for a drop seen on the
@@ -986,6 +992,16 @@ namespace BoxAverageTracker
             // Five's thief: the Bonfire Sale only ever comes from him, and the
             // Fire Sale he drops when killed in his round (or just after it)
             // isn't from the cycle either, like his Max Ammo.
+            // Der Riese, round 11+: a Carpenter is seen late, so whether it was
+            // the teleporter's can't be told by where the player is then.
+            // Someone stood at the teleporter drop's spot shortly before: ask.
+            if (powerup == "carpenter" && mapId == "zombie_cod5_factory" && round > 10 && (now - m_LastAtTeleSpot).TotalSeconds <= 30)
+            {
+                var allowedNow = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray();
+                ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = now, Round = round, Allowed = allowedNow, Reason = "picked up: from the teleporter or the cycle?", Powerup = "carpenter_tele" });
+                LastEvent = "Carpenter: teleporter or cycle?";
+                return;
+            }
             if (powerup == "bonfire_sale")
             {
                 LastEvent = "Bonfire Sale (from the thief: not from the cycle)";
@@ -1209,6 +1225,19 @@ namespace BoxAverageTracker
             var q = ShockedMaxQuestions[0];
             ShockedMaxQuestions.RemoveAt(0);
             if (ShockedMaxQuestions.Count == 0) DropsWhileAsking.Clear();
+            if (q.Powerup == "carpenter_tele")
+            {
+                // First button: the teleporter's (not from the cycle).
+                if (george) LastEvent = "Carpenter from the teleporter (not from the cycle)";
+                else
+                {
+                    Cycle.OnDropAt("carpenter", q.Allowed, q.Round, q.Spawned, out bool usedCarp, out _);
+                    if (usedCarp) m_DropsSinceReset++;
+                    CarpenterListed = true;
+                    LastEvent = "Carpenter counted as a cycle drop";
+                }
+                return;
+            }
             if (q.Powerup == "minigun")
             {
                 if (george)
@@ -1761,6 +1790,7 @@ namespace BoxAverageTracker
                 case "full_ammo": return "Max Ammo";
                 case "nuke": return "Nuke";
                 case "carpenter": return "Carpenter";
+                case "carpenter_tele": return "Carpenter";
                 case "fire_sale": return "Fire Sale";
                 case "minigun": return "Death Machine";
                 case "all_revive": return "Revive All";
@@ -1930,6 +1960,8 @@ namespace BoxAverageTracker
         public static DependencyProperty ShockedMaxQuestionProperty = DependencyProperty.Register("ShockedMaxQuestion", typeof(string), typeof(MainWindow), new PropertyMetadata(""));
         public static DependencyProperty QuestionGeorgeTextProperty = DependencyProperty.Register("QuestionGeorgeText", typeof(string), typeof(MainWindow), new PropertyMetadata("George max"));
         public static DependencyProperty QuestionCycleTextProperty = DependencyProperty.Register("QuestionCycleText", typeof(string), typeof(MainWindow), new PropertyMetadata("Cycle max"));
+        public static DependencyProperty QuestionHintTextProperty = DependencyProperty.Register("QuestionHintText", typeof(string), typeof(MainWindow), new PropertyMetadata("Was it George's?"));
+        private static string QuestionHint(string kind) => kind == "carpenter_tele" ? "" : "Was it George's?";
 
         // The two answers, by what the question is about.
         private static void QuestionButtonTexts(string kind, out string first, out string second)
@@ -1937,6 +1969,7 @@ namespace BoxAverageTracker
             switch (kind)
             {
                 case "minigun": first = "George's"; second = "Cycle drop"; break;
+                case "carpenter_tele": first = "Teleporter"; second = "Cycle drop"; break;
                 default: first = "George max"; second = "Cycle max"; break;
             }
         }
@@ -1945,7 +1978,7 @@ namespace BoxAverageTracker
         {
             QuestionButtonTexts(kind, out string g, out string c);
             m_QuestionKind = kind;
-            Dispatcher.BeginInvoke(new Action(() => { SetValue(QuestionGeorgeTextProperty, g); SetValue(QuestionCycleTextProperty, c); }));
+            Dispatcher.BeginInvoke(new Action(() => { SetValue(QuestionGeorgeTextProperty, g); SetValue(QuestionCycleTextProperty, c); SetValue(QuestionHintTextProperty, QuestionHint(kind)); }));
         }
         private string m_QuestionKind = "full_ammo";
 
@@ -2258,7 +2291,9 @@ namespace BoxAverageTracker
             SetValue(DropCycleLastProperty, values.TryGetValue("drop_cycle.last", out string last) ? last : "");
             SetValue(DropCycleGeorgeProperty, values.TryGetValue("drop_cycle.george", out string george) ? george : "");
             SetValue(ShockedMaxQuestionProperty, values.TryGetValue("drop_cycle.question", out string question) ? question : "");
-            QuestionButtonTexts(values.TryGetValue("drop_cycle.question_kind", out string qk) ? qk : "full_ammo", out string qg, out string qc);
+            string qkind = values.TryGetValue("drop_cycle.question_kind", out string qk) ? qk : "full_ammo";
+            QuestionButtonTexts(qkind, out string qg, out string qc);
+            SetValue(QuestionHintTextProperty, QuestionHint(qkind));
             SetValue(QuestionGeorgeTextProperty, qg);
             SetValue(QuestionCycleTextProperty, qc);
             m_LinkPool = values.TryGetValue("drop_cycle.pool", out string pool) ? pool : "";

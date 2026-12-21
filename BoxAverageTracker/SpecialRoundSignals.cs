@@ -33,7 +33,7 @@ namespace BoxAverageTracker
         private static readonly Dictionary<string, float[]> SpecialFog = new Dictionary<string, float[]>
         {
             { "zombie_theater",      new[] { 0f, 302.622f, 0.458824f, 0.556863f, 0.619608f } },   // zombie_theater_fx.csc dog_start
-            { "zombie_cod5_factory", new[] { 229f, 200f, 0.050f, 0.066f, 0.100f } },             // zombie_cod5_factory_fx.csc dog_start
+            { "zombie_cod5_factory", new[] { 229f, 200f, 0.011765f, 0.015686f, 0.023529f } },    // dog_start as read in the game (the script's colour is stored darker)
             { "zombie_cod5_sumpf",   new[] { 729.34f, 971.99f, 0.58f, 0.60f, 0.56f } },           // zombie_cod5_sumpf_fx.csc dog_start
             { "zombie_cosmodrome",   new[] { 335.113f, 512.821f, 0.231373f, 0.176471f, 0.254902f } }, // zombie_cosmodrome.csc set_fog("monkey")
         };
@@ -71,7 +71,25 @@ namespace BoxAverageTracker
         {
             bool fog = FogMatches(mapId);
             bool melee = MeleeSaysSpecial(mapId);
-            return fog || melee;
+            bool vision = mapId == "zombie_pentagon" && (NakedVision() ?? "").Contains("electrician");
+            return fog || melee || vision;
+        }
+
+        // The player's own screen: the vision set the game is showing (the
+        // name the game compares against in its visionsetnaked, cg + 0xC90A8).
+        // Five's thief round switches it to "zombie_pentagon_electrician"
+        // (zombie_pentagon.csc, on "vis4"); no other round does.
+        private const int CgPointer = 0x02FF5354, NakedVisionOffset = 0xC90A8;
+        public static string NakedVision()
+        {
+            int cg = BoxTracker.ReadInt(CgPointer);
+            if (cg == 0) return null;
+            byte[] b = T5Entities.ReadBytes(cg + NakedVisionOffset, 64);
+            if (b == null) return null;
+            int n = Array.IndexOf(b, (byte)0);
+            if (n < 0) n = b.Length;
+            for (int i = 0; i < n; i++) if (b[i] < 32 || b[i] > 126) return null;
+            return System.Text.Encoding.ASCII.GetString(b, 0, n);
         }
 
         private static bool FogMatches(string mapId)
@@ -85,11 +103,14 @@ namespace BoxAverageTracker
         {
             var have = new List<float>();
             for (int o = 0; o + 4 <= slot.Length; o += 4) have.Add(BitConverter.ToSingle(slot, o));
-            // Every value of the special fog must be there (the halfway
-            // distance and colour are what tell it apart from the map's others).
-            foreach (float w in want)
+            // The start distance and colour must be there (they tell it apart
+            // from the map's others). The halfway distance is stored
+            // converted, so it isn't compared (the Kino, Ascension and Moon
+            // tests: 302.622 read as 344.622, 512.821 as 539.71).
+            for (int k = 0; k < want.Length; k++)
             {
-                if (w == 0f) continue; // a zero matches too much
+                float w = want[k];
+                if (k == 1 || w == 0f) continue; // a zero matches too much
                 bool found = false;
                 foreach (float h in have)
                 {

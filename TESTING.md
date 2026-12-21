@@ -179,3 +179,8 @@ Especially useful notes to write down during a game:
 - [ ] **Five's thief drops:** the Fire Sale he drops when killed in his round (or just after) and every Bonfire Sale aren't counted in the drop cycle, like his Max Ammo.
 - [ ] **Moon:** buying Juggernog / Speed Cola on No Man's Land doesn't turn the power on or light the Death Machine; the first trip from No Man's Land to the Moon doesn't show *teleported* or reset the drops left (later trips do). Drops left -/+ don't cover the label.
 - [ ] **Drop chips:** no Carpenter chip until a Carpenter drops this cycle (then a small red one at the end); the other drop icons are bigger and all fit on one line (co-op partners too).
+- [ ] **Round from the chalk on every map:** right from round 1 (also after a strat tester countdown, on Moon after No Man's Land, and on Five/Ascension); no "round 10" at the start of a round-1 game.
+- [ ] **Five:** box spots (Pig Room, Morgue, Bowie Knife, QR, MPL, War Room) and the power switch; thief rounds from the screen's vision (Five's electrician vision).
+- [ ] **Ascension:** power switch; monkey round from its fog.
+- [ ] **Der Riese:** a drop picked up at the teleporter drop spot from round 11 isn't counted in the cycle, linked with or without teleporting; a Carpenter picked up there asks *Teleporter / Cycle drop*; two Carpenters close together both count.
+- [ ] **M72 LAW:** not shown or traded by default on Five and Verrückt (like CotD).

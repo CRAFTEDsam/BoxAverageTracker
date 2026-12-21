@@ -35,6 +35,7 @@ namespace BoxAverageTracker
         private readonly int[] m_Points = new int[4], m_Kills = new int[4];
         private readonly bool[] m_PointsKnown = new bool[4];
         private readonly int[] m_Candidate = new int[4];
+        private readonly Dictionary<string, List<int>> m_Payouts = new Dictionary<string, List<int>>();
         private int m_DoublePointsAt = -100000, m_DoublePointsIconAt = -100000;
         private int m_FireSaleIconAt = -100000, m_WeaponIconOnAt = -100000, m_Now;
         private string m_LastWeapon = "";
@@ -57,6 +58,7 @@ namespace BoxAverageTracker
             m_Icons.Clear();
             Array.Clear(m_PointsKnown, 0, 4);
             Array.Clear(m_Candidate, 0, 4);
+            m_Payouts.Clear();
             m_LastPickup.Clear();
             m_DoublePointsAt = m_DoublePointsIconAt = m_FireSaleIconAt = m_WeaponIconOnAt = -100000;
             m_LastWeapon = "";
@@ -169,12 +171,20 @@ namespace BoxAverageTracker
                 }
                 m_Points[p] = points; m_Kills[p] = kills; m_PointsKnown[p] = true;
             }
+            int players = 0;
+            for (int p = 0; p < 4; p++) if (m_PointsKnown[p] && m_Points[p] != 0) players++;
             foreach (int v in given)
             {
                 // 800: only a Nuke with Double Points gives that.
-                if (v == 800) Add(found, "nuke", time, mapId);
-                else if (v == 400) Add(found, doubled ? "carpenter" : "nuke", time, mapId);
-                else if (v == 200 && !doubled) Add(found, "carpenter", time, mapId);
+                string kind = v == 800 ? "nuke" : v == 400 ? (doubled ? "carpenter" : "nuke") : v == 200 && !doubled ? "carpenter" : null;
+                if (kind == null) continue;
+                // Every player gets the points at once: a group of that many
+                // is one drop. Two Carpenters picked up close together finish
+                // together (the Der Riese test: 200 twice, a second apart).
+                if (!m_Payouts.TryGetValue(kind, out var times)) m_Payouts[kind] = times = new List<int>();
+                times.RemoveAll(t => time - t > 1500);
+                times.Add(time);
+                if ((times.Count - 1) % Math.Max(1, players) == 0) { m_LastPickup[kind] = time; found.Add(kind); }
             }
             m_First = false;
             return found;

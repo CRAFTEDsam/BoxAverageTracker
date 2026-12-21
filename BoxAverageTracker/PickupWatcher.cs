@@ -175,6 +175,9 @@ namespace BoxAverageTracker
             { "zombie_moon", new[] { 48f, 3191f, -537f } },
             { "zombie_coast", new[] { -706f, -959f, 665f } },
             { "zombie_cod5_factory", new[] { 532f, -1764f, 104f } },
+            // Where the player stood flipping it in the test log.
+            { "zombie_pentagon", new[] { -1170f, 4251f, -713f } },
+            { "zombie_cosmodrome", new[] { -465f, 924f, 222f } },
         };
 
         // The game's clock as a time: the waits below (the perk drink, paying

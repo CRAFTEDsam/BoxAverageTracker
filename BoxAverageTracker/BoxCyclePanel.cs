@@ -397,6 +397,8 @@ namespace BoxAverageTracker
                 // fresh; otherwise nothing is known about what came before.
                 bool fromStart = time < GameStartWindow;
                 m_BoxCycle.WatchedFromStart = fromStart;
+                m_GameFromStart = fromStart;
+                T5Round.Reset(mapId); // a restart: the first chalk seen is this game's
                 ResetDropCycle(mapId, fromStart);
             }
             m_CycleLastTime = time;
@@ -411,7 +413,10 @@ namespace BoxAverageTracker
             // The round: read every tick, so a special round that starts the
             // moment the chalk changes is put on the new round.
             {
-                int round = T5Round.Read(mapId, time < GameStartWindow * 2);
+                // Watched from the start: the first chalk mark shown is this game's
+                // first round (a countdown, No Man's Land or the strat tester can
+                // keep it hidden for a while).
+                int round = T5Round.Read(mapId, m_GameFromStart);
                 if (round > 0 && round != m_Round)
                 {
                     TrackerLog("round " + round);
@@ -453,6 +458,7 @@ namespace BoxAverageTracker
         }
 
         private int m_Round = 0;
+        private bool m_GameFromStart;
         private int m_RoundReadTick = 0;
         private readonly BoxHitWatcher m_BoxHits = new BoxHitWatcher();
         private readonly SpecialRoundSignals m_SpecialSignals = new SpecialRoundSignals();

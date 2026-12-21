@@ -488,7 +488,7 @@
 			Visibility="{Binding ShockedMaxQuestion, Converter={StaticResource TextToVis}}">
 			<StackPanel Orientation="Vertical">
 				<TextBlock Text="{Binding ShockedMaxQuestion}" FontSize="14" FontWeight="SemiBold" Foreground="#C9CFCD" TextWrapping="Wrap" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
-				<TextBlock Text="Was it George's?" FontSize="13" Foreground="#8A9290" Margin="0,2,0,6" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
+				<TextBlock Text="{Binding QuestionHintText, ElementName=BoxAverageTrackerWindow}" Visibility="{Binding QuestionHintText, ElementName=BoxAverageTrackerWindow, Converter={StaticResource TextToVis}}" FontSize="13" Foreground="#8A9290" Margin="0,2,0,6" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"/>
 				<StackPanel Orientation="Horizontal">
 				<Button Click="ShockedMaxGeorgeClick" Margin="0,0,8,0" Cursor="Hand">
 					<Button.Template>

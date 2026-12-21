@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace BoxAverageTracker
@@ -60,6 +60,15 @@ namespace BoxAverageTracker
                 new Spot("PaP",            1215,  1650, -323),  // chest6
                 new Spot("Stam",            680,  -317, -151),  // storage_area_chest
                 new Spot("Clays",           470, -1926, -120) } }, // warehouse_lander_chest
+            // Five: where the player stood using each box in the test log
+            // (the box itself is a step in front).
+            { "zombie_pentagon", new[] {
+                new Spot("Pig Room",       -480,  4829, -713),
+                new Spot("Morgue",        -1330,  4940, -713),
+                new Spot("Bowie Knife",   -1120,  3605, -713),
+                new Spot("QR",             -645,  2894,   16),
+                new Spot("MPL",            -470,  2112,   16),
+                new Spot("War Room",       -943,  1754, -512) } },
             { "zombie_temple", new[] {
                 new Spot("AK",             1215,  -988, -382),  // caves1_chest
                 new Spot("Waterfall",     -1789, -1768, -473),  // bridge_chest

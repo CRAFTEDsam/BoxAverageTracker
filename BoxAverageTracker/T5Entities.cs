@@ -124,6 +124,7 @@ namespace BoxAverageTracker
         private const int OffsetFontScale = 0x0C;
         private const int OffsetValue = 0x3C;
         private const int OffsetMaterial = 0x72;
+        private const int OffsetAlpha = 0x1B, OffsetFromAlpha = 0x1F; // color and fade-from color alpha
         private const int TypeValue = 2;
         private const int TypeMaterial = 4;
 
@@ -156,7 +157,7 @@ namespace BoxAverageTracker
                 foreach (string line in System.IO.File.ReadAllLines(BaseFile))
                 {
                     var f = line.Split('\t');
-                    if (f.Length == 2 && f[0] == mapId && int.TryParse(f[1], out int b)) return b;
+                    if (f.Length == 2 && f[0] == mapId && int.TryParse(f[1], out int b) && b >= 0) return b;
                 }
             }
             catch (Exception ex) { Console.WriteLine(ex); }
@@ -181,6 +182,7 @@ namespace BoxAverageTracker
 
         private static void Learned(int b)
         {
+            if (b < 0) return; // a picture number can't be below 0
             s_Base = b;
             if (b != s_SavedBase && s_Map != null) { s_SavedBase = b; SaveBase(s_Map, b); }
         }
@@ -200,6 +202,10 @@ namespace BoxAverageTracker
                 byte type = block[o + OffsetType];
                 if (type != TypeValue && type != TypeMaterial) continue;
                 if (Math.Abs(BitConverter.ToSingle(block, o + OffsetFontScale) - 32f) > 0.5f) continue;
+                // Not shown yet (the game makes both chalk marks hidden, with
+                // the first mark's picture, before the first round shows; read
+                // then, two equal marks would look like round 10).
+                if (block[o + OffsetAlpha] == 0 && block[o + OffsetFromAlpha] == 0) continue;
                 if (type == TypeValue)
                 {
                     float value = BitConverter.ToSingle(block, o + OffsetValue);
@@ -213,7 +219,9 @@ namespace BoxAverageTracker
             {
                 int first = chalk[0], second = chalk[1];
                 int round = 10 + second - first;
-                if (round >= 6 && round <= 10)
+                // Rounds 6-10: the first mark is the 5th picture.
+                if (s_Base >= 0 && first != s_Base + 4) return 0;
+                if (round >= 6 && round <= 10 && first - 4 >= 0)
                 {
                     if (s_Base != first - 4) Learned(first - 4);
                     return Remember(round, first);
@@ -223,7 +231,10 @@ namespace BoxAverageTracker
             if (chalk.Count == 1)
             {
                 int m = chalk[0];
-                if (atGameStart && s_Base != m && s_LastRound == 0) Learned(m);
+                // The first mark of a game watched from its start is round 1
+                // (unless a base is already saved: the strat tester can start
+                // on another round).
+                if (atGameStart && s_Base < 0 && s_LastRound == 0) Learned(m);
                 // Last round known and the mark moved on by one: count it.
                 if (s_Base < 0 && s_LastRound >= 1 && s_LastRound <= 4 && s_LastFirst >= 0 && m == s_LastFirst + 1) Learned(m - s_LastRound);
                 if (s_Base >= 0)

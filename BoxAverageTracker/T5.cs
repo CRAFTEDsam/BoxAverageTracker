@@ -278,8 +278,8 @@ namespace BoxAverageTracker
             {
                 MapId = "zombie_pentagon",
                 MapName = "\"FIVE\"",
-                AutoDisplayWeapons = { "Ray Gun", "Winter's howl", "M72 LAW" },
-                WeaponsBeingTraded = { "Ray Gun", "Winter's howl", "M72 LAW" },
+                AutoDisplayWeapons = { "Ray Gun", "Winter's howl" }, // M72 LAW: off by default, tick it under Counting...
+                WeaponsBeingTraded = { "Ray Gun", "Winter's howl" },
                 UpgradedWeaponIds = { 9, 11, 18, 20, 31, 35, 41, 44, 46, 49, 51, 53, 55, 57, 59, 61, 63, 65, 68, 70, 73, 75, 77 },
                 WeaponTable = {
                     { 8, "Python" },
@@ -593,8 +593,8 @@ namespace BoxAverageTracker
             {
                 MapId = "zombie_cod5_asylum",
                 MapName = "Verruckt",
-                AutoDisplayWeapons = { "Ray Gun", "Winter's howl", "M72 LAW" },
-                WeaponsBeingTraded = { "Ray Gun", "Winter's howl", "M72 LAW" },
+                AutoDisplayWeapons = { "Ray Gun", "Winter's howl" }, // M72 LAW: off by default, tick it under Counting...
+                WeaponsBeingTraded = { "Ray Gun", "Winter's howl" },
                 WeaponTable = {
                     { 5, "Python" },
                     { 6, "CZ75" },
