@@ -513,7 +513,14 @@ namespace BoxAverageTracker
                     int bar = found.IndexOf('|');
                     if (bar > 0) { drop = found.Substring(0, bar); int.TryParse(found.Substring(bar + 1), out ago); }
                     if (drop == "tesla") m_Drops.NoteGeorgeWaffe();
-                    else m_Drops.OnPickup(drop, mapId, m_Round, m_BoxCycle, ago);
+                    else if (drop == "nuke_cancel") m_Drops.CancelNuke();
+                    else
+                    {
+                        int nukesBefore = m_Drops.Cycle.CountedOf("nuke");
+                        m_Drops.OnPickup(drop, mapId, m_Round, m_BoxCycle, ago);
+                        // Whether this Nuke went into the cycle (so a cancel takes back only it).
+                        if (drop == "nuke") m_Drops.LastNukeCounted = m_Drops.Cycle.CountedOf("nuke") > nukesBefore;
+                    }
                     m_DropCycleShown = null;
                 }
                 m_Drops.DeathMachineOnScreen = m_DropHud.DeathMachineOn;

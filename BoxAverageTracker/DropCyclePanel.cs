@@ -922,6 +922,19 @@ namespace BoxAverageTracker
             if (m_PowerRound == 0) m_PowerRound = round;
         }
 
+        // A Nuke counted from its white flash got no Nuke points after it:
+        // the flash was something else. It comes back out of the cycle.
+        public bool LastNukeCounted { get; set; }
+
+        public void CancelNuke()
+        {
+            if (!LastNukeCounted) return;
+            LastNukeCounted = false;
+            if (!Cycle.RemoveLast("nuke", out bool used)) return;
+            if (used && m_DropsSinceReset > 0) m_DropsSinceReset--;
+            LastEvent = "White flash wasn't a Nuke (no Nuke points): taken back out";
+        }
+
         // George's Wunderwaffe picked up (its perk bottle, if one came, is
         // accounted for: a Death Machine soon after isn't George's).
         public void NoteGeorgeWaffe()

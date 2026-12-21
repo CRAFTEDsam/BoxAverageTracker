@@ -39,6 +39,8 @@ namespace BoxAverageTracker
         private readonly Dictionary<string, List<int>> m_Payouts = new Dictionary<string, List<int>>();
         private readonly HashSet<int> m_Flashes = new HashSet<int>(), m_Materials = new HashSet<int>();
         private int m_NukeFlashAt = -100000;
+        private bool m_NukeUnconfirmed;
+        private const int NukeConfirmMs = 15000;
         private int m_DoublePointsAt = -100000, m_DoublePointsIconAt = -100000;
         private int m_FireSaleIconAt = -100000, m_WeaponIconOnAt = -100000, m_Now;
         private string m_LastWeapon = "";
@@ -65,6 +67,7 @@ namespace BoxAverageTracker
             m_Flashes.Clear();
             m_Materials.Clear();
             m_NukeFlashAt = -100000;
+            m_NukeUnconfirmed = false;
             m_LastPickup.Clear();
             m_DoublePointsAt = m_DoublePointsIconAt = m_FireSaleIconAt = m_WeaponIconOnAt = -100000;
             m_LastWeapon = "";
@@ -102,7 +105,7 @@ namespace BoxAverageTracker
                     flashes.Add(i);
                     // A new element (another full-screen overlay that is always
                     // there can pass through the same look while it fades).
-                    if (!m_Flashes.Contains(i) && !m_Materials.Contains(i) && !m_First) { m_NukeFlashAt = time; Add(found, "nuke", time, mapId); }
+                    if (!m_Flashes.Contains(i) && !m_Materials.Contains(i) && !m_First) { m_NukeFlashAt = time; m_NukeUnconfirmed = true; Add(found, "nuke", time, mapId); }
                     continue;
                 }
                 float x = BitConverter.ToSingle(block, o);
@@ -201,11 +204,13 @@ namespace BoxAverageTracker
             for (int p = 0; p < 4; p++) if (m_PointsKnown[p] && m_Points[p] != 0) players++;
             foreach (int v in given)
             {
+                // The Nuke's own points (400, 800 with Double Points) after its
+                // flash: it was a Nuke.
+                if ((v == 400 || v == 800) && time - m_NukeFlashAt <= NukeConfirmMs) { m_NukeUnconfirmed = false; continue; }
                 // 800: only a Nuke with Double Points gives that.
                 string kind = v == 800 ? "nuke" : v == 400 ? (doubled ? "carpenter" : "nuke") : v == 200 && !doubled ? "carpenter" : null;
                 if (kind == null) continue;
-                // Its flash already counted this Nuke.
-                if (kind == "nuke" && time - m_NukeFlashAt <= 10000) continue;
+
                 // Every player gets the points at once: a group of that many
                 // is one drop. Two Carpenters picked up close together finish
                 // together (the Der Riese test: 200 twice, a second apart).
@@ -213,6 +218,13 @@ namespace BoxAverageTracker
                 times.RemoveAll(t => time - t > 1500);
                 times.Add(time);
                 if ((times.Count - 1) % Math.Max(1, players) == 0) { m_LastPickup[kind] = time; found.Add(kind); }
+            }
+            // A white flash with no Nuke points after it: something else (a
+            // glitch, a dive) made it. Take that Nuke back out.
+            if (m_NukeUnconfirmed && time - m_NukeFlashAt > NukeConfirmMs)
+            {
+                m_NukeUnconfirmed = false;
+                found.Add("nuke_cancel");
             }
             m_First = false;
             return found;

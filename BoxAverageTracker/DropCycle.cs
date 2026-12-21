@@ -567,6 +567,8 @@ namespace BoxAverageTracker
             return true;
         }
 
+        public int CountedOf(string powerup) => m_Events.Count(e => IsCycleCount(e) && e.Powerup == powerup);
+
         public bool HasCounted(string powerup) => m_Events.Any(e => IsCycleCount(e) && e.Powerup == powerup);
 
         private void Rebuild()
