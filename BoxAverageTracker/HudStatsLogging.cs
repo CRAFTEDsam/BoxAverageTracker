@@ -94,7 +94,9 @@ namespace BoxAverageTracker
         private const int AmmoBlock = 0x01C08E80, AmmoBlockSize = 0xC0;
         // Start of player 1's client data (its playerState, with the
         // position, starts somewhere in here).
-        private const int ClientBlock = 0x01C089A0, ClientBlockSize = 0x660;
+        // Only the player's position (x, y, z) from their own client data:
+        // nothing else of it is read (b2.wtf T5 rules: no reading health).
+        private const int PositionAddress = 0x01C089A0 + 0x1C4, PositionSize = 12;
 
         private readonly object m_WriteLock = new object();
         private readonly StreamWriter m_Writer;
@@ -215,11 +217,11 @@ namespace BoxAverageTracker
         private void ScanClient(int time)
         {
             if (time - m_ClientLoggedAt < 250) return;
-            byte[] client = T5Entities.ReadBytes(ClientBlock, ClientBlockSize);
+            byte[] client = T5Entities.ReadBytes(PositionAddress, PositionSize);
             if (client == null || (m_Client != null && Same(m_Client, client))) return;
             m_Client = client;
             m_ClientLoggedAt = time;
-            Line(time, "CLIENT\t" + Convert.ToBase64String(client));
+            Line(time, "POS\t" + BitConverter.ToSingle(client, 0).ToString("0", CultureInfo.InvariantCulture) + " " + BitConverter.ToSingle(client, 4).ToString("0", CultureInfo.InvariantCulture) + " " + BitConverter.ToSingle(client, 8).ToString("0", CultureInfo.InvariantCulture));
         }
 
         // The host's screen state, to check the special-round signals: the

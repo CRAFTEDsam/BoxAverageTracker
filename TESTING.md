@@ -192,3 +192,4 @@ Especially useful notes to write down during a game:
 - [ ] **Next special round wording:** on the 4th round after the last one, the line goes straight from *possible next round* to *guaranteed next round* a few seconds in (no *possible this round* flash). Ascension: *guaranteed* only while someone has a perk, *possible next round (someone needs a perk)* otherwise; a monkey round put off by having no perks (e.g. downing to skip it) moves on a round and is marked on its own once someone has a perk as a round starts.
 - [ ] **Nuke from its white flash:** counted the moment it's picked up (its points a few seconds later don't count it again).
 - [ ] **White flash that isn't a Nuke:** if no Nuke points (+400, or +800 with Double Points) come within 15 s of the flash, that Nuke is taken back out of the cycle.
+- [ ] **Debug HUD log:** now logs only your position (POS line), not the rest of your client data.
