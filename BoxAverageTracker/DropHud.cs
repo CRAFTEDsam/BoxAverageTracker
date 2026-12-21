@@ -11,6 +11,7 @@ namespace BoxAverageTracker
     //  - Death Machine (and Call of the Dead's George Wunderwaffe): the
     //    player's weapon icon (solo_power_up_hud, x = 76). The Wunderwaffe
     //    shows the same icon; it is told apart by the weapon it gives.
+    //  - Nuke: its white flash the moment it's picked up (backup: its points).
     //  - Carpenter and Nuke: their points popup (ScorePopups): Carpenter
     //    gives every player 200, Nuke 400 (both doubled with Double Points).
     //    No kill gives that much (at most 130, 260 doubled).
@@ -36,6 +37,8 @@ namespace BoxAverageTracker
         private readonly bool[] m_PointsKnown = new bool[4];
         private readonly int[] m_Candidate = new int[4];
         private readonly Dictionary<string, List<int>> m_Payouts = new Dictionary<string, List<int>>();
+        private readonly HashSet<int> m_Flashes = new HashSet<int>(), m_Materials = new HashSet<int>();
+        private int m_NukeFlashAt = -100000;
         private int m_DoublePointsAt = -100000, m_DoublePointsIconAt = -100000;
         private int m_FireSaleIconAt = -100000, m_WeaponIconOnAt = -100000, m_Now;
         private string m_LastWeapon = "";
@@ -59,6 +62,9 @@ namespace BoxAverageTracker
             Array.Clear(m_PointsKnown, 0, 4);
             Array.Clear(m_Candidate, 0, 4);
             m_Payouts.Clear();
+            m_Flashes.Clear();
+            m_Materials.Clear();
+            m_NukeFlashAt = -100000;
             m_LastPickup.Clear();
             m_DoublePointsAt = m_DoublePointsIconAt = m_FireSaleIconAt = m_WeaponIconOnAt = -100000;
             m_LastWeapon = "";
@@ -79,10 +85,26 @@ namespace BoxAverageTracker
             byte[] block = T5Entities.ReadBytes(HudElemAddress, HudElemSize * HudElemCount);
             if (block == null) return found;
             var seen = new HashSet<int>();
+            var flashes = new HashSet<int>();
+            var materials = new HashSet<int>();
             for (int i = 0; i < HudElemCount; i++)
             {
                 int o = i * HudElemSize;
                 if (block[o + OffsetType] != TypeMaterial) continue;
+                materials.Add(i);
+                // The Nuke's white flash (nuke_flash: a full-screen "white",
+                // 640 x 480, fading to 0.8): seen the moment it's picked up,
+                // before its points come.
+                if (BitConverter.ToInt32(block, o) == 0 && BitConverter.ToInt32(block, o + 4) == 0
+                    && block[o + 0x18] == 0xFF && block[o + 0x19] == 0xFF && block[o + 0x1A] == 0xFF && block[o + 0x1B] == 0xCC && block[o + 0x1F] == 0
+                    && BitConverter.ToUInt16(block, o + 0x54) == 640 && BitConverter.ToUInt16(block, o + 0x56) == 480)
+                {
+                    flashes.Add(i);
+                    // A new element (another full-screen overlay that is always
+                    // there can pass through the same look while it fades).
+                    if (!m_Flashes.Contains(i) && !m_Materials.Contains(i) && !m_First) { m_NukeFlashAt = time; Add(found, "nuke", time, mapId); }
+                    continue;
+                }
                 float x = BitConverter.ToSingle(block, o);
                 if (float.IsNaN(x) || Math.Abs(x - Math.Round(x)) > 0.01) continue;
                 if (!IconAt.TryGetValue((int)Math.Round(x), out string kind)) continue;
@@ -134,6 +156,10 @@ namespace BoxAverageTracker
                 if (icon.On && !icon.Counted && time - icon.OnSince >= 1200) icon.Counted = true;
             }
             foreach (int i in new List<int>(m_Icons.Keys)) if (!seen.Contains(i)) m_Icons.Remove(i);
+            m_Flashes.Clear();
+            m_Flashes.UnionWith(flashes);
+            m_Materials.Clear();
+            m_Materials.UnionWith(materials);
 
             if (m_WeaponIconAt >= 0)
             {
@@ -178,6 +204,8 @@ namespace BoxAverageTracker
                 // 800: only a Nuke with Double Points gives that.
                 string kind = v == 800 ? "nuke" : v == 400 ? (doubled ? "carpenter" : "nuke") : v == 200 && !doubled ? "carpenter" : null;
                 if (kind == null) continue;
+                // Its flash already counted this Nuke.
+                if (kind == "nuke" && time - m_NukeFlashAt <= 10000) continue;
                 // Every player gets the points at once: a group of that many
                 // is one drop. Two Carpenters picked up close together finish
                 // together (the Der Riese test: 200 twice, a second apart).
