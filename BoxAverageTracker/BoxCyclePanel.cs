@@ -31,6 +31,9 @@ namespace BoxAverageTracker
         // the game's artwork); the chip's tint and outline give its state,
         // and the name shows on hover.
         public ImageSource Icon { get; set; }
+        // Drop chips: icon / text size, set to fill one line (LayoutDropChips).
+        public double IconSize { get; set; } = 28;
+        public double ChipFontSize { get; set; } = 14;
         public bool HasIcon => Icon != null;
         public bool IsUsed => Kind == "used";
         public double IconOpacity => IsUsed ? 0.45 : 1.0;

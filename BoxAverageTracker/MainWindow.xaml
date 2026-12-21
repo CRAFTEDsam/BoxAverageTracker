@@ -115,13 +115,15 @@
 				</Style>
 			</Border.Style>
 				<Grid>
-					<TextBlock Text="{Binding Name}" Foreground="{Binding Color}" TextDecorations="{Binding Decorations}" FontSize="14" FontWeight="SemiBold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"
+					<TextBlock Text="{Binding Name}" Foreground="{Binding Color}" TextDecorations="{Binding Decorations}" FontSize="{Binding ChipFontSize}" FontWeight="SemiBold" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}"
 						Visibility="{Binding HasIcon, Converter={StaticResource InverseBoolToVis}}"/>
-					<Grid Width="28" Height="28" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}">
+					<Viewbox Width="{Binding IconSize}" Height="{Binding IconSize}" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}">
+					<Grid Width="28" Height="28">
 						<Image Source="{Binding Icon}" Opacity="{Binding IconOpacity}" Stretch="Uniform" Margin="1"/>
 						<Line X1="2" Y1="26" X2="26" Y2="2" Stroke="{Binding Color}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
 							Visibility="{Binding IsUsed, Converter={StaticResource BoolToVis}}"/>
 					</Grid>
+					</Viewbox>
 				</Grid>
 			</Border>
 		</DataTemplate>

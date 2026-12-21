@@ -2177,11 +2177,42 @@ namespace BoxAverageTracker
                 SetValue(MoonTeleportedProperty, teleported);
                 SetValue(MoonDropsProperty, moonDrops);
             });
-            DropCycleEntries = new ObservableCollection<CycleEntry>(entries);
+            DropCycleEntries = new ObservableCollection<CycleEntry>(LayoutDropChips(entries));
             PublishDropHistory();
         }
 
         private static string StateCode(CycleEntry e) => e.Kind;
+
+        // The drop chips on one line: Carpenter only once one has dropped this
+        // cycle, as a small icon at the end; the others share the line,
+        // larger with fewer of them.
+        private const double DropLineWidth = 384, ChipExtra = 20, SmallCarpenter = 18;
+        private static string DropPowerupOf(string pretty)
+        {
+            foreach (var p in new[] { "full_ammo", "insta_kill", "double_points", "nuke", "carpenter", "fire_sale", "minigun" })
+                if (DropWatcher.Pretty(p) == pretty) return p;
+            return null;
+        }
+
+        public static List<CycleEntry> LayoutDropChips(IEnumerable<CycleEntry> chips)
+        {
+            var list = chips.ToList();
+            var carp = list.FirstOrDefault(c => c.Key == "carpenter" || c.Name == "Carpenter");
+            list.RemoveAll(c => c.Key == "carpenter" || c.Name == "Carpenter");
+            bool showCarp = carp != null && carp.Kind == "used";
+            int n = Math.Max(1, list.Count);
+            double room = DropLineWidth - (showCarp ? SmallCarpenter + ChipExtra : 0) - 2;
+            double size = Math.Max(28, Math.Min(46, Math.Floor(room / n) - ChipExtra));
+            foreach (var c in list) { c.IconSize = size; c.ChipFontSize = Math.Min(18, 14 * size / 28); }
+            if (showCarp)
+            {
+                carp.IconSize = SmallCarpenter;
+                carp.ChipFontSize = 11;
+                carp.Opacity = 1.0;
+                list.Add(carp);
+            }
+            return list;
+        }
 
         private static CycleEntry DropChip(string powerup, string kind)
         {
@@ -2242,7 +2273,8 @@ namespace BoxAverageTracker
             SetValue(ShowMoonProperty, values.TryGetValue("moon.show", out string ms) && ms == "1");
             SetValue(MoonTeleportedProperty, values.TryGetValue("moon.teleported", out string mt) && mt == "1");
             SetValue(MoonDropsProperty, values.TryGetValue("moon.drops", out string md) ? md : "");
-            SetValue(DropCycleEntriesProperty, new ObservableCollection<CycleEntry>(entries));
+            foreach (var c in entries) { string p = DropPowerupOf(c.Name); if (p != null) { c.Key = p; c.Icon = CycleEntry.DropIcon(p); } }
+            SetValue(DropCycleEntriesProperty, new ObservableCollection<CycleEntry>(LayoutDropChips(entries)));
             ApplyPanelsFromSnapshot(values);
         }
     }
