@@ -875,7 +875,6 @@ namespace BoxAverageTracker
         // with every player already on every perk the bottle gives nothing,
         // so then it asks.
         private const double GeorgeDropSeconds = 27.0;
-        private const double CarpenterLateSeconds = 30.0;
         // George drops one Death Machine (or Wunderwaffe) per death, so one free
         // perk accounts for one Death Machine: a second one near it is the cycle's.
         private DateTime m_LastFreePerk = DateTime.MinValue;
@@ -990,16 +989,6 @@ namespace BoxAverageTracker
                     LastEvent = "Max Ammo: George max or cycle max?";
                     return;
                 }
-            }
-
-            // Carpenter's points only come once every board is rebuilt
-            // (seconds later), so it's seen late: with another drop counted in
-            // the meantime, ask which came first.
-            if (powerup == "carpenter" && Cycle.LastDropSince(now.AddSeconds(-CarpenterLateSeconds), out string other, out DateTime otherAt) && other != "carpenter")
-            {
-                ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = now, Round = round, Allowed = allowed, Reason = "picked up before or after " + Pretty(other) + "?", Powerup = "carpenter", OtherTime = otherAt });
-                LastEvent = "Carpenter: before or after " + Pretty(other) + "?";
-                return;
             }
 
             Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _);
@@ -1170,16 +1159,6 @@ namespace BoxAverageTracker
             var q = ShockedMaxQuestions[0];
             ShockedMaxQuestions.RemoveAt(0);
             if (ShockedMaxQuestions.Count == 0) DropsWhileAsking.Clear();
-            if (q.Powerup == "carpenter")
-            {
-                // First button: picked up before the other drop.
-                var at = george ? q.OtherTime.AddMilliseconds(-1) : q.Spawned;
-                Cycle.OnDropAt("carpenter", q.Allowed, q.Round, at, out bool usedCarp, out _);
-                if (usedCarp) m_DropsSinceReset++;
-                CarpenterListed = true;
-                LastEvent = "Carpenter counted " + (george ? "before" : "after") + " the drop before it";
-                return;
-            }
             if (q.Powerup == "minigun")
             {
                 if (george)
@@ -1895,7 +1874,6 @@ namespace BoxAverageTracker
             switch (kind)
             {
                 case "minigun": first = "George's"; second = "Cycle drop"; break;
-                case "carpenter": first = "Before"; second = "After"; break;
                 default: first = "George max"; second = "Cycle max"; break;
             }
         }
