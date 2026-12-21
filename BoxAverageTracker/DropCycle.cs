@@ -98,7 +98,18 @@ namespace BoxAverageTracker
             public int Round;
             public bool GeorgeAnswer;
             public DateTime Time;   // when the drop spawned (or the round started); MinValue = not known
+            // Seen late (a Carpenter is only seen when its points come, up to
+            // LateCarpenterSeconds after it was picked up): it may have been
+            // picked up as early as this. MinValue = its place is known.
+            public DateTime Earliest = DateTime.MinValue;
         }
+
+        // A Carpenter's points come once the boards are rebuilt: seen 6-24 s
+        // after it was picked up.
+        public const double LateCarpenterSeconds = 25;
+        // Drops before a late one that it may have come before (at most).
+        private const int MaxLateReorder = 4;
+        private int m_ReplayIndex = -1;
         private readonly List<Event> m_Events = new List<Event>();
         private State m_Start = NewState();
         private int m_StartPoolSize;
@@ -268,12 +279,19 @@ namespace BoxAverageTracker
 
         public void OnDrop(string powerup, int[] allowed) => OnDrop(powerup, allowed, DateTime.MinValue);
 
-        public void OnDrop(string powerup, int[] allowed, DateTime spawned)
+        public void OnDrop(string powerup, int[] allowed, DateTime spawned) => OnDrop(powerup, allowed, spawned, DateTime.MinValue);
+
+        public void OnDrop(string powerup, int[] allowed, DateTime spawned, DateTime earliest)
         {
-            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = (int[])allowed.Clone(), Round = CurrentRound, Time = spawned });
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.Drop, Powerup = powerup, Allowed = (int[])allowed.Clone(), Round = CurrentRound, Time = spawned, Earliest = earliest });
+            int at = m_Replaying ? m_ReplayIndex : m_Events.Count - 1;
             Save(powerup);
             int d = EnsureInPool(powerup, ref allowed);
             var next = Step(m_State.Cases, d, allowed);
+            bool late = earliest != DateTime.MinValue;
+            // Seen late (Carpenter): it may have been picked up before the
+            // drops seen in the meantime. Keep every order that fits.
+            if (late) next.UnionWith(LateOrders(at, earliest, d, allowed));
             if (next.Count == 0)
             {
                 // Impossible with the drops seen so far: a drop must have been
@@ -303,6 +321,14 @@ namespace BoxAverageTracker
                 int bit = 1 << d;
                 next.Add(bit == (1 << m_Pool.Count) - 1 ? 0 : bit);
             }
+            if (next.Count == 0 && late)
+            {
+                // A late Carpenter that fits nowhere: its place in the order
+                // isn't known, so it never starts a new cycle to make the
+                // drops fit (it's counted, the cycle stays as it was). The
+                // next drop that doesn't fit sorts it out.
+                next = new HashSet<int>(m_State.Cases);
+            }
             if (next.Count == 0)
             {
                 // Still impossible: start over from this drop.
@@ -316,6 +342,36 @@ namespace BoxAverageTracker
             m_State.LimitCount++;
             ApplyRoundLimit();
             Resolve();
+        }
+
+        // The cases if the late drop (pool entry d, event at index at) was
+        // really picked up before the last 1..k plain drops seen since
+        // earliest. Uses the saved state from before those drops. Orders
+        // that don't fit are left out (no "missed drop" guesses here).
+        private HashSet<int> LateOrders(int at, DateTime earliest, int d, int[] allowed)
+        {
+            var result = new HashSet<int>();
+            var states = m_History.ToArray(); // [0] = before this drop, [1] = before the drop before it...
+            var between = new List<Event>();
+            for (int i = at - 1; i >= 0 && between.Count < MaxLateReorder; i--)
+            {
+                var e = m_Events[i];
+                if (e.Kind != EventKind.Drop || e.Time == DateTime.MinValue || e.Time < earliest) break;
+                between.Insert(0, e);
+            }
+            for (int p = 1; p <= between.Count && p < states.Length; p++)
+            {
+                var cases = Step(states[p].Cases, d, allowed);
+                for (int j = between.Count - p; j < between.Count && cases.Count > 0; j++)
+                {
+                    var e = between[j];
+                    var a = e.Allowed;
+                    int x = EnsureInPool(e.Powerup, ref a);
+                    cases = Step(cases, x, a);
+                }
+                result.UnionWith(cases);
+            }
+            return result;
         }
 
         // A powerup that may or may not have come from the cycle, and the
@@ -527,16 +583,20 @@ namespace BoxAverageTracker
         }
 
         // A cycle drop that spawned at this time, put at its place in the order.
-        public void OnDropAt(string powerup, int[] allowed, int round, DateTime spawned, out bool usedRoundDrop, out int index)
+        // lateSeconds: it was seen that long after it may have been picked up
+        // (a Carpenter, from its points), so its place in the order isn't sure.
+        public void OnDropAt(string powerup, int[] allowed, int round, DateTime spawned, out bool usedRoundDrop, out int index, double lateSeconds = 0)
         {
+            DateTime earliest = lateSeconds > 0 ? spawned.AddSeconds(-lateSeconds) : DateTime.MinValue;
             index = IndexForTime(spawned);
             if (index >= m_Events.Count)
             {
                 usedRoundDrop = true;
-                OnDrop(powerup, allowed, spawned);
+                OnDrop(powerup, allowed, spawned, earliest);
                 return;
             }
             InsertBefore(index, powerup, out usedRoundDrop, round, allowed, spawned);
+            if (earliest != DateTime.MinValue) { m_Events[index].Earliest = earliest; Rebuild(); }
         }
 
         public bool InsertBefore(int index, string powerup, out bool usedRoundDrop, int atRound = -1, int[] allowedThen = null, DateTime spawned = default(DateTime))
@@ -581,11 +641,13 @@ namespace BoxAverageTracker
             m_Replaying = true;
             try
             {
-                foreach (var e in events)
+                for (int i = 0; i < events.Count; i++)
                 {
+                    var e = events[i];
+                    m_ReplayIndex = i;
                     switch (e.Kind)
                     {
-                        case EventKind.Drop: OnDrop(e.Powerup, e.Allowed); break;
+                        case EventKind.Drop: OnDrop(e.Powerup, e.Allowed, e.Time, e.Earliest); break;
                         case EventKind.Possible: OnPossibleDrop(e.Powerup, e.Allowed, e.Round); break;
                         case EventKind.George: ConfirmGeorgeMax(e.Round); break;
                         case EventKind.Decide: DecideMaybe(e.Round, e.GeorgeAnswer); break;
@@ -593,7 +655,7 @@ namespace BoxAverageTracker
                     }
                 }
             }
-            finally { m_Replaying = false; }
+            finally { m_Replaying = false; m_ReplayIndex = -1; }
         }
 
         private void Save(string powerup)

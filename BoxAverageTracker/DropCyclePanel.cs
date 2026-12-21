@@ -1146,7 +1146,9 @@ namespace BoxAverageTracker
                 }
             }
 
-            Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _);
+            // A Carpenter is only seen when its points come (up to 25 s after
+            // it was picked up): its place among the drops just before isn't sure.
+            Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _, powerup == "carpenter" ? DropCycleTracker.LateCarpenterSeconds : 0);
             if (used) m_DropsSinceReset++;
             if (powerup == "minigun") { m_LastCycleDeathMachine = now; m_ActiveDmIsCycle = true; }
             if (mapId == "zombie_pentagon" && (powerup == "fire_sale" || powerup == "full_ammo")) { m_FiveLastCounted = powerup; m_FiveLastCountedAt = now; }

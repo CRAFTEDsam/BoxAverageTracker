@@ -96,6 +96,7 @@ The cycle rebuilds itself after every fix.
   - Carpenter is left off the icon row until it drops, so the other icons are larger. The icons always stay on one line.
   - Once a Carpenter drops, a smaller square Carpenter icon appears at the right end of the same line, centred with the others.
   - Once every other drop is used, the title says **"Next drop: Carpenter or new cycle"**.
+  - **A Carpenter's place in the order isn't certain.** It's only seen when its points come, up to about 25 seconds after it was picked up, and other drops can be picked up in between. So the tracker keeps every order it could have come in among those drops. A Carpenter never starts a new cycle by itself to make the drops fit (for example a late Carpenter followed by another one looking like "two Carpenters in a row"). The next drop that doesn't fit sorts it out.
 - **Orange while active:** the Fire Sale and Death Machine icons turn orange while they're running. They stay orange even if the cycle ends, and the orange restarts if the same drop is picked up again. A George Death Machine never turns orange.
 - **Strat tester mod:** if you spawn with perks, the tracker knows it's the strat tester. The power counts as on from the first round, and Fire Sale is allowed before the box moves.
 - **Drops that are not from the cycle are left out automatically:**
@@ -113,7 +114,7 @@ The cycle rebuilds itself after every fix.
     - Optional question: right-click → *Ask George's or cycle Death Machine*. It's off by default. If you answer "George's" for one Death Machine, any others count as cycle drops.
   - **Call of the Dead:** the Easter egg Wunderwaffe.
   - **Always out:** perk bottles and bonus points never count.
-- **Corrects itself** when drops stop lining up, for example after a missed drop.
+- **Corrects itself** when drops stop lining up, for example after a missed drop. Carpenters are never used for this (see above).
 
 ### George maxes (Call of the Dead)
 
