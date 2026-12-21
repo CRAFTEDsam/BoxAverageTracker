@@ -89,6 +89,8 @@ namespace BoxAverageTracker
             Array.Clear(m_Known, 0, 4);
             Array.Clear(m_Pending, 0, 4);
             Array.Clear(m_Change, 0, 4);
+            Array.Clear(m_LastPaid, 0, 4);
+            for (int p = 0; p < 4; p++) m_LastPaidAt[p] = DateTime.MinValue;
             for (int p = 0; p < 4; p++) m_ChangedAt[p] = DateTime.MinValue;
             // The learned offset stays: it is the same on every map.
         }
@@ -104,6 +106,12 @@ namespace BoxAverageTracker
         // Each player's points changes in the last moments, to tell whose
         // popup it is (in co-op every player's popups are on the host).
         private readonly DateTime[] m_ChangedAt = new DateTime[4];
+        private readonly int[] m_Kills = new int[4];
+        // The last price counted per player, so a popup and Evelyn's rule
+        // seeing the same hit (in the same or the next read) count it once.
+        private readonly DateTime[] m_LastPaidAt = new DateTime[4];
+        private readonly int[] m_LastPaid = new int[4];
+        private const double SameEventSeconds = 1.5;
         private readonly int[] m_Change = new int[4];
         private const double ChangeWindowSeconds = 0.6;
 
@@ -133,17 +141,32 @@ namespace BoxAverageTracker
         {
             var events = new List<BoxEvent>();
             var now = PickupWatcher.GameClock(gameTime);
+            bool moon = mapId == "zombie_moon";
+            var backupHit = new int[4];      // Evelyn's rule's price, 0 if none
+            var backupTeddy = new bool[4];
             for (int p = 0; p < 4; p++)
             {
                 int points = BoxTracker.ReadInt(PointsAddress + p * ClientStride);
+                int kills = BoxTracker.ReadInt(PointsAddress + p * ClientStride + 4);
                 if (!m_Known[p])
                 {
                     m_Known[p] = true;
                     m_Points[p] = points;
+                    m_Kills[p] = kills;
                     continue;
                 }
-                int delta = points - m_Points[p];
+                int delta = points - m_Points[p], killed = kills - m_Kills[p];
                 m_Points[p] = points;
+                m_Kills[p] = kills;
+                // Evelyn's rule (her box counter), kept as a backup for when
+                // a popup is missed: 920-950 taken, or 880-900 with one kill,
+                // or 10 (Fire Sale); Moon: 600 / 1200. Teddy: exactly 950
+                // back with no kill.
+                int spent = -delta;
+                if ((spent >= 920 && spent <= 950) || (spent >= 880 && spent <= 900 && killed == 1)) backupHit[p] = BoxCost;
+                else if (spent == FireSaleCost) backupHit[p] = FireSaleCost;
+                else if (moon && (spent == SummonCost || spent == RespinCost)) backupHit[p] = spent;
+                if (delta == BoxCost && killed == 0 && !moon) backupTeddy[p] = true;
                 if (delta != 0)
                 {
                     // Changes close together add up (a hit and its kill).
@@ -155,12 +178,16 @@ namespace BoxAverageTracker
                 if (pending != null && (now - pending.At).TotalSeconds > TeddyMaxSeconds) m_Pending[p] = null;
             }
 
+            var counted = new bool[4];
             foreach (int value in popups ?? new List<int>())
             {
                 if (value == -SummonCost || value == -BoxCost || value == -FireSaleCost || value == -RespinCost)
                 {
                     int p = WhoChanged(value, now);
                     if (p < 0) continue;
+                    counted[p] = true;
+                    if ((now - m_LastPaidAt[p]).TotalSeconds < SameEventSeconds && m_LastPaid[p] == -value) continue; // the backup already had it
+                    m_LastPaidAt[p] = now; m_LastPaid[p] = -value;
                     var pending = m_Pending[p];
                     if (value == -RespinCost)
                     {
@@ -188,6 +215,30 @@ namespace BoxAverageTracker
                     var pending = m_Pending[p];
                     if (pending == null || pending.Respun || (now - pending.At).TotalSeconds < TeddyMinSeconds) continue;
                     events.Add(new BoxEvent { Kind = Kind.Teddy, Player = p, Spot = pending.Spot });
+                    m_Pending[p] = null;
+                    backupTeddy[p] = false;
+                }
+            }
+
+            // The backup: Evelyn's rule caught something no popup showed (a
+            // popup seen for it in the last moment, or the next, counts once).
+            for (int p = 0; p < 4; p++)
+            {
+                if (backupHit[p] != 0 && !counted[p] && !((now - m_LastPaidAt[p]).TotalSeconds < SameEventSeconds && m_LastPaid[p] == backupHit[p]))
+                {
+                    m_LastPaidAt[p] = now; m_LastPaid[p] = backupHit[p];
+                    var pending = m_Pending[p];
+                    if (backupHit[p] == RespinCost) { if (pending != null) { pending.Respun = true; pending.At = now; } continue; }
+                    string spot = Locate(mapId, p);
+                    if (spot == null) continue;
+                    if (backupHit[p] == SummonCost) { events.Add(new BoxEvent { Kind = Kind.Summon, Player = p, Spot = spot }); continue; }
+                    bool fireSale = backupHit[p] == FireSaleCost;
+                    events.Add(new BoxEvent { Kind = fireSale ? Kind.FireSaleHit : Kind.Hit, Player = p, Spot = spot });
+                    m_Pending[p] = fireSale ? null : new Pending { Spot = spot, At = now };
+                }
+                if (backupTeddy[p] && m_Pending[p] != null && !m_Pending[p].Respun && (now - m_Pending[p].At).TotalSeconds >= TeddyMinSeconds)
+                {
+                    events.Add(new BoxEvent { Kind = Kind.Teddy, Player = p, Spot = m_Pending[p].Spot });
                     m_Pending[p] = null;
                 }
             }

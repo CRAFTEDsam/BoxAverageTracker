@@ -167,3 +167,4 @@ Especially useful notes to write down during a game:
 - [ ] **Paused game:** pausing (e.g. to type a note) right after buying a perk doesn't make it count as a free perk; a teddy bear after a pause is still seen.
 - [ ] **Box hits from the points popup:** every box hit (-950), Fire Sale buy (-10) and teddy bear (+950) counts from the game's own points popup, even while shooting through a crowd (points read 930 or 940); perks too (-3000 Speed Cola).
 - [ ] **Perks back after going down:** getting perks back after a revive isn't counted as a free perk.
+- [ ] **Box averages from the popups:** box hits, teddy bears and the weapon you got count in the box averages while shooting through a crowd at the same moment; each hit counts once (popup and Evelyn's rule never double up).

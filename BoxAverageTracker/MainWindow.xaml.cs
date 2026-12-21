@@ -895,6 +895,22 @@ namespace BoxAverageTracker
                         prevGreenDowns,
                         greenDowns
                     );
+                    // Black Ops 1: the points popups decide, Evelyn's rule above
+                    // is the backup (BoxCountPopups). Her extra checks (no
+                    // weapon or ammo bought at the same moment) still apply below.
+                    var ruleHits = new[] { whiteHasHit, blueHasHit, yellowHasHit, greenHasHit };
+                    var ruleTeddies = new[]
+                    {
+                        HasGottenTeddyBear(prevWhitePoints, whitePoints, prevWhiteKills, whiteKills, prevWhiteRevives, whiteRevives),
+                        HasGottenTeddyBear(prevBluePoints, bluePoints, prevBlueKills, blueKills, prevBlueRevives, blueRevives),
+                        HasGottenTeddyBear(prevYellowPoints, yellowPoints, prevYellowKills, yellowKills, prevYellowRevives, yellowRevives),
+                        HasGottenTeddyBear(prevGreenPoints, greenPoints, prevGreenKills, greenKills, prevGreenRevives, greenRevives),
+                    };
+                    m_BoxCount.Combine(game is T5, mapId,
+                        new[] { prevWhitePoints, prevBluePoints, prevYellowPoints, prevGreenPoints },
+                        new[] { whitePoints, bluePoints, yellowPoints, greenPoints },
+                        ruleHits, ruleTeddies, timeCount);
+                    whiteHasHit = ruleHits[0]; blueHasHit = ruleHits[1]; yellowHasHit = ruleHits[2]; greenHasHit = ruleHits[3];
                     bool boxWasHit = whiteHasHit || blueHasHit || yellowHasHit || greenHasHit;
 
                     bool inventoryHasChanged = HasInventoryChanged(game.WhiteInventory, m_WhiteInventory)
@@ -942,10 +958,10 @@ namespace BoxAverageTracker
                         refreshAverages = true;
                     }
 
-                    bool whiteGotTeddy = HasGottenTeddyBear(prevWhitePoints, whitePoints, prevWhiteKills, whiteKills, prevWhiteRevives, whiteRevives);
-                    bool blueGotTeddy = HasGottenTeddyBear(prevBluePoints, bluePoints, prevBlueKills, blueKills, prevBlueRevives, blueRevives);
-                    bool yellowGotTeddy = HasGottenTeddyBear(prevYellowPoints, yellowPoints, prevYellowKills, yellowKills, prevYellowRevives, yellowRevives);
-                    bool greenGotTeddy = HasGottenTeddyBear(prevGreenPoints, greenPoints, prevGreenKills, greenKills, prevGreenRevives, greenRevives);
+                    bool whiteGotTeddy = ruleTeddies[0];
+                    bool blueGotTeddy = ruleTeddies[1];
+                    bool yellowGotTeddy = ruleTeddies[2];
+                    bool greenGotTeddy = ruleTeddies[3];
 
                     if (whiteGotTeddy || blueGotTeddy || yellowGotTeddy || greenGotTeddy)
                     {
@@ -1039,8 +1055,11 @@ namespace BoxAverageTracker
             }
         }
 
+        private readonly BoxCountPopups m_BoxCount = new BoxCountPopups();
+
         private void ResetTracking()
         {
+            m_BoxCount.Reset();
             SetBoxHits(0);
             SetCurrentBoxHits(0);
             SetCurrentTradeHits(0);
