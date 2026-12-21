@@ -87,15 +87,14 @@ The cycle rebuilds itself after every fix.
   - **Nuke:** its **white screen flash** the moment it's picked up. As a backup, its points popup: +400, or +800 with Double Points. If no Nuke points come within 15 seconds of a flash, the flash was something else (a glitch, a dive) and that Nuke is taken back out.
   - **Carpenter:** its points popup when the boards are finished: +200, or +400 with Double Points.
   - **Backup for every points-based check:** the points total, for when no popup is seen and no zombie was killed in that moment.
-- **Drops in the order they spawned:** a drop noticed late is put back in its place in the order.
+- **Drops in the order they were picked up.** The tracker only learns about a drop when someone picks it up, so it never knows when a drop spawned. A drop that someone saw but nobody picked up isn't counted unless you click it. Two cases are put back at the moment of pickup: a Max Ammo you answer the George question about later, and a drop picked up again while its timer was still running (noticed when its icon starts flashing).
 - **Game rules built in:**
   - A double drop starts a new cycle.
   - Fire Sale needs the box to have moved.
   - Death Machine needs the power on, or Quick Revive bought in solo.
-- **Icons on one line:** every drop icon stays on a single line. Without Carpenter the icons are larger; once a Carpenter drops, a smaller square Carpenter icon appears at the right end, centred on the same line.
 - **Carpenter:** the game skips Carpenter when fewer than 5 windows are fully torn down. The tracker doesn't read the windows, so it works it out from the drops you see.
-  - Carpenter is left off the icon row until it drops. The other icons are larger and all fit on one line.
-  - Once a Carpenter drops, a small square Carpenter icon appears at the end of the row.
+  - Carpenter is left off the icon row until it drops, so the other icons are larger. The icons always stay on one line.
+  - Once a Carpenter drops, a smaller square Carpenter icon appears at the right end of the same line, centred with the others.
   - Once every other drop is used, the title says **"Next drop: Carpenter or new cycle"**.
 - **Orange while active:** the Fire Sale and Death Machine icons turn orange while they're running. They stay orange even if the cycle ends, and the orange restarts if the same drop is picked up again. A George Death Machine never turns orange.
 - **Strat tester mod:** if you spawn with perks, the tracker knows it's the strat tester. The power counts as on from the first round, and Fire Sale is allowed before the box moves.
