@@ -871,10 +871,10 @@ namespace BoxAverageTracker
 
         // Call of the Dead: George's death drop is a Wunderwaffe or a Death
         // Machine with a free perk bottle next to it (director_death). A free
-        // perk given within this long of a Death Machine makes it George's;
+        // perk given within this long (27 s) of a Death Machine makes it George's;
         // with every player already on every perk the bottle gives nothing,
         // so then it asks.
-        private const double GeorgeDropSeconds = 30.0;
+        private const double GeorgeDropSeconds = 27.0;
         private DateTime m_LastFreePerk = DateTime.MinValue;
         private DateTime m_LastCycleDeathMachine = DateTime.MinValue;
         public bool EveryoneHasAllPerks { get; set; }
