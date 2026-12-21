@@ -94,6 +94,21 @@ namespace BoxAverageTracker
             return !(float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z)) && !(x == 0 && y == 0);
         }
 
+        // The players in the game (points not 0), with their positions from
+        // their own client data, shaped like entities 0-3 so the drop watcher
+        // can follow teleports with them. Empty until the position is known.
+        public List<T5Entity> PlayerPositions()
+        {
+            var list = new List<T5Entity>();
+            for (int p = 0; p < 4; p++)
+            {
+                if (BoxTracker.ReadInt(PointsAddress + p * ClientStride) == 0) continue;
+                if (!TryPosition(p, out float x, out float y, out float z)) continue;
+                list.Add(new T5Entity { Number = p, X = x, Y = y, Z = z, Health = 100 });
+            }
+            return list;
+        }
+
         private void SaveOffset()
         {
             int o = KnownOffset;

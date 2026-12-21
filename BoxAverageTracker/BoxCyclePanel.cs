@@ -398,9 +398,12 @@ namespace BoxAverageTracker
             }
             m_CycleLastTime = time;
 
-            // No entity list in this version: the box is followed through the
-            // players' points and positions (BoxHitWatcher), drops not yet.
-            var entities = new List<T5Entity>();
+            // No entity list in this version. The only "entities" the drop
+            // watcher gets are the players, from their own client data
+            // (positions), so teleports (Moon's "Teleported this round", Der
+            // Riese's mainframe drops) are still seen as a player jumping
+            // across the map in one scan.
+            var entities = m_BoxHits.PlayerPositions();
 
             // The round: read a few times a second.
             if (++m_RoundReadTick >= 3)
