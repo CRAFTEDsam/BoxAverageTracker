@@ -436,7 +436,7 @@ namespace BoxAverageTracker
                     int spot = m_BoxCycle.SpotIndex(ev.Spot);
                     TrackerLog("box " + ev.Kind + " at " + ev.Spot);
                     if (ev.Kind == BoxHitWatcher.Kind.Hit) m_BoxCycle.OnHit(spot, m_Round);
-                    else if (ev.Kind == BoxHitWatcher.Kind.Teddy) m_BoxCycle.OnTeddy(spot);
+                    else if (ev.Kind == BoxHitWatcher.Kind.Teddy) { m_BoxCycle.OnTeddy(spot); m_DropCycleShown = null; } // Fire Sale can drop from now
                     else if (ev.Kind == BoxHitWatcher.Kind.Summon) m_BoxCycle.OnSummon(spot, m_Round);
                     else if (ev.Kind == BoxHitWatcher.Kind.FireSaleHit) m_BoxCycle.OnFireSaleHit(spot, m_Round);
                 }

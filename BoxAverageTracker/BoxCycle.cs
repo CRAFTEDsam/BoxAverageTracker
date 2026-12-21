@@ -137,6 +137,11 @@ namespace BoxAverageTracker
         public bool Moving { get; private set; }
         public bool FireSale { get; private set; }
         public int MovesSeen { get; private set; }
+        // The game counts a box move (level.chest_moves++, which lets Fire
+        // Sale drop) the moment the teddy bear shows, before the box is found
+        // again: so a teddy bear counts as a move here too.
+        private bool m_TeddySeen;
+        public bool EverMoved => MovesSeen > 0 || m_TeddySeen;
         public bool WatchedFromStart { get; set; }
 
         // Moon: the Hacker can summon the box to an empty spot
@@ -263,6 +268,7 @@ namespace BoxAverageTracker
             Moving = false;
             FireSale = false;
             MovesSeen = 0;
+            m_TeddySeen = false;
             WatchedFromStart = false;
         }
 
@@ -409,6 +415,7 @@ namespace BoxAverageTracker
         {
             if (spot < 0 || spot != m_Current) return;
             Moving = true;
+            m_TeddySeen = true;
         }
 
         // Moon: takes a summoned box out of the shown list (it is not the

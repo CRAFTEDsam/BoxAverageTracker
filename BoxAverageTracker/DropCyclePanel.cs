@@ -178,7 +178,7 @@ namespace BoxAverageTracker
             // from the start, that's the strat tester mod: from now on, Fire
             // Sale is allowed whenever one isn't already on.
             if (seen.Powerup == "fire_sale" && !StratTester && PowerAtStart && m_LastBox != null
-                && m_LastBox.MovesSeen == 0 && m_LastBox.WatchedFromStart)
+                && !m_LastBox.EverMoved && m_LastBox.WatchedFromStart)
             {
                 StratTester = true;
                 ShockLog?.Invoke("STRAT-TESTER fire sale before the box moved, power on at start");
@@ -449,7 +449,7 @@ namespace BoxAverageTracker
                         // One already on can stop a new one from dropping, but
                         // that skip is rare and the cycle corrects itself, so
                         // it isn't modelled: only "box never moved" counts.
-                        if (box.MovesSeen > 0 || StratTester) a[i] = DropCycleTracker.Allowed;
+                        if (box.EverMoved || StratTester) a[i] = DropCycleTracker.Allowed;
                         else a[i] = m_KnowsFromStart && box.WatchedFromStart ? DropCycleTracker.NotAllowed : DropCycleTracker.Unknown;
                         break;
 

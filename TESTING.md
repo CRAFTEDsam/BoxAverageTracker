@@ -163,6 +163,7 @@ Especially useful notes to write down during a game:
 - [ ] **Kino box spots:** hits at Stage, Speed and Theater each show at the right spot.
 - [ ] **Special round in the right round:** the dog round is marked on the round it happens (not the round after); during the last possible round with none it says *guaranteed next round* about 25 s into that round.
 - [ ] **Always on top:** right-click → *Always on top* unticked lets other windows cover the tracker; the choice is kept after restarting it.
+- [ ] **Fire Sale after the first teddy bear:** Fire Sale turns green in the drop cycle as soon as the first teddy bear shows (before the box is found again).
 - [ ] **Paused game:** pausing (e.g. to type a note) right after buying a perk doesn't make it count as a free perk; a teddy bear after a pause is still seen.
 - [ ] **Hits with points in the same moment:** a box hit or perk bought while a zombie is hit/killed (e.g. 940 or 2990 taken) still counts.
 - [ ] **Perks back after going down:** getting perks back after a revive isn't counted as a free perk.
