@@ -193,7 +193,8 @@ namespace BoxAverageTracker
             return result;
         }
 
-        // 0: not a perk; 1: a perk that needs power; 2: Quick Revive.
+        // 0: not a perk; 1: a perk that needs power (co-op Quick Revive
+        // included); 2: solo Quick Revive.
         private static int PerkBoughtAt(string mapId, int player, int spent, BoxHitWatcher positions)
         {
             if (mapId == null || !Perks.TryGetValue(mapId, out PerkMachine[] machines)) return 0;
@@ -202,7 +203,13 @@ namespace BoxAverageTracker
             {
                 if (m.QuickRevive ? spent != 500 && spent != 1500 : m.Cost != spent) continue;
                 float dx = m.X - x, dy = m.Y - y;
-                if (dx * dx + dy * dy <= 140f * 140f && Math.Abs(m.Z - z) <= 160f) return m.QuickRevive ? 2 : 1;
+                if (dx * dx + dy * dy <= 140f * 140f && Math.Abs(m.Z - z) <= 160f)
+                {
+                    // Co-op Quick Revive (1500) can only be bought once power
+                    // is on, like the other perks; solo (500) works without it.
+                    if (m.QuickRevive && spent == 1500) return 1;
+                    return m.QuickRevive ? 2 : 1;
+                }
             }
             return 0;
         }
