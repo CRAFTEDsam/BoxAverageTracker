@@ -30,6 +30,15 @@ jobs:
             TESTING.md
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: T5CT-prerelease
+          path: |
+            BoxAverageTracker/bin/Release/T5CT.exe
+            BoxAverageTracker/bin/Release/T5CT.exe.config
+            README.md
+          if-no-files-found: error
+
       - name: Package release
         if: github.event_name == 'release'
         shell: pwsh
