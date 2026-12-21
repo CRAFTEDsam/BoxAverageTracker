@@ -1250,7 +1250,7 @@ namespace BoxAverageTracker
             return kind + (rounds.Count == 0 ? "none yet" : string.Join(", ", rounds));
         }
 
-        private int LastSpecialRound()
+        public int LastSpecialRound()
         {
             int last = 0;
             foreach (int r in m_SpecialEnemyRounds)

@@ -534,6 +534,17 @@ namespace BoxAverageTracker
             lock (m_DropsLock)
             {
                 if (!m_Drops.HasSpecialRounds(mapId)) return;
+                // Special rounds come 4 or 5 rounds apart: with none seen by the
+                // 5th round after the last one, this round is one. The player
+                // can move it with - / + next to "Last ... round".
+                int lastSpecial = m_Drops.LastSpecialRound();
+                if (!started && lastSpecial > 0 && round == lastSpecial + 5 && !m_Drops.IsSpecialRound(round))
+                {
+                    TrackerLog("special round " + round + " assumed (5 rounds after the last)");
+                    m_Drops.NoteSpecialRound(round);
+                    m_SpecialRoundSeen = round;
+                    m_SpecialShown = null;
+                }
                 if (started)
                 {
                     m_SpecialStartedAtTime = BoxTracker.currentGame?.TimeCount ?? 0;

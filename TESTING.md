@@ -172,4 +172,5 @@ Especially useful notes to write down during a game:
 - [ ] **George's Wunderwaffe (CotD):** not counted as a cycle drop; a Death Machine soon after it isn't taken as George's.
 - [ ] **Strat tester:** spawning with perks marks the power on (George max questions then ask) and Fire Sale green from the start.
 - [ ] **Carpenter / Nuke (points backup when no popup shows):** +800 is always a Nuke; +400 is a Carpenter with Double Points on (icon on screen) or a Nuke without; +200 a Carpenter without Double Points.
-- [ ] **CotD George section:** no "Special round now" button; - / + next to *Last George max* always there: with no George max yet either marks one on this round (its Max Ammo leaves the cycle), then they move it.
+- [ ] **CotD George section:** - / + next to *Last George max* always there: with no George max yet either marks one on this round (its Max Ammo leaves the cycle), then they move it.
+- [ ] **Special rounds without a button:** the "Special round now" button is gone; - / + next to *Last dog/monkey/thief round* fix it. With none seen by the 5th round after the last one, that round is marked special on its own.
