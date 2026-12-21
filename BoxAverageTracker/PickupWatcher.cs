@@ -178,6 +178,7 @@ namespace BoxAverageTracker
             // Where the player stood flipping it in the test log.
             { "zombie_pentagon", new[] { -1170f, 4251f, -713f } },
             { "zombie_cosmodrome", new[] { -465f, 924f, 222f } },
+            { "zombie_cod5_asylum", new[] { -316f, -221f, 226f } },
         };
 
         // The game's clock as a time: the waits below (the perk drink, paying

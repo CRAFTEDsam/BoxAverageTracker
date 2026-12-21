@@ -39,8 +39,8 @@ namespace BoxAverageTracker
                 { "start_chest", "Power" }, { "magic_box_bathroom", "Double Tap" }, { "magic_box_south", "STG" },
                 { "magic_box_hallway", "Thompson" }, { "opened_chest", "Jug Side" } } },
             { "zombie_cod5_sumpf", new Dictionary<string, string> {
-                { "start_chest", "Thompson" }, { "attic_chest", "Spawn" }, { "nw_chest", "Fishing Hut" },
-                { "se_chest", "Storage" }, { "sw_chest", "Comm's" }, { "ne_chest", "Doctor's Quarters" } } },
+                { "start_chest", "Thompson" }, { "attic_chest", "Drop Down" }, { "nw_chest", "Fishing Hut" },
+                { "se_chest", "Storage" }, { "sw_chest", "Comm Room" }, { "ne_chest", "Doctor's Quarters" } } },
             { "zombie_cod5_factory", new Dictionary<string, string> {
                 { "start_chest", "Power" }, { "chest4", "Hallway" }, { "chest5", "Thompson" },
                 { "chest3", "Catwalk" }, { "chest2", "Type 100" }, { "chest1", "MP40" } } },

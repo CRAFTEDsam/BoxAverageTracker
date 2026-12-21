@@ -69,6 +69,21 @@ namespace BoxAverageTracker
                 new Spot("QR",             -645,  2894,   16),
                 new Spot("MPL",            -470,  2112,   16),
                 new Spot("War Room",       -943,  1754, -512) } },
+            // Verrückt and Shi No Numa: where the player stood using each box
+            // in the test log.
+            { "zombie_cod5_asylum", new[] {
+                new Spot("Power",          -575,  -200,  226),
+                new Spot("STG",            -195,  -475,  226),
+                new Spot("Thompson",        950,   824,   64),
+                new Spot("Jug Side",       1138,  -740,   64),
+                new Spot("Double Tap",      960,  -293,  226) } },
+            { "zombie_cod5_sumpf", new[] {
+                new Spot("Thompson",       9673,   519, -661),
+                new Spot("Drop Down",     10365,  1024, -528),
+                new Spot("Comm Room",      7681, -1651, -680),
+                new Spot("Fishing Hut",    8193,  3365, -665),
+                new Spot("Doctor's Quarters", 11736, 3361, -656),
+                new Spot("Storage",       12761, -1412, -647) } },
             { "zombie_temple", new[] {
                 new Spot("AK",             1215,  -988, -382),  // caves1_chest
                 new Spot("Waterfall",     -1789, -1768, -473),  // bridge_chest

@@ -184,3 +184,4 @@ Especially useful notes to write down during a game:
 - [ ] **Ascension:** power switch; monkey round from its fog.
 - [ ] **Der Riese:** a drop picked up at the teleporter drop spot from round 11 isn't counted in the cycle, linked with or without teleporting; a Carpenter picked up there asks *Teleporter / Cycle drop*; two Carpenters close together both count.
 - [ ] **M72 LAW:** not shown or traded by default on Five and Verrückt (like CotD).
+- [ ] **Verrückt / Shi No Numa box spots:** Verrückt (Power, STG, Thompson, Jug Side, Double Tap) and Shi No Numa (Thompson, Drop Down, Comm Room, Fishing Hut, Doctor's Quarters, Storage); Verrückt's power switch.
