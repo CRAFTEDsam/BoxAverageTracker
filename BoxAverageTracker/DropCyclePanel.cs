@@ -44,8 +44,8 @@ namespace BoxAverageTracker
     //    a model name containing "quantum".
     //
     // Teleporters (a player jumping across the map counts as a teleport):
-    //  - Der Riese (special_powerup_drop): the mainframe drop about 2 s after
-    //    a teleport takes from the cycle on rounds 1-10; from round 11 it is
+    //  - Der Riese (special_powerup_drop): the teleporter drop (in the spawn
+    //    room by the Kar98k) about 2 s after a teleport takes from the cycle on rounds 1-10; from round 11 it is
     //    random from the whole list and not from the cycle.
     //  - Kino (eeroom_powerup_drop): the powerup that can appear in the
     //    secret rooms is a set random one, not from the cycle (by its spots).
@@ -830,15 +830,16 @@ namespace BoxAverageTracker
                 return dx * dx + dy * dy <= reach * reach && (float.IsNaN(z) || (dz > -120f && dz < 120f));
             });
 
-        private const double MainframeDropSeconds = 30.0; // spawned 2 s after a teleport, gone ~25 s later
+        private const double MainframeDropSeconds = 30.0; // teleporter drop: spawned 2 s after a teleport, gone ~25 s later
 
         private string NotFromCycleByPlace(string powerup, string mapId, int round, DateTime now)
         {
             switch (mapId)
             {
                 case "zombie_cod5_factory":
-                    // The mainframe drop after a teleport (special_powerup_drop at
-                    // "teleporter_powerup", 44 -526): rounds 1-10 the cycle's next
+                    // The teleporter drop (special_powerup_drop at "teleporter_powerup",
+                    // 44 -526: across the spawn room from the mainframe, by the
+                    // Kar98k), 2 s after a teleport: rounds 1-10 the cycle's next
                     // drop, from round 11 a random one, not from the cycle.
                     if (round > 10 && (now - m_LastTeleport).TotalSeconds <= MainframeDropSeconds && PlayerAt(44f, -526f, 1f, 110f))
                         return Pretty(powerup) + " from the teleporter (round 11+: not from the cycle)";
