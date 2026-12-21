@@ -875,19 +875,26 @@ namespace BoxAverageTracker
         // with every player already on every perk the bottle gives nothing,
         // so then it asks.
         private const double GeorgeDropSeconds = 27.0;
+        // George drops one Death Machine (or Wunderwaffe) per death, so one free
+        // perk accounts for one Death Machine: a second one near it is the cycle's.
         private DateTime m_LastFreePerk = DateTime.MinValue;
+        private bool m_FreePerkClaimed = true;
         private DateTime m_LastCycleDeathMachine = DateTime.MinValue;
         public bool EveryoneHasAllPerks { get; set; }
 
         public void NoteFreePerk(string mapId)
         {
             var now = DateTime.UtcNow;
+            // The bottle gives every player a perk at once: one bottle.
+            if ((now - m_LastFreePerk).TotalSeconds < 2.0) return;
             m_LastFreePerk = now;
+            m_FreePerkClaimed = false;
             if (mapId != CotdMapId) return;
             // A Death Machine already counted just before: it was George's.
             if ((now - m_LastCycleDeathMachine).TotalSeconds <= GeorgeDropSeconds && Cycle.RemoveLast("minigun"))
             {
                 m_LastCycleDeathMachine = DateTime.MinValue;
+                m_FreePerkClaimed = true;
                 if (m_DropsSinceReset > 0) m_DropsSinceReset--;
                 LastEvent = "George's Death Machine (taken back out of the cycle: a free perk came with it)";
             }
@@ -911,8 +918,9 @@ namespace BoxAverageTracker
             // fixed spots when it's picked up means it came from there.
             if (mapId == CotdMapId && powerup == "minigun")
             {
-                if ((now - m_LastFreePerk).TotalSeconds <= GeorgeDropSeconds)
+                if (!m_FreePerkClaimed && (now - m_LastFreePerk).TotalSeconds <= GeorgeDropSeconds)
                 {
+                    m_FreePerkClaimed = true;
                     LastEvent = "George's Death Machine (a free perk came with it: not from the cycle)";
                     return;
                 }
