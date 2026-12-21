@@ -409,6 +409,7 @@ namespace BoxAverageTracker
             m_SpecialMaxRound = -1;
             m_ThiefFireSaleRound = -1;
             m_MoonFirstTripDone = false;
+            m_FiveLastCounted = null;
             m_LastAtTeleSpot = DateTime.MinValue;
             m_PowerRound = 0;
             m_StratPowerRoundPending = false;
@@ -952,6 +953,9 @@ namespace BoxAverageTracker
         private int m_SpecialMaxRound = -1;
         private int m_ThiefFireSaleRound = -1;
         private bool m_MoonFirstTripDone;
+        private string m_FiveLastCounted;
+        private DateTime m_FiveLastCountedAt = DateTime.MinValue;
+        private const double ThiefPairSeconds = 6.0;
         private DateTime m_LastAtTeleSpot = DateTime.MinValue;
         private const double SpecialMaxAfterSeconds = 90.0;
 
@@ -1007,6 +1011,25 @@ namespace BoxAverageTracker
                 LastEvent = "Bonfire Sale (from the thief: not from the cycle)";
                 return;
             }
+            // Five: the thief, when killed, drops a Fire Sale and a Max Ammo
+            // together where he dies. Both picked up within a few seconds:
+            // that was a thief round (even if it wasn't seen starting), and
+            // neither is from the cycle (the first one counted comes back out).
+            if (mapId == "zombie_pentagon" && (powerup == "fire_sale" || powerup == "full_ammo"))
+            {
+                string other = powerup == "fire_sale" ? "full_ammo" : "fire_sale";
+                if (m_FiveLastCounted == other && (now - m_FiveLastCountedAt).TotalSeconds <= ThiefPairSeconds && Cycle.RemoveLast(other))
+                {
+                    if (m_DropsSinceReset > 0) m_DropsSinceReset--;
+                    m_FiveLastCounted = null;
+                    if (!IsSpecialRound(round)) NoteSpecialRound(round);
+                    m_SpecialMaxRound = round;
+                    m_SpecialMaxes++;
+                    m_ThiefFireSaleRound = round;
+                    LastEvent = "Thief killed: his Fire Sale and Max Ammo (not from the cycle)";
+                    return;
+                }
+            }
             if (powerup == "fire_sale" && mapId == "zombie_pentagon")
             {
                 int lastThief = LastSpecialRound();
@@ -1060,6 +1083,7 @@ namespace BoxAverageTracker
             Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _);
             if (used) m_DropsSinceReset++;
             if (powerup == "minigun") { m_LastCycleDeathMachine = now; m_ActiveDmIsCycle = true; }
+            if (mapId == "zombie_pentagon" && (powerup == "fire_sale" || powerup == "full_ammo")) { m_FiveLastCounted = powerup; m_FiveLastCountedAt = now; }
             if (powerup == "carpenter") CarpenterListed = true;
             if (ShockedMaxQuestions.Count > 0) DropsWhileAsking.Add(Pretty(powerup));
             LastEvent = Pretty(powerup);

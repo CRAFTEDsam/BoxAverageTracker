@@ -34,7 +34,7 @@ namespace BoxAverageTracker
         {
             { "zombie_theater",      new[] { 0f, 302.622f, 0.458824f, 0.556863f, 0.619608f } },   // zombie_theater_fx.csc dog_start
             { "zombie_cod5_factory", new[] { 229f, 200f, 0.011765f, 0.015686f, 0.023529f } },    // dog_start as read in the game (the script's colour is stored darker)
-            { "zombie_cod5_sumpf",   new[] { 729.34f, 971.99f, 0.58f, 0.60f, 0.56f } },           // zombie_cod5_sumpf_fx.csc dog_start
+            { "zombie_cod5_sumpf",   new[] { 1622.47f, 0f, 0.478431f, 0.623529f, 0.572549f } },   // dog round fog as read in the game (Shi No Numa test)
             { "zombie_cosmodrome",   new[] { 335.113f, 512.821f, 0.231373f, 0.176471f, 0.254902f } }, // zombie_cosmodrome.csc set_fog("monkey")
         };
 

@@ -255,11 +255,16 @@ namespace BoxAverageTracker
             int held = BoxTracker.ReadInt(0x01C08B40 + 0x1C2C), pressed = BoxTracker.ReadInt(0x01C08B40 + 0x1C14);
             if (held != m_Buttons) { m_Buttons = held; Line(time, "BUTTONS\theld=" + held.ToString("X8") + "\tpressed=" + pressed.ToString("X8")); }
             int cg = BoxTracker.ReadInt(0x02FF5354);
-            string visionName = SpecialRoundSignals.NakedVision() ?? "";
-            if (visionName != m_VisionName)
+            // The vision set's values (no name is kept): the one showing and
+            // the one blended to (visionset function: cg + 0xC7668 / 0xC90A8),
+            // to find Five's thief round vision.
+            byte[] vis = cg != 0 ? T5Entities.ReadBytes(cg + 0xC7668, 0x2A0) : null;
+            byte[] vis0 = cg != 0 ? T5Entities.ReadBytes(cg + 0xC90A8, 0x2A0) : null;
+            string visKey = (vis == null ? "" : Convert.ToBase64String(vis)) + "|" + (vis0 == null ? "" : Convert.ToBase64String(vis0));
+            if (visKey != m_VisionName)
             {
-                m_VisionName = visionName;
-                Line(time, "VISION\t" + visionName);
+                m_VisionName = visKey;
+                Line(time, "VISION\t" + visKey);
             }
         }
 
