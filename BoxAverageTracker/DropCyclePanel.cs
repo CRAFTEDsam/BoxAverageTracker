@@ -957,6 +957,10 @@ namespace BoxAverageTracker
         private DateTime m_ThiefMaxAt = DateTime.MinValue;
         private DateTime m_FiveLastCountedAt = DateTime.MinValue;
         private const double ThiefPairSeconds = 6.0;
+        // A drop stays on the ground 26.5 s (powerup_timeout): the thief's
+        // Fire Sale and Max Ammo, dropped together, can be picked up that far
+        // apart (one left for a partner to reach a box first).
+        private const double ThiefDropLifeSeconds = 27.0;
         private DateTime m_LastAtTeleSpot = DateTime.MinValue;
         private const double SpecialMaxAfterSeconds = 90.0;
 
@@ -1049,7 +1053,8 @@ namespace BoxAverageTracker
             // Five, once a thief round is known: the first Max Ammo picked up
             // after it is his, whenever (got away: the Max Ammo at his start;
             // killed: by where he died). A Fire Sale is his only when killed,
-            // so only right with his Max Ammo (a few seconds apart); any other
+            // so only with his Max Ammo (up to 27 s apart: they both lie there
+            // 26.5 s); any other
             // Fire Sale, like the next round's first drop, is the cycle's.
             if (mapId == "zombie_pentagon" && (powerup == "full_ammo" || powerup == "fire_sale"))
             {
@@ -1060,10 +1065,19 @@ namespace BoxAverageTracker
                     m_SpecialMaxRound = lastThief;
                     m_SpecialMaxes++;
                     LastEvent = "Max Ammo from the thief (not from the cycle)";
+                    // His Fire Sale picked up first (both lie there up to 26.5 s):
+                    // it comes back out of the cycle.
+                    if (m_ThiefFireSaleRound != lastThief && m_FiveLastCounted == "fire_sale" && (now - m_FiveLastCountedAt).TotalSeconds <= ThiefDropLifeSeconds && Cycle.RemoveLast("fire_sale"))
+                    {
+                        if (m_DropsSinceReset > 0) m_DropsSinceReset--;
+                        m_ThiefFireSaleRound = lastThief;
+                        m_FiveLastCounted = null;
+                        LastEvent = "Thief's Max Ammo and Fire Sale (not from the cycle)";
+                    }
                     return;
                 }
                 if (lastThief > 0 && powerup == "fire_sale" && m_ThiefFireSaleRound != lastThief
-                    && m_SpecialMaxRound == lastThief && (now - m_ThiefMaxAt).TotalSeconds <= ThiefPairSeconds)
+                    && m_SpecialMaxRound == lastThief && (now - m_ThiefMaxAt).TotalSeconds <= ThiefDropLifeSeconds)
                 {
                     m_ThiefFireSaleRound = lastThief;
                     LastEvent = "Fire Sale from the thief (not from the cycle)";
