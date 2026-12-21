@@ -1113,6 +1113,24 @@ namespace BoxAverageTracker
             return true;
         }
 
+        // Five: a round over with at most one kill (the thief, or none if he
+        // got away; a thief round has no zombies). Marked as a thief round
+        // now that it's over, and its Max Ammo, if one was counted in the
+        // cycle, comes back out.
+        public bool NoteThiefRoundOver(int round)
+        {
+            if (round <= 0 || !PowerOn || IsSpecialRound(round)) return false;
+            NoteSpecialRound(round);
+            var max = Cycle.History().LastOrDefault(h => h.Powerup == "full_ammo" && h.Round == round && h.Kind == "cycle");
+            if (max != null && Cycle.RemoveAt(max.Index, out _))
+            {
+                m_SpecialMaxRound = round;
+                m_SpecialMaxes++;
+            }
+            LastEvent = "Round " + round + " was a thief round (one kill or none)";
+            return true;
+        }
+
         public bool HasSpecialRounds(string mapId) => SpecialEnemy.ContainsKey(mapId ?? "");
         public bool IsSpecialRound(int round) => m_SpecialEnemyRounds.Contains(round) && !m_NormalEnemyRounds.Contains(round);
 

@@ -420,6 +420,15 @@ namespace BoxAverageTracker
                 if (round > 0 && round != m_Round)
                 {
                     TrackerLog("round " + round);
+                    // Five: a whole round with at most one kill was a thief round.
+                    int killsNow = TotalKills();
+                    if (mapId == "zombie_pentagon" && round == m_Round + 1 && m_KillsRound == m_Round && killsNow - m_KillsAtRoundStart <= 1)
+                    {
+                        lock (m_DropsLock)
+                            if (m_Drops.NoteThiefRoundOver(m_Round)) { TrackerLog("thief round " + m_Round + " (kills " + (killsNow - m_KillsAtRoundStart) + ")"); m_DropCycleShown = null; m_SpecialShown = null; }
+                    }
+                    m_KillsAtRoundStart = killsNow;
+                    m_KillsRound = m_Round > 0 ? round : -1; // only rounds watched from their start
                     // A special round seen starting just before the chalk
                     // moved on belongs to the new round.
                     if (round == m_Round + 1 && m_SpecialRoundSeen == m_Round && time - m_SpecialStartedAtTime >= 0 && time - m_SpecialStartedAtTime <= 3000)
@@ -458,6 +467,14 @@ namespace BoxAverageTracker
         }
 
         private int m_Round = 0;
+        private int m_KillsAtRoundStart, m_KillsRound = -1;
+
+        private static int TotalKills()
+        {
+            int k = 0;
+            for (int p = 0; p < 4; p++) k += BoxTracker.ReadInt(0x01C0A6C8 + p * 0x1D28 + 4);
+            return k;
+        }
         private bool m_GameFromStart;
         private int m_RoundReadTick = 0;
         private readonly BoxHitWatcher m_BoxHits = new BoxHitWatcher();
@@ -600,6 +617,7 @@ namespace BoxAverageTracker
             m_DropHud.Reset();
             m_SpecialRoundSeen = -1;
             m_SpecialSignalOn = false;
+            m_KillsRound = -1;
             m_RoundStartedFor = -1;
             m_CycleNames.Clear();
             ClearDropCycleDisplay(status);

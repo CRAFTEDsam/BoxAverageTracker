@@ -187,4 +187,4 @@ Especially useful notes to write down during a game:
 - [ ] **Verrückt / Shi No Numa box spots:** Verrückt (Power, STG, Thompson, Jug Side, Double Tap) and Shi No Numa (Thompson, Drop Down, Comm Room, Fishing Hut, Doctor's Quarters, Storage); Verrückt's power switch.
 - [ ] **Five's thief (killed):** his Fire Sale and Max Ammo picked up within a few seconds of each other mark a thief round and neither counts in the cycle.
 - [ ] **Shi No Numa dog rounds:** every dog round from its fog (the melee range only shows the first).
-- [ ] **Five's thief (more checks):** a gun taken from a player (its slot empties, nothing paid, no down) marks the thief round; a Bonfire Sale marks it too, and a Max Ammo picked up with it isn't counted in the cycle.
+- [ ] **Five's thief (more checks):** a gun taken from a player (its slot empties, nothing paid, no down) marks the thief round; a Bonfire Sale marks it too, and a Max Ammo picked up with it isn't counted in the cycle. A round (after power, watched from its start) that ends with one kill or none is marked as a thief round, and its Max Ammo comes out of the cycle.
