@@ -108,6 +108,11 @@ namespace BoxAverageTracker
             { "zombie_coast", new[] { 0, 3, 6, 7, 8, 10, 13, 14 } },
         };
         private readonly int[] m_PerkBits = new int[4];
+        // Spawning in fills every weapon's ammo, which looks just like a Max
+        // Ammo: nothing counts until the player has been in the game this long,
+        // with weapons in hand.
+        private readonly DateTime[] m_InGameSince = new DateTime[4];
+        private const double SpawnQuietSeconds = 10.0;
         private readonly DateTime[] m_PerkPaidAt = new DateTime[4];
         private const double PerkDrinkSeconds = 8.0; // paying, then the perk arrives after the drink
 
@@ -163,6 +168,8 @@ namespace BoxAverageTracker
             {
                 int points = BoxTracker.ReadInt(PointsAddress + p * ClientStride);
                 if (points != 0) present++;
+                if (points == 0) m_InGameSince[p] = DateTime.MinValue;
+                else if (m_InGameSince[p] == DateTime.MinValue) m_InGameSince[p] = now;
                 if (points != 0)
                 {
                     int perks = BoxTracker.ReadInt(ClientData + p * ClientStride + PerksOffset);
@@ -188,6 +195,12 @@ namespace BoxAverageTracker
                 for (int s = 0; s < WeaponSlots; s++) ids.Append(BitConverter.ToInt32(list, s * 8)).Append(',');
                 string weapons = ids.ToString();
 
+                bool noWeapons = true;
+                for (int s = 0; s < WeaponSlots; s++) if (BitConverter.ToInt32(list, s * 8) != 0) { noWeapons = false; break; }
+                // A new game (points back to the 500 you start with) or no weapons
+                // yet: still spawning.
+                if (noWeapons || (m_Known[p] && points == 500 && Math.Abs(points - m_Points[p]) > 1000))
+                    m_InGameSince[p] = now;
                 if (!m_Known[p])
                 {
                     m_Known[p] = true;
@@ -216,6 +229,7 @@ namespace BoxAverageTracker
                 m_Reserve[p] = reserve; m_Weapons[p] = weapons;
 
                 if (gained > 0 && sameWeapons
+                    && m_InGameSince[p] != DateTime.MinValue && (now - m_InGameSince[p]).TotalSeconds > SpawnQuietSeconds
                     && (now - m_WeaponChangedAt[p]).TotalSeconds > WeaponChangeQuietSeconds
                     && (now - m_PaidAt[p]).TotalSeconds > PaidWithinSeconds
                     && (now - m_RoundChangedAt).TotalSeconds > RoundStartQuietSeconds
