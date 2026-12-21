@@ -30,6 +30,10 @@ namespace BoxAverageTracker
         private class Icon { public bool On; public int OnSince, OffSince = -100000, LastOff = -100000; public bool Counted; }
         private readonly Dictionary<int, Icon> m_Icons = new Dictionary<int, Icon>();
         private readonly Dictionary<string, int> m_LastPickup = new Dictionary<string, int>();
+        private const int PointsAddress = 0x01C0A6C8;
+        private readonly int[] m_Points = new int[4], m_Kills = new int[4];
+        private readonly bool[] m_PointsKnown = new bool[4];
+        private readonly int[] m_Candidate = new int[4];
         private int m_DoublePointsAt = -100000, m_DoublePointsIconAt = -100000;
         private bool m_First = true;
 
@@ -41,6 +45,8 @@ namespace BoxAverageTracker
         public void Reset()
         {
             m_Icons.Clear();
+            Array.Clear(m_PointsKnown, 0, 4);
+            Array.Clear(m_Candidate, 0, 4);
             m_LastPickup.Clear();
             m_DoublePointsAt = m_DoublePointsIconAt = -100000;
             m_WeaponIconAt = -1;
@@ -110,7 +116,31 @@ namespace BoxAverageTracker
             // screen now or flashing a moment ago (also when the tracker
             // started after it was picked up).
             bool doubled = DoublePointsOn(time) || time - m_DoublePointsIconAt <= 1000;
-            foreach (int v in popups ?? new List<int>())
+            var given = new List<int>(popups ?? new List<int>());
+            // Backup: the points themselves, for a Carpenter or Nuke whose
+            // popup didn't show. A crowd of kills can add up to 200 or 400
+            // in one read too (the CotD test: 4 or 8 kills of 50), and the
+            // kill count can lag the points by a read, so only when no popup
+            // at all showed in this read or the next, and no kill was counted
+            // in either.
+            bool noPopups = popups == null || popups.Count == 0;
+            for (int p = 0; p < 4; p++)
+            {
+                int points = BoxTracker.ReadInt(PointsAddress + p * ClientStride);
+                int kills = BoxTracker.ReadInt(PointsAddress + p * ClientStride + 4);
+                if (m_Candidate[p] != 0)
+                {
+                    if (noPopups && kills == m_Kills[p]) given.Add(m_Candidate[p]);
+                    m_Candidate[p] = 0;
+                }
+                if (m_PointsKnown[p] && kills == m_Kills[p] && noPopups)
+                {
+                    int d = points - m_Points[p];
+                    if (d == 200 || d == 400 || d == 800) m_Candidate[p] = d; // decided next read
+                }
+                m_Points[p] = points; m_Kills[p] = kills; m_PointsKnown[p] = true;
+            }
+            foreach (int v in given)
             {
                 // 800: only a Nuke with Double Points gives that.
                 if (v == 800) Add(found, "nuke", time, mapId);

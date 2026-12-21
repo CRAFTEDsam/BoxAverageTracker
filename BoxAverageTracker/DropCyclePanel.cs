@@ -2112,7 +2112,7 @@ namespace BoxAverageTracker
             }
             string qkind = questions.Count > 0 ? questions[0].Powerup : "full_ammo";
             string question = questions.Count == 0 ? ""
-                : Pretty(qkind) + " " + questions[0].Reason + " (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
+                : DropWatcher.Pretty(qkind) + " " + questions[0].Reason + " (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
             SetQuestionButtons(qkind);
 
             string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + question + "|" + whileAsking + "|" + dropTitle + "|" + moon + teleported + moonDrops + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
