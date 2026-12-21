@@ -193,3 +193,5 @@ Especially useful notes to write down during a game:
 - [ ] **Nuke from its white flash:** counted the moment it's picked up (its points a few seconds later don't count it again).
 - [ ] **White flash that isn't a Nuke:** if no Nuke points (+400, or +800 with Double Points) come within 15 s of the flash, that Nuke is taken back out of the cycle.
 - [ ] **Debug HUD log:** now logs only your position (POS line), not the rest of your client data.
+- [ ] **Special rounds, 3-round gap:** no special round is recorded by the tracker in the 3 rounds after the last one (TRACKER line "special round signal ... ignored").
+- [ ] **Five, false thief round:** a round the tracker marked as a thief round that ends with more than one kill is taken back off at the round's end, and any Max Ammo / Fire Sale it took as the thief's goes back into the cycle.

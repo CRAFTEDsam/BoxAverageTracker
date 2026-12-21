@@ -145,6 +145,8 @@ The George section shows the last George max round, the count, and the rounds th
     - his Fire Sale and Max Ammo picked up together,
     - a round that ends with one kill or none.
 - **Auto-add:** if no special round is seen by the 5th round after the last one, the tracker adds one that round. Remove it with **−** if it's wrong.
+- **Never within 3 rounds of the last one:** special rounds come 4 or 5 rounds apart, so the tracker never records one by itself in the 3 rounds after the last. Your − / + still can.
+- **Five, the kill check:** a thief round has no zombies, so it ends with one kill (the thief) or none, in solo and co-op. If the tracker marked a thief round but the round ends with more than one kill, the thief round is taken back off. Any drops it left out as the thief's go back into the cycle in their place. (It can only check a round it watched from start to end.)
 
 ### Moon
 

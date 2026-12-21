@@ -408,6 +408,9 @@ namespace BoxAverageTracker
             m_SpecialMaxes = 0;
             m_SpecialMaxRound = -1;
             m_ThiefFireSaleRound = -1;
+            m_ThiefDrops.Clear();
+            m_AutoSpecialRounds.Clear();
+            m_SpecialMaxRoundBefore = -1;
             m_MoonFirstTripDone = false;
             m_LastNextText.Clear();
             m_FiveLastCounted = null;
@@ -1034,12 +1037,12 @@ namespace BoxAverageTracker
                 {
                     NoteThiefRound(round);
                     m_ThiefFireSaleRound = LastSpecialRound(); // his sale this time (no Fire Sale from him)
-                    if (m_FiveLastCounted == "full_ammo" && (now - m_FiveLastCountedAt).TotalSeconds <= ThiefPairSeconds && Cycle.RemoveLast("full_ammo"))
+                    if (IsSpecialRound(round) && m_FiveLastCounted == "full_ammo" && (now - m_FiveLastCountedAt).TotalSeconds <= ThiefPairSeconds && Cycle.RemoveLast("full_ammo"))
                     {
                         if (m_DropsSinceReset > 0) m_DropsSinceReset--;
+                        NoteThiefDrop("full_ammo", round, m_FiveLastCountedAt, round);
                         m_FiveLastCounted = null;
-                        m_SpecialMaxRound = round;
-                        m_SpecialMaxes++;
+                        ClaimSpecialMax(round);
                     }
                 }
                 LastEvent = "Bonfire Sale (from the thief: not from the cycle)";
@@ -1052,13 +1055,16 @@ namespace BoxAverageTracker
             if (mapId == "zombie_pentagon" && (powerup == "fire_sale" || powerup == "full_ammo"))
             {
                 string other = powerup == "fire_sale" ? "full_ammo" : "fire_sale";
-                if (m_FiveLastCounted == other && (now - m_FiveLastCountedAt).TotalSeconds <= ThiefPairSeconds && Cycle.RemoveLast(other))
+                // (Not within 3 rounds of the last thief round: he can't come then.)
+                if (m_FiveLastCounted == other && (now - m_FiveLastCountedAt).TotalSeconds <= ThiefPairSeconds
+                    && (IsSpecialRound(round) || !SpecialTooSoon(round)) && Cycle.RemoveLast(other))
                 {
                     if (m_DropsSinceReset > 0) m_DropsSinceReset--;
+                    if (!IsSpecialRound(round)) NoteSpecialRound(round, true);
+                    NoteThiefDrop(other, round, m_FiveLastCountedAt, round);
+                    NoteThiefDrop(powerup, round, now, round);
                     m_FiveLastCounted = null;
-                    if (!IsSpecialRound(round)) NoteSpecialRound(round);
-                    m_SpecialMaxRound = round;
-                    m_SpecialMaxes++;
+                    ClaimSpecialMax(round);
                     m_ThiefFireSaleRound = round;
                     LastEvent = "Thief killed: his Fire Sale and Max Ammo (not from the cycle)";
                     return;
@@ -1076,14 +1082,15 @@ namespace BoxAverageTracker
                 if (lastThief > 0 && powerup == "full_ammo" && m_SpecialMaxRound != lastThief)
                 {
                     m_ThiefMaxAt = now;
-                    m_SpecialMaxRound = lastThief;
-                    m_SpecialMaxes++;
+                    ClaimSpecialMax(lastThief);
+                    NoteThiefDrop("full_ammo", round, now, lastThief);
                     LastEvent = "Max Ammo from the thief (not from the cycle)";
                     // His Fire Sale picked up first (both lie there up to 26.5 s):
                     // it comes back out of the cycle.
                     if (m_ThiefFireSaleRound != lastThief && m_FiveLastCounted == "fire_sale" && (now - m_FiveLastCountedAt).TotalSeconds <= ThiefDropLifeSeconds && Cycle.RemoveLast("fire_sale"))
                     {
                         if (m_DropsSinceReset > 0) m_DropsSinceReset--;
+                        NoteThiefDrop("fire_sale", round, m_FiveLastCountedAt, lastThief);
                         m_ThiefFireSaleRound = lastThief;
                         m_FiveLastCounted = null;
                         LastEvent = "Thief's Max Ammo and Fire Sale (not from the cycle)";
@@ -1094,6 +1101,7 @@ namespace BoxAverageTracker
                     && m_SpecialMaxRound == lastThief && (now - m_ThiefMaxAt).TotalSeconds <= ThiefDropLifeSeconds)
                 {
                     m_ThiefFireSaleRound = lastThief;
+                    NoteThiefDrop("fire_sale", round, now, lastThief);
                     LastEvent = "Fire Sale from the thief (not from the cycle)";
                     return;
                 }
@@ -1152,9 +1160,64 @@ namespace BoxAverageTracker
         // Bonfire Sale): this round is a thief round.
         public bool NoteThiefRound(int round)
         {
-            if (round <= 0 || IsSpecialRound(round)) return false;
-            NoteSpecialRound(round);
+            if (round <= 0 || IsSpecialRound(round) || SpecialTooSoon(round)) return false;
+            NoteSpecialRound(round, true);
             return true;
+        }
+
+        // Special rounds come at least 4 rounds apart (the game's 4 or 5), so
+        // the tracker never records one by itself in the 3 rounds after the
+        // last. (The player's - / + still can.)
+        public bool SpecialTooSoon(int round)
+        {
+            int last = LastSpecialRound();
+            return last > 0 && round > last && round <= last + 3;
+        }
+
+        // Five, a round over that the tracker took for a thief round by
+        // itself, watched from its start: a thief round has no zombies, so
+        // more than one kill means it wasn't one. It comes back off, and the
+        // drops taken as his go back into the cycle in their place.
+        public bool UndoThiefRound(int round)
+        {
+            if (!IsSpecialRound(round) || !m_AutoSpecialRounds.Contains(round)) return false;
+            m_AutoSpecialRounds.Remove(round);
+            m_SpecialEnemyRounds.Remove(round);
+            m_NormalEnemyRounds.Add(round);
+            m_SpecialLastSeen = DateTime.MinValue;
+            if (m_SpecialMaxRound == round)
+            {
+                m_SpecialMaxRound = m_SpecialMaxRoundBefore;
+                if (m_SpecialMaxes > 0) m_SpecialMaxes--;
+            }
+            if (m_ThiefFireSaleRound == round) m_ThiefFireSaleRound = -1;
+            foreach (var d in m_ThiefDrops.Where(d => d.ThiefRound == round).OrderBy(d => d.At).ToList())
+            {
+                Cycle.OnDropAt(d.Powerup, d.Allowed, d.Round, d.At, out bool used, out _);
+                if (used) m_DropsSinceReset++;
+                m_ThiefDrops.Remove(d);
+            }
+            LastEvent = "Round " + round + " wasn't a thief round (more than one kill): taken back off";
+            return true;
+        }
+
+        // A drop left out of the cycle as the thief's, kept in case his
+        // round turns out not to be a thief round.
+        private class ThiefDrop { public string Powerup; public int Round; public DateTime At; public int ThiefRound; public int[] Allowed; }
+        private readonly List<ThiefDrop> m_ThiefDrops = new List<ThiefDrop>();
+        private readonly HashSet<int> m_AutoSpecialRounds = new HashSet<int>();
+        private int m_SpecialMaxRoundBefore = -1;
+
+        private void NoteThiefDrop(string powerup, int round, DateTime at, int thiefRound)
+        {
+            int[] allowed = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray();
+            m_ThiefDrops.Add(new ThiefDrop { Powerup = powerup, Round = round, At = at, ThiefRound = thiefRound, Allowed = allowed });
+        }
+
+        private void ClaimSpecialMax(int specialRound)
+        {
+            if (m_SpecialMaxRound != specialRound) { m_SpecialMaxRoundBefore = m_SpecialMaxRound; m_SpecialMaxes++; }
+            m_SpecialMaxRound = specialRound;
         }
 
         // Five: a round over with at most one kill (the thief, or none if he
@@ -1163,13 +1226,12 @@ namespace BoxAverageTracker
         // cycle, comes back out.
         public bool NoteThiefRoundOver(int round)
         {
-            if (round <= 0 || !PowerOn || IsSpecialRound(round)) return false;
+            if (round <= 0 || !PowerOn || IsSpecialRound(round) || SpecialTooSoon(round)) return false;
             NoteSpecialRound(round);
             var max = Cycle.History().LastOrDefault(h => h.Powerup == "full_ammo" && h.Round == round && h.Kind == "cycle");
             if (max != null && Cycle.RemoveAt(max.Index, out _))
             {
-                m_SpecialMaxRound = round;
-                m_SpecialMaxes++;
+                ClaimSpecialMax(round);
             }
             LastEvent = "Round " + round + " was a thief round (one kill or none)";
             return true;
@@ -1178,9 +1240,12 @@ namespace BoxAverageTracker
         public bool HasSpecialRounds(string mapId) => SpecialEnemy.ContainsKey(mapId ?? "");
         public bool IsSpecialRound(int round) => m_SpecialEnemyRounds.Contains(round) && !m_NormalEnemyRounds.Contains(round);
 
-        public void NoteSpecialRound(int round)
+        // auto: the tracker took it for one by itself (on Five it must then
+        // pass the end-of-round kill check).
+        public void NoteSpecialRound(int round, bool auto = false)
         {
             if (round <= 0) return;
+            if (auto) m_AutoSpecialRounds.Add(round); else m_AutoSpecialRounds.Remove(round);
             m_SpecialLastSeen = DateTime.UtcNow;
             m_SpecialEnemyRounds.Add(round);
             m_NormalEnemyRounds.Remove(round);
@@ -1190,6 +1255,7 @@ namespace BoxAverageTracker
         public void MoveSpecialRound(int from, int to)
         {
             if (!m_SpecialEnemyRounds.Remove(from)) return;
+            if (m_AutoSpecialRounds.Remove(from)) m_AutoSpecialRounds.Add(to);
             m_SpecialEnemyRounds.Add(to);
             m_NormalEnemyRounds.Remove(to);
             if (from > 0) m_NormalEnemyRounds.Add(from);

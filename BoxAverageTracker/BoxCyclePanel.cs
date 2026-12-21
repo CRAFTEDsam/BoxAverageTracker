@@ -427,6 +427,33 @@ namespace BoxAverageTracker
                         lock (m_DropsLock)
                             if (m_Drops.NoteThiefRoundOver(m_Round)) { TrackerLog("thief round " + m_Round + " (kills " + (killsNow - m_KillsAtRoundStart) + ")"); m_DropCycleShown = null; m_SpecialShown = null; }
                     }
+                    // Five: the tracker took this round for a thief round, but
+                    // it had more than one kill: it wasn't one.
+                    else if (mapId == "zombie_pentagon" && round == m_Round + 1 && m_KillsRound == m_Round)
+                    {
+                        lock (m_DropsLock)
+                            if (m_Drops.UndoThiefRound(m_Round))
+                            {
+                                TrackerLog("round " + m_Round + " not a thief round (kills " + (killsNow - m_KillsAtRoundStart) + "): taken back off");
+                                if (m_SpecialRoundSeen == m_Round) m_SpecialRoundSeen = -1;
+                                m_DropCycleShown = null; m_SpecialShown = null;
+                            }
+                    }
+                    // A special round signal seen just before the chalk moved
+                    // on, held back for being too soon on the old round: it's
+                    // the new round's, if that one isn't too soon.
+                    if (round == m_Round + 1 && m_PendingSpecialFrom == m_Round && time - m_SpecialStartedAtTime >= 0 && time - m_SpecialStartedAtTime <= 3000)
+                    {
+                        lock (m_DropsLock)
+                            if (!m_Drops.SpecialTooSoon(round) && !m_Drops.IsSpecialRound(round))
+                            {
+                                m_Drops.NoteSpecialRound(round, true);
+                                m_SpecialRoundSeen = round;
+                                m_SpecialShown = null;
+                                TrackerLog("special round " + round);
+                            }
+                    }
+                    m_PendingSpecialFrom = -1;
                     m_KillsAtRoundStart = killsNow;
                     m_KillsRound = m_Round > 0 ? round : -1; // only rounds watched from their start
                     // A special round seen starting just before the chalk
@@ -545,6 +572,7 @@ namespace BoxAverageTracker
             }
         }
         private int m_SpecialRoundSeen = -1;
+        private int m_PendingSpecialFrom = -1;  // a too-soon special signal, held for the chalk moving on
         private bool m_SpecialSignalOn;
         private int m_SpecialStartedAtTime = -100000;
         private DateTime m_RoundStartedAt = DateTime.MinValue;
@@ -602,15 +630,24 @@ namespace BoxAverageTracker
                 if (!started && due && !m_Drops.IsSpecialRound(round))
                 {
                     TrackerLog("special round " + round + " assumed (5 rounds after the last)");
-                    m_Drops.NoteSpecialRound(round);
+                    m_Drops.NoteSpecialRound(round, true);
                     m_SpecialRoundSeen = round;
                     m_SpecialShown = null;
                 }
-                if (started)
+                if (started && m_Drops.SpecialTooSoon(round) && !m_Drops.IsSpecialRound(round))
+                {
+                    // Within 3 rounds of the last one: it can't be a special
+                    // round. Unless the chalk is just about to move on (held
+                    // for the new round, see the round change).
+                    m_SpecialStartedAtTime = BoxTracker.currentGame?.TimeCount ?? 0;
+                    m_PendingSpecialFrom = round;
+                    TrackerLog("special round signal on round " + round + " ignored (within 3 rounds of the last)");
+                }
+                else if (started)
                 {
                     m_SpecialStartedAtTime = BoxTracker.currentGame?.TimeCount ?? 0;
                     if (m_SpecialRoundSeen != round) TrackerLog("special round " + round);
-                    m_Drops.NoteSpecialRound(round);
+                    m_Drops.NoteSpecialRound(round, true);
                     m_SpecialRoundSeen = round;
                 }
                 else if (!special && m_SpecialRoundSeen != round && (DateTime.UtcNow - m_RoundStartedAt).TotalSeconds >= decide)
