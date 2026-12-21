@@ -681,7 +681,11 @@ namespace BoxAverageTracker
             for (int i = 0; i < m_Spots.Count; i++)
             {
                 if (m_SummonRound[i] == 0) continue;
-                var until = new HashSet<int>(m_Cases.Select(c => LockUntil(LocksOf(c), i)));
+                // Summoned before the box was first found (no cycle yet): any
+                // of the three lock lengths.
+                var until = m_Cases.Count > 0
+                    ? new HashSet<int>(m_Cases.Select(c => LockUntil(LocksOf(c), i)))
+                    : new HashSet<int> { m_SummonRound[i] + 2, m_SummonRound[i] + 3, m_SummonRound[i] + 4 };
                 if (until.Count == 0) continue;
                 int lockedCount = until.Count(u => u >= m_Round);
                 if (lockedCount == 0 && until.Max() < m_Round - 1) continue; // long over
