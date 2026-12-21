@@ -21,6 +21,7 @@ namespace BoxAverageTracker
         public static DependencyProperty OptMoonRoundProperty = SavedOption("OptMoonRound", true);
         public static DependencyProperty OptLegendProperty = SavedOption("OptLegend", true);
         public static DependencyProperty OptCheckUpdatesProperty = SavedOption("OptCheckUpdates", true); // UpdateCheck.cs
+        public static DependencyProperty OptAlwaysOnTopProperty = SavedOption("OptAlwaysOnTop", true);
         // Evelyn's original layout (her fonts per stat) instead of the panel design.
         public static DependencyProperty ClassicLayoutProperty = SavedOption("ClassicLayout", false);
 
@@ -35,6 +36,7 @@ namespace BoxAverageTracker
             (OptMoonRoundProperty, "OptMoonRound"),
             (OptLegendProperty, "OptLegend"),
             (OptCheckUpdatesProperty, "OptCheckUpdates"),
+            (OptAlwaysOnTopProperty, "OptAlwaysOnTop"),
             (ClassicLayoutProperty, "ClassicLayout"),
             (OptDropHistoryProperty, "OptDropHistory"),
             (OptBoxHistoryProperty, "OptBoxHistory"),
@@ -48,6 +50,7 @@ namespace BoxAverageTracker
                 if (e.Property == AutoFitHeightProperty) w.ApplyLayoutWidth();
                 if (e.Property == AutoFitHeightProperty && (bool)e.NewValue) w.FitWindowHeight();
                 if (e.Property == ClassicLayoutProperty) w.ApplyLayoutWidth();
+                if (e.Property == OptAlwaysOnTopProperty) w.Topmost = (bool)e.NewValue;
             }
         }
 
