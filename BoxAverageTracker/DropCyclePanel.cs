@@ -1841,7 +1841,11 @@ namespace BoxAverageTracker
         {
             if (IsShowingHostData) { SendToHost("DO george " + delta); return; }
             System.Threading.Tasks.Task.Run(() => { lock (m_DropsLock) {
-                if (!m_Drops.Cycle.ShiftLastGeorge(delta)) return;
+                // No George max yet: either button marks one on this round
+                // (taking this round's Max Ammo out of the cycle); then - / +
+                // move it.
+                if (m_Drops.Cycle.GeorgeMaxCount == 0) { if (m_Round <= 0) return; m_Drops.MarkGeorgeMax(m_Round); }
+                else if (!m_Drops.Cycle.ShiftLastGeorge(delta)) return;
                 m_DropCycleShown = null;
                 m_SpecialShown = null;
                 PublishDropCycle(m_CycleMapId);

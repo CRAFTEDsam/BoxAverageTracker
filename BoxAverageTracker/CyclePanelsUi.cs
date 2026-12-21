@@ -44,6 +44,9 @@ namespace BoxAverageTracker
 
         // Special rounds / George / Astronaut
         public static DependencyProperty ShowSpecialProperty = Prop("ShowSpecial", false);
+        // The "Special round now" button: only on maps with special rounds
+        // (dogs, monkeys, thief), not Call of the Dead's George section.
+        public static DependencyProperty ShowSpecialButtonProperty = Prop("ShowSpecialButton", false);
         public static DependencyProperty SpecialTitleProperty = Prop("SpecialTitle", "");
         public static DependencyProperty SpecialCountProperty = Prop("SpecialCount", "");
         public static DependencyProperty SpecialRowsProperty = Prop("SpecialRows", new ObservableCollection<StatRow>());
@@ -69,10 +72,11 @@ namespace BoxAverageTracker
             Dispatcher.Invoke(() =>
             {
                 SetValue(ShowSpecialProperty, s != null);
+                SetValue(ShowSpecialButtonProperty, s != null && m_Drops.HasSpecialRounds(mapId));
                 SetValue(SpecialTitleProperty, s?.Title ?? "");
                 SetValue(SpecialCountProperty, s?.Count ?? "");
                 SetValue(SpecialRowsProperty, new ObservableCollection<StatRow>((s?.Rows ?? new List<KeyValuePair<string, string>>())
-                    .Select(r => new StatRow { Label = r.Key, Value = r.Value, Color = RowValueBrush, Adjustable = (r.Key == "Last George max" && s.Count != "0 GM's" && !r.Value.StartsWith("none"))
+                    .Select(r => new StatRow { Label = r.Key, Value = r.Value, Color = RowValueBrush, Adjustable = (r.Key == "Last George max" && m_Round > 0)
                         || (r.Key.StartsWith("Last ") && r.Key.EndsWith(" round") && m_Round > 0) })));
                 SetValue(SpecialNoteProperty, s?.Note ?? "");
             });
@@ -138,6 +142,7 @@ namespace BoxAverageTracker
             add("ui.drop_title", (string)GetValue(DropTitleProperty));
             add("ui.drop_count", (string)GetValue(DropCountProperty));
             add("ui.special_show", (bool)GetValue(ShowSpecialProperty) ? "1" : "0");
+            add("ui.special_button", (bool)GetValue(ShowSpecialButtonProperty) ? "1" : "0");
             add("ui.special_title", (string)GetValue(SpecialTitleProperty));
             add("ui.special_count", (string)GetValue(SpecialCountProperty));
             add("ui.special_rows", EncodeRows((ObservableCollection<StatRow>)GetValue(SpecialRowsProperty)));
@@ -152,6 +157,7 @@ namespace BoxAverageTracker
             SetValue(DropTitleProperty, V("ui.drop_title"));
             SetValue(DropCountProperty, V("ui.drop_count"));
             SetValue(ShowSpecialProperty, V("ui.special_show") == "1");
+            SetValue(ShowSpecialButtonProperty, V("ui.special_button") == "1");
             SetValue(SpecialTitleProperty, V("ui.special_title"));
             SetValue(SpecialCountProperty, V("ui.special_count"));
             var specialRows = DecodeRows(V("ui.special_rows"), RowValueBrush);
