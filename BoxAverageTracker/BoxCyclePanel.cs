@@ -466,6 +466,7 @@ namespace BoxAverageTracker
                 // Someone has a perk now (bought or from a bottle).
                 m_Drops.NotePerk(r.AnyPerk, m_Round);
                 m_Drops.EveryoneHasAllPerks = r.EveryoneHasAllPerks;
+                m_Drops.AskGeorgeDeathMachine = m_AskGeorgeDm;
                 if (r.FreePerk) { TrackerLog("free perk"); m_Drops.NoteFreePerk(mapId); m_DropCycleShown = null; }
                 m_Drops.NoteRoundForStratTester(m_Round);
                 if (r.SpawnPerks && !m_Drops.StratTester) { TrackerLog("perks at spawn: strat tester, power on, Fire Sale allowed"); m_Drops.NoteStratTester(m_Round); m_DropCycleShown = null; }

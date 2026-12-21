@@ -887,6 +887,10 @@ namespace BoxAverageTracker
         private DateTime m_LastCycleDeathMachine = DateTime.MinValue;
         private DateTime m_LastGeorgeDm = DateTime.MinValue;
         public bool EveryoneHasAllPerks { get; set; }
+        // The panel option: ask about a Death Machine when every player has
+        // every perk. Off: it counts as the cycle's (George drops his
+        // Wunderwaffe in most games).
+        public bool AskGeorgeDeathMachine { get; set; }
 
         // The strat tester mod (perks handed out at spawn): power is on and
         // Fire Sale can drop before the box has ever moved.
@@ -970,7 +974,7 @@ namespace BoxAverageTracker
                     LastEvent = "George's Death Machine (a free perk came with it: not from the cycle)";
                     return;
                 }
-                if (EveryoneHasAllPerks && (now - m_LastGeorgeDm).TotalSeconds > GeorgeDropSeconds)
+                if (AskGeorgeDeathMachine && EveryoneHasAllPerks && (now - m_LastGeorgeDm).TotalSeconds > GeorgeDropSeconds)
                 {
                     ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = now, Round = round, Allowed = m_LastBox != null ? AllowedNow(m_LastBox) : Enumerable.Repeat(DropCycleTracker.Unknown, Cycle.Pool.Count).ToArray(), Reason = "picked up, everyone has every perk", Powerup = "minigun" });
                     m_ActiveDmIsCycle = false; // not orange until answered "cycle"

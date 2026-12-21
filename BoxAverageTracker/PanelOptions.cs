@@ -22,6 +22,11 @@ namespace BoxAverageTracker
         public static DependencyProperty OptLegendProperty = SavedOption("OptLegend", true);
         public static DependencyProperty OptCheckUpdatesProperty = SavedOption("OptCheckUpdates", true); // UpdateCheck.cs
         public static DependencyProperty OptAlwaysOnTopProperty = SavedOption("OptAlwaysOnTop", true);
+        // Call of the Dead: ask "George's or cycle?" for a Death Machine when
+        // every player has every perk (only for games where George drops a
+        // Death Machine; most play with his Wunderwaffe). Off by default.
+        public static DependencyProperty OptAskGeorgeDmProperty = SavedOption("OptAskGeorgeDm", false);
+        private volatile bool m_AskGeorgeDm;
         // Evelyn's original layout (her fonts per stat) instead of the panel design.
         public static DependencyProperty ClassicLayoutProperty = SavedOption("ClassicLayout", false);
 
@@ -37,6 +42,7 @@ namespace BoxAverageTracker
             (OptLegendProperty, "OptLegend"),
             (OptCheckUpdatesProperty, "OptCheckUpdates"),
             (OptAlwaysOnTopProperty, "OptAlwaysOnTop"),
+            (OptAskGeorgeDmProperty, "OptAskGeorgeDm"),
             (ClassicLayoutProperty, "ClassicLayout"),
             (OptDropHistoryProperty, "OptDropHistory"),
             (OptBoxHistoryProperty, "OptBoxHistory"),
@@ -51,6 +57,7 @@ namespace BoxAverageTracker
                 if (e.Property == AutoFitHeightProperty && (bool)e.NewValue) w.FitWindowHeight();
                 if (e.Property == ClassicLayoutProperty) w.ApplyLayoutWidth();
                 if (e.Property == OptAlwaysOnTopProperty) w.Topmost = (bool)e.NewValue;
+                if (e.Property == OptAskGeorgeDmProperty) w.m_AskGeorgeDm = (bool)e.NewValue;
             }
         }
 
@@ -64,7 +71,7 @@ namespace BoxAverageTracker
         {
             foreach (var (prop, key) in PanelOptions)
             {
-                string fallback = prop == ClassicLayoutProperty ? "False" : "True";
+                string fallback = prop == ClassicLayoutProperty || prop == OptAskGeorgeDmProperty ? "False" : "True";
                 if (bool.TryParse(GetConfigValue(fileText, key, fallback), out bool value)) SetValue(prop, value);
             }
         }
