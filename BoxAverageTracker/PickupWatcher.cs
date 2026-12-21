@@ -51,7 +51,8 @@ namespace BoxAverageTracker
                 P(-344, 874, 414, 2000),     // PhD
                 Q(-1055, 545, 32) } },       // Quick Revive
             { "zombie_theater", new[] {
-                P(1269, 143, 29, 3000), P(-1730, -375, 39, 2000), P(-328, -490, 53, 2500), Q(527, -1261, 106) } },
+                P(1269, 143, 29, 3000), P(-1730, -375, 39, 2000), P(-328, -490, 53, 2500), Q(527, -1261, 106),
+                P(1208, -369, 320, 4000) } },  // Mule Kick: where it was bought in the Kino test
             { "zombie_cod5_factory", new[] {
                 P(-364, -794, 111, 3000), P(673, -1421, 180, 2500), P(-365, -1076, 230, 2000), Q(-485, -2067, 182) } },
             { "zombie_moon", new[] {
@@ -79,6 +80,9 @@ namespace BoxAverageTracker
         public void Reset()
         {
             Array.Clear(m_Known, 0, 4);
+            Array.Clear(m_PerkBits, 0, 4);
+            for (int p = 0; p < 4; p++) { m_PerkPaidAt[p] = DateTime.MinValue; m_PerkLostAt[p] = DateTime.MinValue; m_PaidAt[p] = DateTime.MinValue; m_WeaponChangedAt[p] = DateTime.MinValue; }
+            m_RoundChangedAt = DateTime.MinValue;
             m_LastMaxAmmo = DateTime.MinValue;
             m_Round = 0;
             m_HudSeenOnce = false;
@@ -108,6 +112,8 @@ namespace BoxAverageTracker
         };
         private readonly int[] m_PerkBits = new int[4];
         private readonly DateTime[] m_PerkPaidAt = new DateTime[4];
+        private readonly DateTime[] m_PerkLostAt = new DateTime[4];
+        private const double PerkLossSeconds = 60.0;
         private const double PerkDrinkSeconds = 8.0; // paying, then the perk arrives after the drink
 
         private const int PerksOffset = 0x4FC, QuickReviveBits = 3 << (8 * 2);
@@ -166,10 +172,15 @@ namespace BoxAverageTracker
             { "zombie_cod5_factory", new[] { 532f, -1764f, 104f } },
         };
 
-        public Result Tick(string mapId, int round, BoxHitWatcher positions)
+        // The game's clock as a time: the waits below (the perk drink, paying
+        // just before, Max Ammo gaps) are game time, so pausing a solo game
+        // (to type a note, say) doesn't make a paid perk look free.
+        public static DateTime GameClock(int gameTime) => new DateTime(2000, 1, 1).AddMilliseconds(Math.Max(0, gameTime));
+
+        public Result Tick(string mapId, int round, BoxHitWatcher positions, int gameTime)
         {
             var result = new Result();
-            var now = DateTime.UtcNow;
+            var now = GameClock(gameTime);
 
             if (mapId != null && PowerSwitch.TryGetValue(mapId, out float[] sw))
             {
@@ -200,7 +211,13 @@ namespace BoxAverageTracker
                     int perks = BoxTracker.ReadInt(ClientData + p * ClientStride + PerksOffset);
                     if (perks != 0) result.AnyPerk = true;
                     if ((perks & QuickReviveBits) != 0) result.QuickRevive = true;
-                    if (m_Known[p] && PerkCount(perks) > PerkCount(m_PerkBits[p]) && (now - m_PerkPaidAt[p]).TotalSeconds > PerkDrinkSeconds)
+                    int had = PerkCount(m_PerkBits[p]), has = PerkCount(perks);
+                    if (m_Known[p] && has < had) m_PerkLostAt[p] = now;
+                    // A free perk bottle gives one perk; perks coming back
+                    // after going down (several, or soon after losing them)
+                    // are not a bottle.
+                    if (m_Known[p] && has == had + 1 && (now - m_PerkPaidAt[p]).TotalSeconds > PerkDrinkSeconds
+                        && (now - m_PerkLostAt[p]).TotalSeconds > PerkLossSeconds)
                         result.FreePerk = true;
                     m_PerkBits[p] = perks;
                     if (mapId != null && MapPerks.TryGetValue(mapId, out int[] all))
@@ -267,13 +284,16 @@ namespace BoxAverageTracker
             if (positions == null || !positions.TryPosition(player, out float x, out float y, out float z)) return 0;
             foreach (var m in machines)
             {
-                if (m.QuickRevive ? spent != 500 && spent != 1500 : m.Cost != spent) continue;
+                // The price, less hit or kill points read in the same tick
+                // (Speed Cola showed up as 2990 in the Kino test).
+                bool price = m.QuickRevive ? BoxHitWatcher.PaidAbout(spent, 500) || BoxHitWatcher.PaidAbout(spent, 1500) : BoxHitWatcher.PaidAbout(spent, m.Cost);
+                if (!price) continue;
                 float dx = m.X - x, dy = m.Y - y;
                 if (dx * dx + dy * dy <= 140f * 140f && Math.Abs(m.Z - z) <= 160f)
                 {
                     // Co-op Quick Revive (1500) can only be bought once power
                     // is on, like the other perks; solo (500) works without it.
-                    if (m.QuickRevive && spent == 1500) return 1;
+                    if (m.QuickRevive && spent > 1000) return 1;
                     return m.QuickRevive ? 2 : 1;
                 }
             }

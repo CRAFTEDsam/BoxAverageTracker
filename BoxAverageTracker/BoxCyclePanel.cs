@@ -405,12 +405,22 @@ namespace BoxAverageTracker
             // across the map in one scan.
             var entities = m_BoxHits.PlayerPositions();
 
-            // The round: read a few times a second.
-            if (++m_RoundReadTick >= 3)
+            // The round: read every tick, so a special round that starts the
+            // moment the chalk changes is put on the new round.
             {
-                m_RoundReadTick = 0;
                 int round = T5Round.Read(mapId, time < GameStartWindow * 2);
-                if (round > 0 && round != m_Round) TrackerLog("round " + round);
+                if (round > 0 && round != m_Round)
+                {
+                    TrackerLog("round " + round);
+                    // A special round seen starting just before the chalk
+                    // moved on belongs to the new round.
+                    if (round == m_Round + 1 && m_SpecialRoundSeen == m_Round && time - m_SpecialStartedAtTime >= 0 && time - m_SpecialStartedAtTime <= 3000)
+                    {
+                        lock (m_DropsLock) m_Drops.MoveSpecialRound(m_Round, round);
+                        m_SpecialRoundSeen = round;
+                        TrackerLog("special round moved to " + round);
+                    }
+                }
                 if (round > 0) m_Round = round;
                 NotePerkIcon(T5Round.PerkIconSeen, m_Round);
                 NoteQuickRevive(T5Round.QuickReviveIconSeen);
@@ -421,7 +431,7 @@ namespace BoxAverageTracker
 
             if (m_BoxCycle.LoadSpots(mapId))
             {
-                foreach (var ev in m_BoxHits.Tick(mapId))
+                foreach (var ev in m_BoxHits.Tick(mapId, time))
                 {
                     int spot = m_BoxCycle.SpotIndex(ev.Spot);
                     TrackerLog("box " + ev.Kind + " at " + ev.Spot);
@@ -432,7 +442,7 @@ namespace BoxAverageTracker
                 }
             }
             PublishBoxCycle();
-            UpdatePickups(mapId);
+            UpdatePickups(mapId, time);
             UpdateDropCycle(entities, mapId, m_Round);
         }
 
@@ -442,9 +452,9 @@ namespace BoxAverageTracker
         private readonly SpecialRoundSignals m_SpecialSignals = new SpecialRoundSignals();
         private readonly PickupWatcher m_Pickups = new PickupWatcher();
 
-        private void UpdatePickups(string mapId)
+        private void UpdatePickups(string mapId, int time)
         {
-            var r = m_Pickups.Tick(mapId, m_Round, m_BoxHits);
+            var r = m_Pickups.Tick(mapId, m_Round, m_BoxHits, time);
             lock (m_DropsLock) m_Drops.PlayersInGame = m_Pickups.PlayersInGame;
             lock (m_DropsLock)
             {
@@ -472,6 +482,7 @@ namespace BoxAverageTracker
         }
         private int m_SpecialRoundSeen = -1;
         private bool m_SpecialSignalOn;
+        private int m_SpecialStartedAtTime = -100000;
         private DateTime m_RoundStartedAt = DateTime.MinValue;
         private int m_RoundStartedFor = -1;
         // A round with no special-round signal this long after it started
@@ -511,6 +522,7 @@ namespace BoxAverageTracker
                 if (!m_Drops.HasSpecialRounds(mapId)) return;
                 if (started)
                 {
+                    m_SpecialStartedAtTime = BoxTracker.currentGame?.TimeCount ?? 0;
                     if (m_SpecialRoundSeen != round) TrackerLog("special round " + round);
                     m_Drops.NoteSpecialRound(round);
                     m_SpecialRoundSeen = round;

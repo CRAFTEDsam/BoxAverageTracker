@@ -91,10 +91,16 @@ namespace BoxAverageTracker
         }
 
         // Reads every player's points once and returns what happened.
-        public List<BoxEvent> Tick(string mapId)
+        // gameTime: the game's own clock (ms). Waits are timed on it, so a
+        // paused game (solo) doesn't count as time passing.
+        // The price, less any points for hits or a kill read in the same tick
+        // (10 a hit, up to 130 for a kill; seen in the Kino test: 940, 930).
+        public static bool PaidAbout(int spent, int cost) => spent <= cost && spent >= cost - 130 && (cost - spent) % 10 == 0;
+
+        public List<BoxEvent> Tick(string mapId, int gameTime)
         {
             var events = new List<BoxEvent>();
-            var now = DateTime.UtcNow;
+            var now = PickupWatcher.GameClock(gameTime);
             for (int p = 0; p < 4; p++)
             {
                 int points = BoxTracker.ReadInt(PointsAddress + p * ClientStride);
@@ -124,7 +130,7 @@ namespace BoxAverageTracker
                     continue;
                 }
 
-                if (delta == -BoxCost || delta == -FireSaleCost)
+                if (PaidAbout(-delta, BoxCost) || delta == -FireSaleCost)
                 {
                     string spot = Locate(mapId, p);
                     if (spot == null) continue; // paid for something else

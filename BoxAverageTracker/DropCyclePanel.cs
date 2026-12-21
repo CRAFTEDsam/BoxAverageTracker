@@ -989,6 +989,15 @@ namespace BoxAverageTracker
             m_NormalEnemyRounds.Remove(round);
         }
 
+        // A special round put on a round just before the chalk moved on.
+        public void MoveSpecialRound(int from, int to)
+        {
+            if (!m_SpecialEnemyRounds.Remove(from)) return;
+            m_SpecialEnemyRounds.Add(to);
+            m_NormalEnemyRounds.Remove(to);
+            if (from > 0) m_NormalEnemyRounds.Add(from);
+        }
+
         public void NoteNormalRound(int round)
         {
             if (round > 0 && !m_SpecialEnemyRounds.Contains(round)) m_NormalEnemyRounds.Add(round);

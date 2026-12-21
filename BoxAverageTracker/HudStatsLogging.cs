@@ -105,7 +105,7 @@ namespace BoxAverageTracker
         private byte[] m_Client;
         private int m_ClientLoggedAt = -1000000;
         private string m_Map;
-        private int m_TimeLoggedAt = -1000000;
+        private int m_TimeLoggedAt = -1000000, m_LastScanTime;
 
         public int LineCount { get; private set; }
         public string FilePath { get; }
@@ -133,6 +133,14 @@ namespace BoxAverageTracker
 
         public void Scan(string mapId, int time)
         {
+            // A new game (the clock starts again): restart the log's timers.
+            if (time < m_LastScanTime)
+            {
+                m_ClientLoggedAt = m_ScreenLoggedAt = m_TimeLoggedAt = -1000000;
+                m_HudLoggedAt.Clear();
+                Line(time, "RESTART");
+            }
+            m_LastScanTime = time;
             if (mapId != m_Map)
             {
                 m_Map = mapId;
