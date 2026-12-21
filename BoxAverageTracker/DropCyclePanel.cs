@@ -1014,6 +1014,7 @@ namespace BoxAverageTracker
                 if (mapId == "zombie_pentagon")
                 {
                     NoteThiefRound(round);
+                    m_ThiefFireSaleRound = LastSpecialRound(); // his sale this time (no Fire Sale from him)
                     if (m_FiveLastCounted == "full_ammo" && (now - m_FiveLastCountedAt).TotalSeconds <= ThiefPairSeconds && Cycle.RemoveLast("full_ammo"))
                     {
                         if (m_DropsSinceReset > 0) m_DropsSinceReset--;
@@ -1044,10 +1045,21 @@ namespace BoxAverageTracker
                     return;
                 }
             }
-            if (powerup == "fire_sale" && mapId == "zombie_pentagon")
+            // Five, once a thief round is known: the first Max Ammo and the
+            // first Fire Sale picked up after it are his (killed: both where
+            // he died; got away: the Max Ammo at his start), whenever they're
+            // picked up. One of each per thief round.
+            if (mapId == "zombie_pentagon" && (powerup == "full_ammo" || powerup == "fire_sale"))
             {
                 int lastThief = LastSpecialRound();
-                if (lastThief > 0 && lastThief != m_ThiefFireSaleRound && (round == lastThief || (round == lastThief + 1 && (now - m_SpecialLastSeen).TotalSeconds <= SpecialMaxAfterSeconds)))
+                if (lastThief > 0 && powerup == "full_ammo" && m_SpecialMaxRound != lastThief)
+                {
+                    m_SpecialMaxRound = lastThief;
+                    m_SpecialMaxes++;
+                    LastEvent = "Max Ammo from the thief (not from the cycle)";
+                    return;
+                }
+                if (lastThief > 0 && powerup == "fire_sale" && m_ThiefFireSaleRound != lastThief)
                 {
                     m_ThiefFireSaleRound = lastThief;
                     LastEvent = "Fire Sale from the thief (not from the cycle)";
@@ -1071,7 +1083,7 @@ namespace BoxAverageTracker
 
             // The special round's Max Ammo (dropped by the last enemy): the
             // first one during the special round or soon after it ends.
-            if (powerup == "full_ammo" && SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
+            if (powerup == "full_ammo" && mapId != "zombie_pentagon" && SpecialEnemy.TryGetValue(mapId ?? "", out string[] special))
             {
                 int last = LastSpecialRound();
                 if (last > 0 && last != m_SpecialMaxRound && (round == last || (round == last + 1 && (now - m_SpecialLastSeen).TotalSeconds <= SpecialMaxAfterSeconds)))
