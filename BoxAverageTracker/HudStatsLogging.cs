@@ -18,6 +18,8 @@ namespace BoxAverageTracker
     public partial class MainWindow
     {
         private volatile bool m_HudLogging;
+
+        private void TrackerLog(string text) => m_HudLogger?.Tracker(BoxTracker.currentGame?.TimeCount ?? 0, text);
         private HudStatsLogger m_HudLogger;
 
         // Debug: type what just happened (e.g. "picked up max ammo") into the HUD log.
@@ -58,7 +60,8 @@ namespace BoxAverageTracker
                     string mapId = game.MapId;
                     if (string.IsNullOrEmpty(mapId) || mapId == "frontend") continue;
                     logger.Scan(mapId, game.TimeCount);
-                    EntityLogStatus = "HUD log: " + logger.LineCount + " lines -> " + Path.GetFileName(logger.FilePath);
+                    EntityLogStatus = "HUD log: " + logger.LineCount + " lines -> " + Path.GetFileName(logger.FilePath)
+                        + " · tracker reads round " + (m_Round > 0 ? m_Round.ToString() : "?");
                 }
             }
             catch (Exception ex)
@@ -124,6 +127,8 @@ namespace BoxAverageTracker
 
         // A note typed by the player (what just happened), to line up with the log.
         public void Note(int time, string text) => Line(time, "NOTE\t" + text);
+        // What the tracker itself worked out (round, box events, Max Ammo...).
+        public void Tracker(int time, string text) => Line(time, "TRACKER\t" + text);
 
         public void Scan(string mapId, int time)
         {

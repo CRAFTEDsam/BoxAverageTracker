@@ -410,6 +410,7 @@ namespace BoxAverageTracker
             {
                 m_RoundReadTick = 0;
                 int round = T5Round.Read(mapId, time < GameStartWindow * 2);
+                if (round > 0 && round != m_Round) TrackerLog("round " + round);
                 if (round > 0) m_Round = round;
                 NotePerkIcon(T5Round.PerkIconSeen, m_Round);
                 NoteQuickRevive(T5Round.QuickReviveIconSeen);
@@ -423,6 +424,7 @@ namespace BoxAverageTracker
                 foreach (var ev in m_BoxHits.Tick(mapId))
                 {
                     int spot = m_BoxCycle.SpotIndex(ev.Spot);
+                    TrackerLog("box " + ev.Kind + " at " + ev.Spot);
                     if (ev.Kind == BoxHitWatcher.Kind.Hit) m_BoxCycle.OnHit(spot, m_Round);
                     else if (ev.Kind == BoxHitWatcher.Kind.Teddy) m_BoxCycle.OnTeddy(spot);
                     else if (ev.Kind == BoxHitWatcher.Kind.Summon) m_BoxCycle.OnSummon(spot, m_Round);
@@ -449,10 +451,13 @@ namespace BoxAverageTracker
                 // Someone has a perk now (bought or from a bottle).
                 m_Drops.NotePerk(r.AnyPerk, m_Round);
                 m_Drops.EveryoneHasAllPerks = r.EveryoneHasAllPerks;
-                if (r.FreePerk) { m_Drops.NoteFreePerk(mapId); m_DropCycleShown = null; }
+                if (r.FreePerk) { TrackerLog("free perk"); m_Drops.NoteFreePerk(mapId); m_DropCycleShown = null; }
                 if (r.QuickRevive) m_Drops.NoteQuickRevive(true);
             }
             if (!r.PowerOn && !r.MaxAmmo && !r.PerkBought) return;
+            if (r.MaxAmmo) TrackerLog("Max Ammo");
+            if (r.PerkBought) TrackerLog("perk bought");
+            if (r.PowerSwitchedNow) TrackerLog("power on");
             lock (m_DropsLock)
             {
                 // Solo Death Machine: possible from power or Quick Revive,
@@ -499,6 +504,7 @@ namespace BoxAverageTracker
                 if (!m_Drops.HasSpecialRounds(mapId)) return;
                 if (special)
                 {
+                    if (m_SpecialRoundSeen != round) TrackerLog("special round " + round);
                     m_Drops.NoteSpecialRound(round);
                     m_SpecialRoundSeen = round;
                 }
