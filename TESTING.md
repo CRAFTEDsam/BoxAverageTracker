@@ -170,4 +170,4 @@ Especially useful notes to write down during a game:
 - [ ] **Box averages from the popups:** box hits, teddy bears and the weapon you got count in the box averages while shooting through a crowd at the same moment; each hit counts once (popup and Evelyn's rule never double up).
 - [ ] **Drops counted by themselves (no clicking):** Double Points, Insta-Kill, Fire Sale and Death Machine the moment their icon shows; Carpenter and Nuke when their points come in (Carpenter only after the boards are rebuilt); Max Ammo from its text. Picking the same drop up again while its icon flashes still counts.
 - [ ] **George's Wunderwaffe (CotD):** not counted as a cycle drop; a Death Machine soon after it isn't taken as George's.
-- [ ] **Strat tester:** spawning with perks marks the power on (George max questions then ask); a Fire Sale before the box moved is allowed from then on.
+- [ ] **Strat tester:** spawning with perks marks the power on (George max questions then ask) and Fire Sale green from the start.

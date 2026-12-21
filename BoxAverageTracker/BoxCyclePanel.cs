@@ -467,7 +467,7 @@ namespace BoxAverageTracker
                 m_Drops.NotePerk(r.AnyPerk, m_Round);
                 m_Drops.EveryoneHasAllPerks = r.EveryoneHasAllPerks;
                 if (r.FreePerk) { TrackerLog("free perk"); m_Drops.NoteFreePerk(mapId); m_DropCycleShown = null; }
-                if (r.SpawnPerks && !m_Drops.PowerOn) { TrackerLog("perks at spawn: strat tester, power on"); m_Drops.NotePowerOn(m_Round, false); m_DropCycleShown = null; }
+                if (r.SpawnPerks && !m_Drops.StratTester) { TrackerLog("perks at spawn: strat tester, power on, Fire Sale allowed"); m_Drops.NoteStratTester(m_Round); m_DropCycleShown = null; }
                 // Drops picked up, from the screen (DropHud).
                 foreach (string drop in m_DropHud.Tick(mapId, time, m_Popups.New))
                 {

@@ -883,6 +883,15 @@ namespace BoxAverageTracker
         private DateTime m_LastGeorgeDm = DateTime.MinValue;
         public bool EveryoneHasAllPerks { get; set; }
 
+        // The strat tester mod (perks handed out at spawn): power is on and
+        // Fire Sale can drop before the box has ever moved.
+        public void NoteStratTester(int round)
+        {
+            StratTester = true;
+            NotePowerOn(round, false);
+            LastEvent = "Strat tester: power on, Fire Sale allowed";
+        }
+
         // George's Wunderwaffe picked up (its perk bottle, if one came, is
         // accounted for: a Death Machine soon after isn't George's).
         public void NoteGeorgeWaffe()
