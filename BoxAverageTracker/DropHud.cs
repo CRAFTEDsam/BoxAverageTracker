@@ -1,0 +1,147 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace BoxAverageTracker
+{
+    // Drops picked up, from what the player sees on screen (no entity list):
+    //  - Double Points, Insta-Kill, Fire Sale: their icon at the bottom of
+    //    the screen (_zombiemode_powerups.gsc Power_up_hud: x = -44, -4, 36)
+    //    turns on. It flashes in its last 10 seconds; picking the same drop
+    //    up again then makes it stay on.
+    //  - Death Machine (and Call of the Dead's George Wunderwaffe): the
+    //    player's weapon icon (solo_power_up_hud, x = 76). The Wunderwaffe
+    //    shows the same icon; it is told apart by the weapon it gives.
+    //  - Carpenter and Nuke: their points popup (ScorePopups): Carpenter
+    //    gives every player 200, Nuke 400 (both doubled with Double Points).
+    //    No kill gives that much (at most 130, 260 doubled).
+    //  - Max Ammo: its text (PickupWatcher).
+    // Read raw from the HUD, like the chalk.
+    public class DropHud
+    {
+        private const int HudElemAddress = 0x01A565A8, HudElemSize = 0x84, HudElemCount = 1024;
+        private const int OffsetType = 0x6E, OffsetAlpha = 0x1B;
+        private const byte TypeMaterial = 4;
+
+        private static readonly Dictionary<int, string> IconAt = new Dictionary<int, string>
+        {
+            { -44, "double_points" }, { -4, "insta_kill" }, { 36, "fire_sale" }, { 76, "weapon" },
+        };
+
+        private class Icon { public bool On; public int OnSince, OffSince = -100000, LastOff = -100000; public bool Counted; }
+        private readonly Dictionary<int, Icon> m_Icons = new Dictionary<int, Icon>();
+        private readonly Dictionary<string, int> m_LastPickup = new Dictionary<string, int>();
+        private int m_DoublePointsAt = -100000;
+        private bool m_First = true;
+
+        // George's Wunderwaffe on Call of the Dead (tesla_gun_powerup_zm):
+        // the weapon number seen when it was picked up in the CotD test.
+        private const int CotdGeorgeWunderwaffe = 85;
+        private const int WeaponList = 0x01C08EFC, ClientStride = 0x1D28, WeaponSlots = 9;
+
+        public void Reset()
+        {
+            m_Icons.Clear();
+            m_LastPickup.Clear();
+            m_DoublePointsAt = -100000;
+            m_WeaponIconAt = -1;
+            m_First = true;
+        }
+
+        public bool DoublePointsOn(int time) => time - m_DoublePointsAt <= 30500;
+
+        // Drops picked up since the last call: "double_points", "insta_kill",
+        // "fire_sale", "minigun", "tesla" (George's Wunderwaffe), "carpenter",
+        // "nuke". time: game time (ms).
+        public List<string> Tick(string mapId, int time, List<int> popups)
+        {
+            var found = new List<string>();
+            byte[] block = T5Entities.ReadBytes(HudElemAddress, HudElemSize * HudElemCount);
+            if (block == null) return found;
+            var seen = new HashSet<int>();
+            for (int i = 0; i < HudElemCount; i++)
+            {
+                int o = i * HudElemSize;
+                if (block[o + OffsetType] != TypeMaterial) continue;
+                float x = BitConverter.ToSingle(block, o);
+                if (float.IsNaN(x) || Math.Abs(x - Math.Round(x)) > 0.01) continue;
+                if (!IconAt.TryGetValue((int)Math.Round(x), out string kind)) continue;
+                seen.Add(i);
+                bool on = block[o + OffsetAlpha] > 0;
+                if (!m_Icons.TryGetValue(i, out Icon icon))
+                {
+                    // The icons wait off-screen until first used: the first
+                    // time one moves to its place switched on is a pickup.
+                    icon = new Icon { On = on, OnSince = time, OffSince = time, Counted = true };
+                    m_Icons[i] = icon;
+                    if (on && !m_First) Add(found, kind, time, mapId);
+                    continue;
+                }
+                if (on && !icon.On)
+                {
+                    // Off for a while before: a new pickup. A short off is
+                    // the flashing of its last seconds.
+                    icon.On = true; icon.OnSince = time; icon.Counted = false;
+                    if (!m_First && time - icon.OffSince >= 1000) { icon.Counted = true; Add(found, kind, time, mapId); }
+                }
+                else if (!on && icon.On)
+                {
+                    icon.On = false; icon.OffSince = icon.LastOff = time;
+                }
+                // Picked up again while flashing: it stays on.
+                if (icon.On && !icon.Counted && time - icon.OnSince >= 1200 && time - icon.LastOff <= 3000)
+                {
+                    icon.Counted = true;
+                    if (!m_First) Add(found, kind, time, mapId);
+                }
+                if (icon.On && !icon.Counted && time - icon.OnSince >= 1200) icon.Counted = true;
+            }
+            foreach (int i in new List<int>(m_Icons.Keys)) if (!seen.Contains(i)) m_Icons.Remove(i);
+
+            if (m_WeaponIconAt >= 0)
+            {
+                if (AnyPlayerHolds(CotdGeorgeWunderwaffe)) { m_WeaponIconAt = -1; Add(found, "tesla", time, mapId); }
+                else if (time - m_WeaponIconAt >= 1000) { m_WeaponIconAt = -1; Add(found, "minigun", time, mapId); }
+            }
+
+            // Carpenter and Nuke from the points they give (every player gets
+            // them: one is enough).
+            bool doubled = DoublePointsOn(time);
+            foreach (int v in popups ?? new List<int>())
+            {
+                if (v == (doubled ? 400 : 200)) Add(found, "carpenter", time, mapId);
+                else if (v == (doubled ? 800 : 400)) Add(found, "nuke", time, mapId);
+            }
+            m_First = false;
+            return found;
+        }
+
+        // The weapon icon: which weapon it is may show a moment later.
+        private int m_WeaponIconAt = -1;
+
+        private void Add(List<string> found, string kind, int time, string mapId)
+        {
+            if (kind == "weapon")
+            {
+                if (mapId != "zombie_coast") kind = "minigun";
+                else if (AnyPlayerHolds(CotdGeorgeWunderwaffe)) kind = "tesla";
+                else { m_WeaponIconAt = time; return; } // decided next ticks
+            }
+            if (kind == "double_points") m_DoublePointsAt = time;
+            // Every player's popup / icon for the same drop: count it once.
+            if (m_LastPickup.TryGetValue(kind, out int at) && time - at < 3000) return;
+            m_LastPickup[kind] = time;
+            found.Add(kind);
+        }
+
+        private static bool AnyPlayerHolds(int weapon)
+        {
+            for (int p = 0; p < 4; p++)
+            {
+                byte[] list = T5Entities.ReadBytes(WeaponList + p * ClientStride, WeaponSlots * 8);
+                if (list == null) continue;
+                for (int s = 0; s < WeaponSlots; s++) if (BitConverter.ToInt32(list, s * 8) == weapon) return true;
+            }
+            return false;
+        }
+    }
+}

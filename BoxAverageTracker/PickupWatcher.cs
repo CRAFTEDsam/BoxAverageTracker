@@ -102,6 +102,10 @@ namespace BoxAverageTracker
             // Every living player has every perk on this map (a free perk
             // bottle then gives nothing, so it can't be seen).
             public bool EveryoneHasAllPerks;
+            // Perks handed out in the first seconds of a game (nobody can buy
+            // one that fast): the strat tester mod, which also turns the
+            // power on at the start.
+            public bool SpawnPerks;
         }
 
         // Each map's perks (game perk order: Stamin-Up 0, Speed Cola 3, PhD 6,
@@ -114,6 +118,7 @@ namespace BoxAverageTracker
         private readonly DateTime[] m_PerkPaidAt = new DateTime[4];
         private readonly DateTime[] m_PerkLostAt = new DateTime[4];
         private const double PerkLossSeconds = 60.0;
+        private const int SpawnPerkMs = 20000;
         private const double PerkDrinkSeconds = 8.0; // paying, then the perk arrives after the drink
 
         private const int PerksOffset = 0x4FC, QuickReviveBits = 3 << (8 * 2);
@@ -216,7 +221,9 @@ namespace BoxAverageTracker
                     // A free perk bottle gives one perk; perks coming back
                     // after going down (several, or soon after losing them)
                     // are not a bottle.
-                    if (m_Known[p] && has == had + 1 && (now - m_PerkPaidAt[p]).TotalSeconds > PerkDrinkSeconds
+                    if (m_Known[p] && has > had && gameTime < SpawnPerkMs && (now - m_PerkPaidAt[p]).TotalSeconds > PerkDrinkSeconds)
+                        result.SpawnPerks = true;
+                    else if (m_Known[p] && has == had + 1 && (now - m_PerkPaidAt[p]).TotalSeconds > PerkDrinkSeconds
                         && (now - m_PerkLostAt[p]).TotalSeconds > PerkLossSeconds)
                         result.FreePerk = true;
                     m_PerkBits[p] = perks;

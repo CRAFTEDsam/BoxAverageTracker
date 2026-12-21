@@ -145,6 +145,7 @@
     <Compile Include="SpecialRoundSignals.cs" />
     <Compile Include="PickupWatcher.cs" />
     <Compile Include="ScorePopups.cs" />
+    <Compile Include="DropHud.cs" />
     <Compile Include="BoxCountPopups.cs" />
     <Compile Include="CyclePanelsUi.cs" />
     <Compile Include="PanelOptions.cs" />

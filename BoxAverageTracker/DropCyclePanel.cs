@@ -883,6 +883,15 @@ namespace BoxAverageTracker
         private DateTime m_LastGeorgeDm = DateTime.MinValue;
         public bool EveryoneHasAllPerks { get; set; }
 
+        // George's Wunderwaffe picked up (its perk bottle, if one came, is
+        // accounted for: a Death Machine soon after isn't George's).
+        public void NoteGeorgeWaffe()
+        {
+            m_FreePerkClaimed = true;
+            m_LastGeorgeDm = DateTime.UtcNow;
+            LastEvent = "George's Wunderwaffe (not from the cycle)";
+        }
+
         public void NoteFreePerk(string mapId)
         {
             var now = DateTime.UtcNow;
@@ -913,6 +922,10 @@ namespace BoxAverageTracker
         {
             if (powerup == "minigun") m_DeathMachineSeen = true;
             var now = DateTime.UtcNow;
+            // A Fire Sale before the box ever moved: only the strat tester mod
+            // allows that; from then on Fire Sale isn't held back.
+            if (powerup == "fire_sale" && !StratTester && box != null && !box.EverMoved && box.WatchedFromStart)
+                StratTester = true;
             if (round > 0) Cycle.CurrentRound = round;
 
             // Drops that aren't from the cycle, by where they are: the player

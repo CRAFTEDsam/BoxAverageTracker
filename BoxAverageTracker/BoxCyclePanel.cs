@@ -455,6 +455,7 @@ namespace BoxAverageTracker
         private readonly SpecialRoundSignals m_SpecialSignals = new SpecialRoundSignals();
         private readonly PickupWatcher m_Pickups = new PickupWatcher();
         private readonly ScorePopups m_Popups = new ScorePopups();
+        private readonly DropHud m_DropHud = new DropHud();
 
         private void UpdatePickups(string mapId, int time)
         {
@@ -466,6 +467,15 @@ namespace BoxAverageTracker
                 m_Drops.NotePerk(r.AnyPerk, m_Round);
                 m_Drops.EveryoneHasAllPerks = r.EveryoneHasAllPerks;
                 if (r.FreePerk) { TrackerLog("free perk"); m_Drops.NoteFreePerk(mapId); m_DropCycleShown = null; }
+                if (r.SpawnPerks && !m_Drops.PowerOn) { TrackerLog("perks at spawn: strat tester, power on"); m_Drops.NotePowerOn(m_Round, false); m_DropCycleShown = null; }
+                // Drops picked up, from the screen (DropHud).
+                foreach (string drop in m_DropHud.Tick(mapId, time, m_Popups.New))
+                {
+                    TrackerLog("drop " + drop);
+                    if (drop == "tesla") m_Drops.NoteGeorgeWaffe();
+                    else m_Drops.OnPickup(drop, mapId, m_Round, m_BoxCycle);
+                    m_DropCycleShown = null;
+                }
                 if (r.QuickRevive) m_Drops.NoteQuickRevive(true);
             }
             if (!r.PowerOn && !r.MaxAmmo && !r.PerkBought) return;
@@ -551,6 +561,7 @@ namespace BoxAverageTracker
             m_MoonOnNml = null;
             m_Pickups.Reset();
             m_Popups.Reset();
+            m_DropHud.Reset();
             m_SpecialRoundSeen = -1;
             m_SpecialSignalOn = false;
             m_RoundStartedFor = -1;
