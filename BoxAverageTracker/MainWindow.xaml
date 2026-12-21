@@ -96,6 +96,7 @@
 			<local:FlowColumns x:Name="Flow" Margin="28,20,28,16" ColumnWidth="384" Gap="48">
 	<local:FlowColumns.Resources>
 		<ItemsPanelTemplate x:Key="ChipPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+		<ItemsPanelTemplate x:Key="ChipRowPanel"><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
 		<DataTemplate x:Key="ChipTemplate">
 			<Border Background="{Binding Background}" CornerRadius="6" VerticalAlignment="Center" HorizontalAlignment="Left"
 				MouseLeftButtonDown="DropChipClick" ToolTip="{Binding Tip}" Opacity="{Binding Opacity}">
@@ -453,6 +454,7 @@
 			</ItemsControl>
 		</StackPanel>
 	</StackPanel>
+	<Border Visibility="{Binding IsBo1, Converter={StaticResource BoolToVis}}"><!-- BO1 only: Black Ops 2 shows the box stats alone -->
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowBoxCycle, Converter={StaticResource BoolToVis}}">
 		<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
 		<Grid>
@@ -466,6 +468,8 @@
 			<ItemsControl ItemsSource="{Binding BoxLocks}" ItemTemplate="{StaticResource LockTemplate}" Margin="0,2,0,0" Visibility="{Binding ShowBoxLocks, Converter={StaticResource BoolToVis}}"/>
 		</Border>
 	</StackPanel>
+	</Border>
+	<Border Visibility="{Binding IsBo1, Converter={StaticResource BoolToVis}}"><!-- BO1 only: Black Ops 2 shows the box stats alone -->
 	<StackPanel Orientation="Vertical" Visibility="{Binding OptBoxHistory, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowBoxHistory, Converter={StaticResource BoolToVis}}">
 		<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
@@ -474,6 +478,8 @@
 		<ItemsControl ItemsSource="{Binding BoxHistoryEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource HistChipTemplate}"/>
 	</StackPanel>
 	</StackPanel>
+	</Border>
+	<Border Visibility="{Binding IsBo1, Converter={StaticResource BoolToVis}}"><!-- BO1 only: Black Ops 2 shows the box stats alone -->
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" >
 		<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
@@ -482,7 +488,10 @@
 			<TextBlock Text="{Binding DropTitle}" FontSize="17" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="{Binding CycleForeground, ElementName=BoxAverageTrackerWindow}" FontWeight="SemiBold" TextWrapping="Wrap"/>
 			<TextBlock FontWeight="SemiBold" Text="{Binding DropCount}" FontSize="13.5" FontFamily="{StaticResource NumFont}" Foreground="#8A9290" Grid.Column="2" VerticalAlignment="Bottom"/>
 		</Grid>
-		<ItemsControl ItemsSource="{Binding DropCycleEntries}" ItemsPanel="{StaticResource ChipPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
+		<!-- One line, never wrapping: if the icons are ever too wide they shrink to fit. -->
+		<Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+			<ItemsControl ItemsSource="{Binding DropCycleEntries}" ItemsPanel="{StaticResource ChipRowPanel}" ItemTemplate="{StaticResource ChipTemplate}"/>
+		</Viewbox>
 		<TextBlock Text="{Binding DropsWhileAsking}" FontSize="13.5" FontWeight="SemiBold" Foreground="#8A9290" TextWrapping="Wrap" Margin="0,4,0,0" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Visibility="{Binding DropsWhileAsking, Converter={StaticResource TextToVis}}"/>
 		<Border Background="#172A36" BorderBrush="#2F5E7A" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,8,0,0"
 			Visibility="{Binding ShockedMaxQuestion, Converter={StaticResource TextToVis}}">
@@ -519,6 +528,8 @@
 		</Border>
 	</StackPanel>
 	</StackPanel>
+	</Border>
+	<Border Visibility="{Binding IsBo1, Converter={StaticResource BoolToVis}}"><!-- BO1 only: Black Ops 2 shows the box stats alone -->
 	<StackPanel Orientation="Vertical" Visibility="{Binding OptDropHistory, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropHistory, Converter={StaticResource BoolToVis}}">
 		<Border Height="1" Background="#23282A" Margin="0,12,0,12"/>
@@ -537,6 +548,8 @@
 		</ItemsControl>
 	</StackPanel>
 	</StackPanel>
+	</Border>
+	<Border Visibility="{Binding IsBo1, Converter={StaticResource BoolToVis}}"><!-- BO1 only: Black Ops 2 shows the box stats alone -->
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowMoon, Converter={StaticResource BoolToVis}}">
 		<StackPanel Orientation="Vertical" Visibility="{Binding OptMoonRound, Converter={StaticResource BoolToVis}}">
@@ -622,6 +635,8 @@
 		</StackPanel>
 	</StackPanel>
 	</StackPanel>
+	</Border>
+	<Border Visibility="{Binding IsBo1, Converter={StaticResource BoolToVis}}"><!-- BO1 only: Black Ops 2 shows the box stats alone -->
 	<StackPanel Orientation="Vertical" Visibility="{Binding ShowDropCycle, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Vertical" Visibility="{Binding OptSpecial, Converter={StaticResource BoolToVis}}">
 		<StackPanel Orientation="Vertical" Visibility="{Binding ShowSpecial, Converter={StaticResource BoolToVis}}">
@@ -638,6 +653,8 @@
 		</StackPanel>
 	</StackPanel>
 	</StackPanel>
+	</Border>
+	<Border Visibility="{Binding IsBo1, Converter={StaticResource BoolToVis}}"><!-- BO1 only: Black Ops 2 shows the box stats alone -->
 	<WrapPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="{Binding OptLegend, Converter={StaticResource BoolToVis}}">
 	<StackPanel Orientation="Horizontal" Margin="0,0,12,4">
 		<Border Width="8" Height="8" CornerRadius="2" Background="#7BE08A" Margin="0,0,5,0" VerticalAlignment="Center"/>
@@ -656,6 +673,7 @@
 		<TextBlock FontWeight="SemiBold" Text="locked by a hack" FontSize="12.5" FontFamily="{Binding CycleFontFamily, ElementName=BoxAverageTrackerWindow}" Foreground="#8A9290" />
 	</StackPanel>
 	</WrapPanel>
+	</Border>
 			</local:FlowColumns>
 		</StackPanel>
 	</Viewbox>

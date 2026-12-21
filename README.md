@@ -2,7 +2,7 @@
 
 T5CT is an automatic tracker for Black Ops 1 Zombies (T5). It keeps Evelyn's mystery box stats and adds live **box cycle**, **drop cycle**, **special round** and **George max** tracking.
 
-It is a fork of [EvelynYuki/BoxAverageTracker](https://github.com/EvelynYuki/BoxAverageTracker). All of Evelyn's box stats are still here, Black Ops 2 support included.
+It is a fork of [EvelynYuki/BoxAverageTracker](https://github.com/EvelynYuki/BoxAverageTracker). All of Evelyn's box stats are still here, and Black Ops 2 still works for box stats (see [Black Ops 2](#black-ops-2)).
 
 > **Prerelease.** This build was rewritten so that it only reads memory a player could get from their own screen and stats. It is waiting for review before it's offered as a release for competitive runs. See [Competitive rules](#competitive-rules-b2wtf) and [Exactly what memory it reads](#exactly-what-memory-it-reads).
 
@@ -16,6 +16,7 @@ It is a fork of [EvelynYuki/BoxAverageTracker](https://github.com/EvelynYuki/Box
 
 - [How to use](#how-to-use)
 - [Features](#features)
+- [Black Ops 2](#black-ops-2)
 - [Competitive rules (b2.wtf)](#competitive-rules-b2wtf)
 - [Exactly what memory it reads](#exactly-what-memory-it-reads)
 - [What it never reads](#what-it-never-reads)
@@ -91,6 +92,7 @@ The cycle rebuilds itself after every fix.
   - A double drop starts a new cycle.
   - Fire Sale needs the box to have moved.
   - Death Machine needs the power on, or Quick Revive bought in solo.
+- **Icons on one line:** every drop icon stays on a single line. Without Carpenter the icons are larger; once a Carpenter drops, a smaller square Carpenter icon appears at the right end, centred on the same line.
 - **Carpenter:** the game skips Carpenter when fewer than 5 windows are fully torn down. The tracker doesn't read the windows, so it works it out from the drops you see.
   - Carpenter is left off the icon row until it drops. The other icons are larger and all fit on one line.
   - Once a Carpenter drops, a small square Carpenter icon appears at the end of the row.
@@ -168,6 +170,7 @@ It follows the same rule as the window: only drops someone picked up, and box sp
 
 - **Always on top** toggle (on by default).
 - The window fits any shape. Drag it tall and narrow, square, or short and wide like a stream banner, and the sections rearrange into columns.
+- **The window always hugs what it shows,** with the same border all round. When you let go after resizing, the spare width or height is trimmed off. With *Auto-fit window height* on, the width sets the height. The window never grows taller or wider than your screen; if the content would, the whole window shrinks to fit instead.
 - Auto-fit height, *Reset window size*, and a toggle for every section (*Cycle panel options (BO1)*).
 - **Never put the tracker over any part of the game's HUD on your recording.** The rules forbid covering HUD elements.
 
@@ -188,6 +191,21 @@ Partners can click the same fixes as the host. Only tracker data is sent over th
 ### Debug: HUD log (BO1, optional, off by default)
 
 Right-click → *Debug: log HUD, points and ammo (BO1)* writes a text log of the same allowed memory listed below, so bugs can be replayed and fixed. It reads nothing extra.
+
+---
+
+## Black Ops 2
+
+When the tracker finds Black Ops 2, it shows **only Evelyn's box stats**, in the T5CT layout:
+
+- the map, the **Finish setup** button, the co-op link status and the update notice,
+- box hits, current box and current trade hits, total trades, best and worst trades, and the weapon averages.
+
+The box cycle, drop cycle, special rounds, George, Moon, drop and box history and the colour legend are Black Ops 1 only and are hidden. Box hits and trades are counted the same way as Evelyn's tracker always has for Black Ops 2.
+
+**The co-op link works for Black Ops 2:** a partner's tracker shows the host's box stats live, and switches to the Black Ops 2 layout because the host is on Black Ops 2.
+
+The [memory list below](#exactly-what-memory-it-reads) is for Black Ops 1. For Black Ops 2 the tracker reads only what Evelyn's original BoxAverageTracker reads: the map, game type and start location, whether you're in a game, game time, and each player's points, kills, downs, revives, weapons and ammo.
 
 ---
 

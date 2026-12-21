@@ -195,3 +195,6 @@ Especially useful notes to write down during a game:
 - [ ] **Debug HUD log:** now logs only your position (POS line), not the rest of your client data.
 - [ ] **Special rounds, 3-round gap:** no special round is recorded by the tracker in the 3 rounds after the last one (TRACKER line "special round signal ... ignored").
 - [ ] **Five, false thief round:** a round the tracker marked as a thief round that ends with more than one kill is taken back off at the round's end, and any Max Ammo / Fire Sale it took as the thief's goes back into the cycle.
+- [ ] **Drop icons on one line (Five, CotD, Ascension...):** after a Carpenter, the small Carpenter icon is at the right end of the same line, centred, never on a new line.
+- [ ] **Window size:** drag an edge and let go: the window trims to the content with an even border. It never stretches to the bottom of the screen (try dragging the bottom edge to the screen edge too).
+- [ ] **Black Ops 2:** only the header (map, Finish setup, link) and the box stats show. Co-op link: the partner sees the host's box stats and the BO2 layout.

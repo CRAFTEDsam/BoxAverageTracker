@@ -432,6 +432,7 @@ namespace BoxAverageTracker
             Dispatcher.Invoke(() =>
             {
                 Add(sb, "map", SelectedMap);
+                Add(sb, "game_bo1", IsBo1 ? "1" : "0");
                 Add(sb, "box_hits", BoxHitsCount.ToString(CultureInfo.InvariantCulture));
                 Add(sb, "setup_finished", (bool)GetValue(SetupFinishedProperty) ? "1" : "0");
                 Add(sb, "current_box", CurrentBoxHitsCount.ToString(CultureInfo.InvariantCulture));
@@ -608,6 +609,7 @@ namespace BoxAverageTracker
             {
                 var backup = m_LinkLocalBackup;
                 m_LinkLocalBackup = null;
+                IsBo1 = m_OwnGameIsBo1;
                 if (backup == null) return;
 
                 BoxHitsCount = (int)backup["box_hits"];
@@ -631,6 +633,7 @@ namespace BoxAverageTracker
             {
                 if (!m_LinkReceiving) return;
 
+                if (values.ContainsKey("game_bo1")) IsBo1 = Str("game_bo1") == "1";
                 BoxHitsCount = Int("box_hits");
                 if (values.ContainsKey("setup_finished")) SetValue(SetupFinishedProperty, Str("setup_finished") == "1");
                 CurrentBoxHitsCount = Int("current_box");

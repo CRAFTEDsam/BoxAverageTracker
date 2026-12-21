@@ -104,15 +104,17 @@ namespace BoxAverageTracker
             ListMaps.SizeChanged += (s, e) => FitWindowHeight();
             SizeChanged += (s, e) =>
             {
-                if (e.HeightChanged && AutoFitHeight && m_FittedHeight > 0
-                    && Math.Abs(ActualHeight - m_FittedHeight) > 2
-                    && System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
-                {
-                    AutoFitHeight = false; // the player is sizing it by hand
-                }
-                if (e.WidthChanged) FitWindowHeight();
                 if (Flow != null) Flow.TargetSize = new Size(ActualWidth, ActualHeight);
+                // While the player drags an edge the window is left alone
+                // (setting its size mid-drag fights Windows); it is fitted
+                // when they let go. Any other change (Windows snapping it to
+                // the screen's height, a DPI change) is fitted straight away.
+                if (!m_InSizeMove && !m_Fitting)
+                    Dispatcher.BeginInvoke(new Action(FitWindowHeight), System.Windows.Threading.DispatcherPriority.Background);
             };
+            var helper = new System.Windows.Interop.WindowInteropHelper(this);
+            if (helper.Handle != IntPtr.Zero) System.Windows.Interop.HwndSource.FromHwnd(helper.Handle)?.AddHook(SizeMoveHook);
+            else SourceInitialized += (s, e) => System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)?.AddHook(SizeMoveHook);
 
             // The design is laid out at a fixed size (384 wide inside its
             // padding); the window's width zooms it.
@@ -135,21 +137,70 @@ namespace BoxAverageTracker
             Flow.TargetSize = new Size(Math.Max(1, ActualWidth), Math.Max(1, ActualHeight));
         }
 
+        private bool m_InSizeMove;
+        private double m_DragStartHeight;
+
+        // Windows' own messages for the start and end of a drag (moving or
+        // sizing the window).
+        private IntPtr SizeMoveHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            const int WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
+            if (msg == WM_ENTERSIZEMOVE)
+            {
+                m_InSizeMove = true;
+                m_DragStartHeight = ActualHeight;
+            }
+            else if (msg == WM_EXITSIZEMOVE)
+            {
+                m_InSizeMove = false;
+                // The player dragged the top or bottom edge: they're sizing
+                // it by hand (columns to suit the shape).
+                if (AutoFitHeight && Math.Abs(ActualHeight - m_DragStartHeight) > 2) AutoFitHeight = false;
+                Dispatcher.BeginInvoke(new Action(FitWindowHeight), System.Windows.Threading.DispatcherPriority.Background);
+            }
+            return IntPtr.Zero;
+        }
+
+        // The window always hugs what it shows, with the same border all
+        // round: with auto-fit, the width sets the height; sized by hand, the
+        // content is scaled as large as the window allows and the spare
+        // width or height is trimmed off. Never taller or wider than the
+        // screen it's on (then the other side shrinks to match).
         private void FitWindowHeight()
         {
-            if (!AutoFitHeight || m_Fitting) return;
+            if (m_Fitting || m_InSizeMove || WindowState != WindowState.Normal) return;
             double naturalWidth = ListMaps.ActualWidth, naturalHeight = ListMaps.ActualHeight;
-            if (naturalWidth < 1 || naturalHeight < 1 || ActualWidth < 20) return;
+            if (naturalWidth < 1 || naturalHeight < 1 || ActualWidth < 20 || ActualHeight < 20) return;
 
-            const double margin = 0;
-            double scale = (ActualWidth - margin) / naturalWidth;
-            int height = (int)Math.Ceiling(naturalHeight * scale + margin);
-            if (Math.Abs(TotalHeight - height) <= 1) return;
+            double scale = AutoFitHeight ? ActualWidth / naturalWidth
+                : Math.Min(ActualWidth / naturalWidth, ActualHeight / naturalHeight);
+            Rect screen = ScreenWorkArea();
+            if (screen.Height > 100 && naturalHeight * scale > screen.Height) scale = screen.Height / naturalHeight;
+            if (screen.Width > 100 && naturalWidth * scale > screen.Width) scale = screen.Width / naturalWidth;
+            int width = (int)Math.Round(naturalWidth * scale), height = (int)Math.Ceiling(naturalHeight * scale);
+            if (Math.Abs(ActualWidth - width) <= 1 && Math.Abs(ActualHeight - height) <= 1) return;
 
             m_Fitting = true;
             m_FittedHeight = height;
+            TotalWidth = width;
             TotalHeight = height;
             m_Fitting = false;
+        }
+
+        // The work area (screen minus taskbar) of the monitor the window is
+        // on, in WPF units.
+        private Rect ScreenWorkArea()
+        {
+            try
+            {
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                if (hwnd == IntPtr.Zero) return SystemParameters.WorkArea;
+                var r = System.Windows.Forms.Screen.FromHandle(hwnd).WorkingArea;
+                var source = PresentationSource.FromVisual(this);
+                var m = source?.CompositionTarget?.TransformFromDevice ?? System.Windows.Media.Matrix.Identity;
+                return new Rect(m.Transform(new System.Windows.Point(r.Left, r.Top)), m.Transform(new System.Windows.Point(r.Right, r.Bottom)));
+            }
+            catch { return SystemParameters.WorkArea; }
         }
 
         private void ResetWindowSizeClick(object sender, RoutedEventArgs e)

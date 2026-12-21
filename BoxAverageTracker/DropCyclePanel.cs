@@ -2416,7 +2416,9 @@ namespace BoxAverageTracker
         // The drop chips on one line: Carpenter only once one has dropped this
         // cycle, as a small icon at the end; the others share the line,
         // larger with fewer of them.
-        private const double DropLineWidth = 384, ChipExtra = 20, SmallCarpenter = 18;
+        // ChipExtra: padding, border and gap around an icon; a few pixels
+        // spare for layout rounding.
+        private const double DropLineWidth = 384 - 6, ChipExtra = 20, SmallCarpenter = 26;
         private static string DropPowerupOf(string pretty)
         {
             foreach (var p in new[] { "full_ammo", "insta_kill", "double_points", "nuke", "carpenter", "fire_sale", "minigun" })

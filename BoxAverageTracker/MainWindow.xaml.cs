@@ -633,6 +633,16 @@ namespace BoxAverageTracker
             set => Dispatcher.Invoke(() => SetValue(AutoDisplayProperty, value));
         }
 
+        // False while the game is Black Ops 2: the window shows the box stats
+        // and the header (Finish setup, co-op link) only.
+        public static DependencyProperty IsBo1Property = DependencyProperty.Register("IsBo1", typeof(bool), typeof(MainWindow), new PropertyMetadata(true));
+        public bool IsBo1
+        {
+            get => (bool)GetValue(IsBo1Property);
+            set => SetValue(IsBo1Property, value);
+        }
+        private bool m_OwnGameIsBo1 = true;
+
         public int TotalHeight
         {
             get => (int)GetValue(TotalHeightProperty);
@@ -790,6 +800,11 @@ namespace BoxAverageTracker
                 int prevGreenRevives = game.GreenRevives;
 
                 InitializeInventories();
+
+                // Black Ops 2: only the box stats (and the co-op link) are shown;
+                // the cycle panels are BO1 only. A partner shows their host's game.
+                bool bo1 = !(game is T6);
+                Dispatcher.Invoke(() => { m_OwnGameIsBo1 = bo1; if (!m_LinkReceiving) IsBo1 = bo1; });
 
                 while (BoxTracker.m_BlackOpsProcess != null && !BoxTracker.m_BlackOpsProcess.HasExited)
                 {
