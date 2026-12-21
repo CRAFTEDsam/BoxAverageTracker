@@ -30,7 +30,7 @@ namespace BoxAverageTracker
         private class Icon { public bool On; public int OnSince, OffSince = -100000, LastOff = -100000; public bool Counted; }
         private readonly Dictionary<int, Icon> m_Icons = new Dictionary<int, Icon>();
         private readonly Dictionary<string, int> m_LastPickup = new Dictionary<string, int>();
-        private int m_DoublePointsAt = -100000;
+        private int m_DoublePointsAt = -100000, m_DoublePointsIconAt = -100000;
         private bool m_First = true;
 
         // George's Wunderwaffe on Call of the Dead (tesla_gun_powerup_zm):
@@ -42,7 +42,7 @@ namespace BoxAverageTracker
         {
             m_Icons.Clear();
             m_LastPickup.Clear();
-            m_DoublePointsAt = -100000;
+            m_DoublePointsAt = m_DoublePointsIconAt = -100000;
             m_WeaponIconAt = -1;
             m_First = true;
         }
@@ -67,6 +67,7 @@ namespace BoxAverageTracker
                 if (!IconAt.TryGetValue((int)Math.Round(x), out string kind)) continue;
                 seen.Add(i);
                 bool on = block[o + OffsetAlpha] > 0;
+                if (on && kind == "double_points") m_DoublePointsIconAt = time;
                 if (!m_Icons.TryGetValue(i, out Icon icon))
                 {
                     // The icons wait off-screen until first used: the first
@@ -105,11 +106,16 @@ namespace BoxAverageTracker
 
             // Carpenter and Nuke from the points they give (every player gets
             // them: one is enough).
-            bool doubled = DoublePointsOn(time);
+            // Double Points on: picked up in the last 30 s, or its icon on
+            // screen now or flashing a moment ago (also when the tracker
+            // started after it was picked up).
+            bool doubled = DoublePointsOn(time) || time - m_DoublePointsIconAt <= 1000;
             foreach (int v in popups ?? new List<int>())
             {
-                if (v == (doubled ? 400 : 200)) Add(found, "carpenter", time, mapId);
-                else if (v == (doubled ? 800 : 400)) Add(found, "nuke", time, mapId);
+                // 800: only a Nuke with Double Points gives that.
+                if (v == 800) Add(found, "nuke", time, mapId);
+                else if (v == 400) Add(found, doubled ? "carpenter" : "nuke", time, mapId);
+                else if (v == 200 && !doubled) Add(found, "carpenter", time, mapId);
             }
             m_First = false;
             return found;

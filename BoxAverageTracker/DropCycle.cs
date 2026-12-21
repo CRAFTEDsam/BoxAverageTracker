@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -492,6 +492,19 @@ namespace BoxAverageTracker
         // counted event that came after it. A drop noticed late (picked up
         // after a later drop was seen) goes back to its place in the order,
         // so it isn't read as a double drop.
+        // The last drop counted at or after this time (its powerup and time).
+        public bool LastDropSince(DateTime since, out string powerup, out DateTime time)
+        {
+            for (int i = m_Events.Count - 1; i >= 0; i--)
+            {
+                var e = m_Events[i];
+                if (e.Time == DateTime.MinValue || e.Time < since) break;
+                if (e.Kind == EventKind.Drop || e.Kind == EventKind.Possible) { powerup = e.Powerup; time = e.Time; return true; }
+            }
+            powerup = null; time = DateTime.MinValue;
+            return false;
+        }
+
         public int IndexForTime(DateTime spawned)
         {
             int i = m_Events.Count;

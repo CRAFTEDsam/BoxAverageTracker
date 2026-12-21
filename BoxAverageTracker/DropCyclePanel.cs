@@ -875,6 +875,7 @@ namespace BoxAverageTracker
         // with every player already on every perk the bottle gives nothing,
         // so then it asks.
         private const double GeorgeDropSeconds = 27.0;
+        private const double CarpenterLateSeconds = 30.0;
         // George drops one Death Machine (or Wunderwaffe) per death, so one free
         // perk accounts for one Death Machine: a second one near it is the cycle's.
         private DateTime m_LastFreePerk = DateTime.MinValue;
@@ -989,6 +990,16 @@ namespace BoxAverageTracker
                     LastEvent = "Max Ammo: George max or cycle max?";
                     return;
                 }
+            }
+
+            // Carpenter's points only come once every board is rebuilt
+            // (seconds later), so it's seen late: with another drop counted in
+            // the meantime, ask which came first.
+            if (powerup == "carpenter" && Cycle.LastDropSince(now.AddSeconds(-CarpenterLateSeconds), out string other, out DateTime otherAt) && other != "carpenter")
+            {
+                ShockedMaxQuestions.Add(new ShockedMaxQuestion { Spawned = now, Round = round, Allowed = allowed, Reason = "picked up before or after " + Pretty(other) + "?", Powerup = "carpenter", OtherTime = otherAt });
+                LastEvent = "Carpenter: before or after " + Pretty(other) + "?";
+                return;
             }
 
             Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _);
@@ -1141,7 +1152,7 @@ namespace BoxAverageTracker
         // Shocked-zombie Max Ammos waiting for the player's answer.
         // Reason: "from a shocked zombie". Spawned: when it dropped, so a "Cycle max" answer goes back to its
         // place in the order; Allowed: what could drop when it spawned.
-        public class ShockedMaxQuestion { public DateTime Spawned; public int Round; public int[] Allowed; public string Reason; public string Powerup = "full_ammo"; }
+        public class ShockedMaxQuestion { public DateTime Spawned; public int Round; public int[] Allowed; public string Reason; public string Powerup = "full_ammo"; public DateTime OtherTime; }
         public readonly List<ShockedMaxQuestion> ShockedMaxQuestions = new List<ShockedMaxQuestion>();
         // Call of the Dead: drops counted while a question is open, in order.
         // The icons wait for the answer; these are listed under them.
@@ -1159,6 +1170,16 @@ namespace BoxAverageTracker
             var q = ShockedMaxQuestions[0];
             ShockedMaxQuestions.RemoveAt(0);
             if (ShockedMaxQuestions.Count == 0) DropsWhileAsking.Clear();
+            if (q.Powerup == "carpenter")
+            {
+                // First button: picked up before the other drop.
+                var at = george ? q.OtherTime.AddMilliseconds(-1) : q.Spawned;
+                Cycle.OnDropAt("carpenter", q.Allowed, q.Round, at, out bool usedCarp, out _);
+                if (usedCarp) m_DropsSinceReset++;
+                CarpenterListed = true;
+                LastEvent = "Carpenter counted " + (george ? "before" : "after") + " the drop before it";
+                return;
+            }
             if (q.Powerup == "minigun")
             {
                 if (george)
@@ -1868,11 +1889,24 @@ namespace BoxAverageTracker
         public static DependencyProperty QuestionGeorgeTextProperty = DependencyProperty.Register("QuestionGeorgeText", typeof(string), typeof(MainWindow), new PropertyMetadata("George max"));
         public static DependencyProperty QuestionCycleTextProperty = DependencyProperty.Register("QuestionCycleText", typeof(string), typeof(MainWindow), new PropertyMetadata("Cycle max"));
 
-        private void SetQuestionButtons(bool deathMachine)
+        // The two answers, by what the question is about.
+        private static void QuestionButtonTexts(string kind, out string first, out string second)
         {
-            string g = deathMachine ? "George's" : "George max", c = deathMachine ? "Cycle drop" : "Cycle max";
+            switch (kind)
+            {
+                case "minigun": first = "George's"; second = "Cycle drop"; break;
+                case "carpenter": first = "Before"; second = "After"; break;
+                default: first = "George max"; second = "Cycle max"; break;
+            }
+        }
+
+        private void SetQuestionButtons(string kind)
+        {
+            QuestionButtonTexts(kind, out string g, out string c);
+            m_QuestionKind = kind;
             Dispatcher.BeginInvoke(new Action(() => { SetValue(QuestionGeorgeTextProperty, g); SetValue(QuestionCycleTextProperty, c); }));
         }
+        private string m_QuestionKind = "full_ammo";
 
         // Answer to "George max or cycle max?" for a shocked-zombie Max Ammo.
         private void ShockedMaxGeorgeClick(object sender, RoutedEventArgs e) => AnswerShockedMax(true);
@@ -2076,10 +2110,10 @@ namespace BoxAverageTracker
                 m_FrozenDropTitle = dropTitle;
                 m_FrozenDropStatus = status;
             }
-            bool dmQuestion = questions.Count > 0 && questions[0].Powerup == "minigun";
+            string qkind = questions.Count > 0 ? questions[0].Powerup : "full_ammo";
             string question = questions.Count == 0 ? ""
-                : (dmQuestion ? "Death Machine " : "Max Ammo ") + questions[0].Reason + " (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
-            SetQuestionButtons(dmQuestion);
+                : Pretty(qkind) + " " + questions[0].Reason + " (round " + questions[0].Round + ")" + (questions.Count > 1 ? " · " + (questions.Count - 1) + " more after this" : "");
+            SetQuestionButtons(qkind);
 
             string signature = status + "|" + last + "|" + dropCount + "|" + george + "|" + question + "|" + whileAsking + "|" + dropTitle + "|" + moon + teleported + moonDrops + "|" + string.Join(",", entries.Select(e => e.Name + ":" + StateCode(e)));
             if (signature == m_DropCycleShown)
@@ -2124,7 +2158,7 @@ namespace BoxAverageTracker
             add("drop_cycle.last", (string)GetValue(DropCycleLastProperty));
             add("drop_cycle.george", (string)GetValue(DropCycleGeorgeProperty));
             add("drop_cycle.question", (string)GetValue(ShockedMaxQuestionProperty));
-            add("drop_cycle.question_dm", (string)GetValue(QuestionGeorgeTextProperty) == "George's" ? "1" : "0");
+            add("drop_cycle.question_kind", m_QuestionKind);
             add("drop_cycle.pool", m_LinkPool);
             add("ui.george_adjust", ((ObservableCollection<StatRow>)GetValue(SpecialRowsProperty)).Any(r => r.Adjustable) ? "1" : "0");
             add("hist.drops", EncodeDropHistory((ObservableCollection<HistoryRow>)GetValue(DropHistoryRowsProperty)));
@@ -2152,9 +2186,9 @@ namespace BoxAverageTracker
             SetValue(DropCycleLastProperty, values.TryGetValue("drop_cycle.last", out string last) ? last : "");
             SetValue(DropCycleGeorgeProperty, values.TryGetValue("drop_cycle.george", out string george) ? george : "");
             SetValue(ShockedMaxQuestionProperty, values.TryGetValue("drop_cycle.question", out string question) ? question : "");
-            bool qdm = values.TryGetValue("drop_cycle.question_dm", out string qd) && qd == "1";
-            SetValue(QuestionGeorgeTextProperty, qdm ? "George's" : "George max");
-            SetValue(QuestionCycleTextProperty, qdm ? "Cycle drop" : "Cycle max");
+            QuestionButtonTexts(values.TryGetValue("drop_cycle.question_kind", out string qk) ? qk : "full_ammo", out string qg, out string qc);
+            SetValue(QuestionGeorgeTextProperty, qg);
+            SetValue(QuestionCycleTextProperty, qc);
             m_LinkPool = values.TryGetValue("drop_cycle.pool", out string pool) ? pool : "";
             m_LinkGeorgeAdjust = values.TryGetValue("ui.george_adjust", out string ga) && ga == "1";
             SetValue(DropHistoryRowsProperty, new ObservableCollection<HistoryRow>(DecodeDropHistory(values.TryGetValue("hist.drops", out string hd) ? hd : "")));
