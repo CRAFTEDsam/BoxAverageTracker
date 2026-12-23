@@ -104,13 +104,16 @@ namespace BoxAverageTracker
             ListMaps.SizeChanged += (s, e) => FitWindowHeight();
             SizeChanged += (s, e) =>
             {
-                if (Flow != null) Flow.TargetSize = new Size(ActualWidth, ActualHeight);
-                // While the player drags an edge the window is left alone
-                // (setting its size mid-drag fights Windows); it is fitted
-                // when they let go. Any other change (Windows snapping it to
-                // the screen's height, a DPI change) is fitted straight away.
-                if (!m_InSizeMove && !m_Fitting)
-                    Dispatcher.BeginInvoke(new Action(FitWindowHeight), System.Windows.Threading.DispatcherPriority.Background);
+                // While the player drags an edge the columns follow the
+                // shape, but the window is left alone (setting its size
+                // mid-drag fights Windows); it is fitted when they let go.
+                if (m_InSizeMove) { if (Flow != null) Flow.TargetSize = new Size(ActualWidth, ActualHeight); return; }
+                // The tracker's own fit: nothing to do.
+                if (m_Fitting || (Math.Abs(ActualWidth - m_FitWidth) <= 1 && Math.Abs(ActualHeight - m_FitHeight) <= 1)) return;
+                // Any other change (the size loaded at start, Windows snapping
+                // it to the screen's height, a DPI change) counts as the
+                // player's size.
+                Dispatcher.BeginInvoke(new Action(TakePlayerSize), System.Windows.Threading.DispatcherPriority.Background);
             };
             var helper = new System.Windows.Interop.WindowInteropHelper(this);
             if (helper.Handle != IntPtr.Zero) System.Windows.Interop.HwndSource.FromHwnd(helper.Handle)?.AddHook(SizeMoveHook);
@@ -135,6 +138,22 @@ namespace BoxAverageTracker
             Flow.ColumnWidth = classic ? double.NaN : 384.0;
             Flow.MaxColumns = classic || AutoFitHeight ? 1 : 6;
             Flow.TargetSize = new Size(Math.Max(1, ActualWidth), Math.Max(1, ActualHeight));
+            m_PlayerScale = 0;
+        }
+
+        // The zoom the player chose by sizing the window (0 = take it from
+        // the window at the next fit). Content changes keep this zoom: the
+        // window grows or shrinks around them, so it can't creep smaller.
+        private double m_PlayerScale;
+        private int m_FitWidth = -1, m_FitHeight = -1;
+
+        private void TakePlayerSize()
+        {
+            if (WindowState != WindowState.Normal || m_InSizeMove) return;
+            if (Flow != null) Flow.TargetSize = new Size(Math.Max(1, ActualWidth), Math.Max(1, ActualHeight));
+            m_PlayerScale = 0;
+            // After the columns have settled for the new shape.
+            Dispatcher.BeginInvoke(new Action(FitWindowHeight), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         private bool m_InSizeMove;
@@ -156,34 +175,41 @@ namespace BoxAverageTracker
                 // The player dragged the top or bottom edge: they're sizing
                 // it by hand (columns to suit the shape).
                 if (AutoFitHeight && Math.Abs(ActualHeight - m_DragStartHeight) > 2) AutoFitHeight = false;
-                Dispatcher.BeginInvoke(new Action(FitWindowHeight), System.Windows.Threading.DispatcherPriority.Background);
+                Dispatcher.BeginInvoke(new Action(TakePlayerSize), System.Windows.Threading.DispatcherPriority.Background);
             }
             return IntPtr.Zero;
         }
 
         // The window always hugs what it shows, with the same border all
-        // round: with auto-fit, the width sets the height; sized by hand, the
-        // content is scaled as large as the window allows and the spare
-        // width or height is trimmed off. Never taller or wider than the
-        // screen it's on (then the other side shrinks to match).
+        // round, at the zoom the player chose when they last sized it: with
+        // auto-fit, from the width; sized by hand, the content as large as
+        // their window allowed (the spare width or height trimmed off).
+        // New box spots or drops then only grow or shrink the window around
+        // the content. Never taller or wider than the screen it's on (then
+        // it zooms out to fit, for as long as that lasts).
         private void FitWindowHeight()
         {
             if (m_Fitting || m_InSizeMove || WindowState != WindowState.Normal) return;
             double naturalWidth = ListMaps.ActualWidth, naturalHeight = ListMaps.ActualHeight;
             if (naturalWidth < 1 || naturalHeight < 1 || ActualWidth < 20 || ActualHeight < 20) return;
 
-            double scale = AutoFitHeight ? ActualWidth / naturalWidth
-                : Math.Min(ActualWidth / naturalWidth, ActualHeight / naturalHeight);
+            if (m_PlayerScale <= 0)
+                m_PlayerScale = AutoFitHeight ? ActualWidth / naturalWidth
+                    : Math.Min(ActualWidth / naturalWidth, ActualHeight / naturalHeight);
+            double scale = m_PlayerScale;
             Rect screen = ScreenWorkArea();
             if (screen.Height > 100 && naturalHeight * scale > screen.Height) scale = screen.Height / naturalHeight;
             if (screen.Width > 100 && naturalWidth * scale > screen.Width) scale = screen.Width / naturalWidth;
             int width = (int)Math.Round(naturalWidth * scale), height = (int)Math.Ceiling(naturalHeight * scale);
             if (Math.Abs(ActualWidth - width) <= 1 && Math.Abs(ActualHeight - height) <= 1) return;
 
+            // Only the side that changed (one resize, not two: less flicker).
             m_Fitting = true;
             m_FittedHeight = height;
-            TotalWidth = width;
-            TotalHeight = height;
+            m_FitWidth = width;
+            m_FitHeight = height;
+            if (Math.Abs(TotalWidth - width) > 1) TotalWidth = width;
+            if (Math.Abs(TotalHeight - height) > 1) TotalHeight = height;
             m_Fitting = false;
         }
 
@@ -208,7 +234,7 @@ namespace BoxAverageTracker
             TotalWidth = DefaultWindowWidth;
             TotalHeight = DefaultWindowHeight;
             AutoFitHeight = true;
-            Dispatcher.BeginInvoke(new Action(FitWindowHeight), System.Windows.Threading.DispatcherPriority.Loaded);
+            Dispatcher.BeginInvoke(new Action(TakePlayerSize), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
         // ------------------------------------------------------------------

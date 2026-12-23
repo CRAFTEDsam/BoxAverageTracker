@@ -114,7 +114,8 @@ The cycle rebuilds itself after every fix.
     - Optional question: right-click → *Ask George's or cycle Death Machine*. It's off by default. If you answer "George's" for one Death Machine, any others count as cycle drops.
   - **Call of the Dead:** the Easter egg Wunderwaffe.
   - **Always out:** perk bottles and bonus points never count.
-- **Corrects itself** when drops stop lining up, for example after a missed drop. Carpenters are never used for this (see above).
+- **When a drop doesn't fit,** the tracker doesn't throw the cycle away. It keeps every way the drops can still fit: one or two drops nobody saw (allowed then the same as now, so a missed drop can't be anything), one counted drop that wasn't really a cycle drop, or the new cycle having started a few drops earlier than it looked. The next drops narrow it down. Only if nothing fits does it start over from that drop. Carpenters are never used for this (see above).
+- **Drops left on the ground from the last round:** a drop stays on the ground for 26.5 seconds, so one picked up in the first 26.5 seconds of a round (or after a Moon teleport) may be from before. It's not counted toward the new round's 4-drop limit.
 
 ### George maxes (Call of the Dead)
 
@@ -170,7 +171,7 @@ It follows the same rule as the window: only drops someone picked up, and box sp
 
 - **Always on top** toggle (on by default).
 - The window fits any shape. Drag it tall and narrow, square, or short and wide like a stream banner, and the sections rearrange into columns.
-- **The window always hugs what it shows,** with the same border all round. When you let go after resizing, the spare width or height is trimmed off. With *Auto-fit window height* on, the width sets the height. The window never grows taller or wider than your screen; if the content would, the whole window shrinks to fit instead.
+- **The window always hugs what it shows,** with the same border all round, at the size you chose. When you let go after resizing, the spare width or height is trimmed off. When new box spots or drops change what's shown, the window grows or shrinks around them and keeps your size. With *Auto-fit window height* on, the width sets the height. The window never grows taller or wider than your screen; if the content would, it zooms out to fit for as long as that lasts.
 - Auto-fit height, *Reset window size*, and a toggle for every section (*Cycle panel options (BO1)*).
 - **Never put the tracker over any part of the game's HUD on your recording.** The rules forbid covering HUD elements.
 

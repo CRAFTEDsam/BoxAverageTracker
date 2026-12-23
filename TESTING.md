@@ -199,3 +199,6 @@ Especially useful notes to write down during a game:
 - [ ] **Window size:** drag an edge and let go: the window trims to the content with an even border. It never stretches to the bottom of the screen (try dragging the bottom edge to the screen edge too).
 - [ ] **Black Ops 2:** only the header (map, Finish setup, link) and the box stats show. Co-op link: the partner sees the host's box stats and the BO2 layout.
 - [ ] **Late Carpenter:** pick up a Carpenter, then another drop before its points come. Then a Carpenter in the next cycle: the cycle is right (no false "new cycle" from two Carpenters in a row).
+- [ ] **Window keeps its size:** play a while with new box spots and drops: the window doesn't creep smaller and doesn't flicker on updates.
+- [ ] **Drop that doesn't fit:** the cycle isn't wiped (status line "didn't fit: kept every way it could fit"); the next drops sort it out.
+- [ ] **Drop from last round:** leave a drop on the ground into the next round, then grab it (early rounds).

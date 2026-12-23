@@ -301,7 +301,7 @@ namespace BoxAverageTracker
                 // skips (carpenter, fire_sale, minigun): the others were
                 // allowed. Treating them as maybe-skipped too would let it
                 // explain anything and leave every chip green for good.
-                var unknown = m_Pool.Select(p => NeverSkipped.Contains(p) ? Allowed : Unknown).ToArray();
+                var unknown = UnseenAllowed(allowed);
                 var widened = new HashSet<int>();
                 for (int x = 0; x < m_Pool.Count; x++)
                 {
@@ -331,7 +331,17 @@ namespace BoxAverageTracker
             }
             if (next.Count == 0)
             {
+                // Still impossible. Before giving up on what was seen, find
+                // where it's off: keep every way it fits (two missed drops,
+                // one counted drop that wasn't real, or the new cycle having
+                // started a few drops earlier). The next drops narrow it down.
+                next = Recover(at, d, allowed);
+                if (next.Count > 0 && !m_Replaying) LastRecovery = "didn't fit: kept every way it could fit";
+            }
+            if (next.Count == 0)
+            {
                 // Still impossible: start over from this drop.
+                if (!m_Replaying) LastRecovery = "didn't fit at all: cycle started over";
                 int bit = 1 << d;
                 next.Add(bit == (1 << m_Pool.Count) - 1 ? 0 : bit);
                 m_State.OpenRounds.Clear();
@@ -339,9 +349,96 @@ namespace BoxAverageTracker
             }
             m_State.Cases = next;
             m_State.DropsSeen++;
-            m_State.LimitCount++;
+            // Picked up soon after the drop count reset (new round, Moon
+            // teleport): it may have spawned before it and lain on the ground
+            // since, so it may not be one of this round's drops. It isn't
+            // counted toward the limit (the limit only rules out what is sure).
+            if (!MaybeFromLastPeriod(at)) m_State.LimitCount++;
             ApplyRoundLimit();
             Resolve();
+        }
+
+        // A powerup stays on the ground 26.5 s (_zombiemode_powerups.gsc
+        // powerup_timeout: 15 s, then 11.5 s of blinking).
+        public const double PowerupGroundSeconds = 26.5;
+
+        private bool MaybeFromLastPeriod(int at)
+        {
+            if (at < 0 || at >= m_Events.Count) return false;
+            var drop = m_Events[at];
+            if (drop.Time == DateTime.MinValue) return false;
+            for (int i = at - 1; i >= 0; i--)
+            {
+                var e = m_Events[i];
+                if (e.Kind != EventKind.CountReset) continue;
+                if (e.Time == DateTime.MinValue) return false;
+                double since = (drop.Time - e.Time).TotalSeconds;
+                return since >= 0 && since < PowerupGroundSeconds;
+            }
+            return false; // no reset before it: the start of the game
+        }
+
+        // What the last drop that didn't fit did to the cycle (null: nothing).
+        public string LastRecovery { get; set; }
+
+        // A drop (pool entry d, event at index at) that fits no case and no
+        // single missed drop. Every way it can still fit:
+        //  a) two drops nobody saw before it,
+        //  b) one of the drops just before it wasn't really a cycle drop,
+        //  c) the new cycle started at one of the drops just before it (a
+        //     drop missed at the end of the last cycle hid the reshuffle).
+        private HashSet<int> Recover(int at, int d, int[] allowed)
+        {
+            var result = new HashSet<int>();
+            var unknown = UnseenAllowed(allowed);
+            var once = new HashSet<int>();
+            for (int x = 0; x < m_Pool.Count; x++) once.UnionWith(Step(m_State.Cases, x, unknown));
+            var twice = new HashSet<int>();
+            for (int x = 0; x < m_Pool.Count; x++) twice.UnionWith(Step(once, x, unknown));
+            result.UnionWith(Step(twice, d, allowed));
+
+            var states = m_History.ToArray(); // [0] = before this drop, [p] = before the p-th drop before it
+            var between = new List<Event>();   // the plain drops just before it, oldest first
+            for (int i = at - 1; i >= 0 && between.Count < m_Pool.Count + 2; i--)
+            {
+                var e = m_Events[i];
+                if (e.Kind == EventKind.CountReset) continue; // a new round: doesn't change the cycle
+                if (e.Kind != EventKind.Drop) break;
+                between.Insert(0, e);
+            }
+            for (int p = 1; p <= between.Count && p < states.Length; p++)
+            {
+                var cases = new HashSet<int>(states[p].Cases);
+                for (int j = between.Count - p + 1; j < between.Count && cases.Count > 0; j++) cases = StepEvent(cases, between[j]);
+                if (cases.Count > 0) result.UnionWith(Step(cases, d, allowed));
+            }
+            var fresh = new HashSet<int>(m_State.Cases.Select(k => k & ~UsedMask));
+            for (int start = between.Count - 1; start >= 0; start--)
+            {
+                var cases = new HashSet<int>(fresh);
+                for (int j = start; j < between.Count && cases.Count > 0; j++) cases = StepEvent(cases, between[j]);
+                if (cases.Count > 0) result.UnionWith(Step(cases, d, allowed));
+            }
+            return result;
+        }
+
+        // What was allowed at a drop nobody saw, just before this one:
+        // what get_valid_powerup never skips, and what is allowed now (the
+        // box has moved, the power is on: these don't go back). Anything
+        // else may have been skipped.
+        private int[] UnseenAllowed(int[] allowedNow)
+        {
+            var a = new int[m_Pool.Count];
+            for (int i = 0; i < a.Length; i++)
+                a[i] = NeverSkipped.Contains(m_Pool[i]) || (i < allowedNow.Length && allowedNow[i] == Allowed) ? Allowed : Unknown;
+            return a;
+        }
+
+        private HashSet<int> StepEvent(HashSet<int> cases, Event e)
+        {
+            var a = e.Allowed;
+            int x = EnsureInPool(e.Powerup, ref a);
+            return Step(cases, x, a);
         }
 
         // The cases if the late drop (pool entry d, event at index at) was
@@ -356,6 +453,7 @@ namespace BoxAverageTracker
             for (int i = at - 1; i >= 0 && between.Count < MaxLateReorder; i--)
             {
                 var e = m_Events[i];
+                if (e.Kind == EventKind.CountReset) continue; // a new round: doesn't change the cycle
                 if (e.Kind != EventKind.Drop || e.Time == DateTime.MinValue || e.Time < earliest) break;
                 between.Insert(0, e);
             }
