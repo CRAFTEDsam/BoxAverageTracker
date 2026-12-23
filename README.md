@@ -173,6 +173,8 @@ Right-click → *Save game* saves Evelyn's box stats as before, and on Black Ops
 
 Right-click → *Load game* loads the box stats straight away. If you're already in that game's map, everything else is loaded too; if not, it's loaded as soon as you load into that map. So you can close the tracker mid-game (to update it, say), open it again and carry on where you left off.
 
+**Switching from an older version mid-game:** an older T5CT's *Save game* only has the box stats. But every version writes a **Game history** file during the game (the "Game history" folder next to the exe). Put the new exe in the old tracker's folder (your settings and weapon lists carry over), close the old one, open the new one, then right-click → *Load game history (from an older tracker)...* and pick this game's file. It loads every drop by round (George maxes included), the special rounds and the box order, and works the cycle out from all of it. It asks whether the old tracker was running from the start of the game. Do it straight after opening: it replaces what the new tracker has seen since then. The file doesn't hold the power round, strat tester or Five's thief details, so those are picked up again as the game goes on (the power counts as on if a Death Machine has dropped).
+
 ### Window
 
 - **Always on top** toggle (on by default).

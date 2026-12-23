@@ -83,6 +83,7 @@
 			<MenuItem Header="Trading..." Click="ShowTrading" IsCheckable="False"/>
 			<MenuItem Header="Reset this map's weapons to default" Click="ResetMapWeaponsClick" IsCheckable="False"/>
 			<MenuItem Header="Load game" Click="LoadGame" IsCheckable="False"/>
+			<MenuItem Header="Load game history (from an older tracker)..." Click="LoadGameHistoryClick" IsCheckable="False"/>
             <MenuItem Header="Save game" Click="SaveGame" IsCheckable="False"/>
             <MenuItem Header="Export stats" Click="RightClick_Export" IsCheckable="False"/>
             <MenuItem Header="About" Click="AboutClick" IsCheckable="False"/>

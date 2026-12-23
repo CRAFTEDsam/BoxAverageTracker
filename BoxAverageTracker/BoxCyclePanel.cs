@@ -404,6 +404,7 @@ namespace BoxAverageTracker
             }
             m_CycleLastTime = time;
             ApplyLoadedState(mapId);
+            ApplyHistoryImport(mapId);
 
             // No entity list in this version. The only "entities" the drop
             // watcher gets are the players, from their own client data
@@ -731,6 +732,164 @@ namespace BoxAverageTracker
             catch (Exception ex)
             {
                 Console.WriteLine(ex); // a damaged file: keep tracking as before
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Load game history: the "Game history" text file an older version
+        // wrote during this game (drops by round, special rounds, box order),
+        // for switching trackers mid-game. Applied once the tracker is on
+        // that map, in place of what it has seen since it was opened.
+
+        private class HistoryImport
+        {
+            public string MapId;
+            public bool FromStart;
+            public List<KeyValuePair<string, int>> Drops = new List<KeyValuePair<string, int>>(); // powerup, round ("george:" prefix = George's)
+            public List<int> SpecialRounds = new List<int>();
+            public List<string> BoxOrder = new List<string>();
+        }
+        private volatile HistoryImport m_HistoryImport;
+
+        private static readonly Dictionary<string, string> PowerupByName = new Dictionary<string, string>
+        {
+            { "Insta-Kill", "insta_kill" }, { "Double Points", "double_points" }, { "Max Ammo", "full_ammo" }, { "Nuke", "nuke" },
+            { "Carpenter", "carpenter" }, { "Fire Sale", "fire_sale" }, { "Death Machine", "minigun" },
+        };
+
+        private void LoadGameHistoryClick(object sender, RoutedEventArgs e)
+        {
+            var dialog = new System.Windows.Forms.OpenFileDialog
+            {
+                Title = "Game history file from the other tracker (its \"Game history\" folder)",
+                Filter = "Game history (*.txt)|*.txt",
+            };
+            string folder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Game history");
+            if (System.IO.Directory.Exists(folder)) dialog.InitialDirectory = folder;
+            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+
+            HistoryImport import;
+            try { import = ParseGameHistory(System.IO.File.ReadAllLines(dialog.FileName)); }
+            catch (Exception ex) { Console.WriteLine(ex); import = null; }
+            if (import == null)
+            {
+                System.Windows.Forms.MessageBox.Show("That doesn't look like a T5CT Game history file.", "Load game history");
+                return;
+            }
+            var answer = System.Windows.Forms.MessageBox.Show(
+                "Was that tracker running from the start of this game (before you loaded in)?",
+                "Load game history", System.Windows.Forms.MessageBoxButtons.YesNo, System.Windows.Forms.MessageBoxIcon.Question);
+            import.FromStart = answer == System.Windows.Forms.DialogResult.Yes;
+            m_HistoryImport = import;
+            if (m_CycleMapId != import.MapId)
+                System.Windows.Forms.MessageBox.Show("Loaded. It will show once you're in that game's map.", "Load game history");
+        }
+
+        private static HistoryImport ParseGameHistory(string[] lines)
+        {
+            const string header = "Black Ops 1 Zombies - ";
+            if (lines.Length == 0 || !lines[0].StartsWith(header)) return null;
+            string mapName = lines[0].Substring(header.Length).Trim();
+            string mapId = MapNames.FirstOrDefault(kv => kv.Value == mapName).Key;
+            if (mapId == null) return null;
+            var import = new HistoryImport { MapId = mapId };
+            string section = "";
+            foreach (string raw in lines.Skip(1))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0) continue;
+                if (line.StartsWith("DROPS")) { section = "drops"; continue; }
+                if (line.StartsWith("SPECIAL ROUNDS")) { section = "special"; continue; }
+                if (line.StartsWith("BOX ORDER")) { section = "box"; continue; }
+                if (line == "none yet") continue;
+                if (section == "drops" && line.StartsWith("Round "))
+                {
+                    int colon = line.IndexOf(':');
+                    if (colon < 0) continue;
+                    int.TryParse(line.Substring(6, colon - 6).Trim(), out int round); // "Round ?" = 0
+                    foreach (string part in line.Substring(colon + 1).Split(','))
+                    {
+                        string name = part.Trim();
+                        bool george = name.EndsWith("(George's)");
+                        int paren = name.IndexOf(" (", StringComparison.Ordinal);
+                        if (paren >= 0) name = name.Substring(0, paren);
+                        if (PowerupByName.TryGetValue(name, out string powerup))
+                            import.Drops.Add(new KeyValuePair<string, int>((george ? "george:" : "") + powerup, round));
+                    }
+                }
+                else if (section == "special")
+                {
+                    int colon = line.IndexOf(':');
+                    if (colon < 0) continue;
+                    foreach (string part in line.Substring(colon + 1).Split(','))
+                        if (int.TryParse(part.Trim(), out int r) && r > 0) import.SpecialRounds.Add(r);
+                }
+                else if (section == "box")
+                {
+                    int dot = line.IndexOf(". ", StringComparison.Ordinal);
+                    if (dot < 0) continue;
+                    string spot = line.Substring(dot + 2).Trim();
+                    if (!spot.StartsWith("?")) import.BoxOrder.Add(spot);
+                }
+            }
+            return import;
+        }
+
+        // On the scan thread, once the tracker is on that map.
+        private void ApplyHistoryImport(string mapId)
+        {
+            var import = m_HistoryImport;
+            if (import == null || import.MapId != mapId) return;
+            m_HistoryImport = null;
+            try
+            {
+                lock (m_DropsLock)
+                {
+                    var cycle = m_Drops.Cycle;
+                    if (import.FromStart) cycle.Reset(mapId); else cycle.ResetUnknownHistory(mapId);
+                    var pool = cycle.Pool.ToList();
+                    // The file has each drop's round, not its time: spread
+                    // them out in order, ending a minute ago.
+                    var t0 = DateTime.UtcNow.AddSeconds(-60 - 30.0 * import.Drops.Count);
+                    bool saleSeen = false, dmSeen = false;
+                    for (int k = 0; k < import.Drops.Count; k++)
+                    {
+                        string p = import.Drops[k].Key;
+                        bool george = p.StartsWith("george:");
+                        if (george) p = p.Substring("george:".Length);
+                        int round = import.Drops[k].Value;
+                        if (p == "fire_sale") saleSeen = true;
+                        if (p == "minigun") dmSeen = true;
+                        var allowed = pool.Select(x => x == "carpenter" ? DropCycleTracker.Unknown
+                            : x == "fire_sale" ? (saleSeen ? DropCycleTracker.Allowed : DropCycleTracker.Unknown)
+                            : x == "minigun" ? (dmSeen ? DropCycleTracker.Allowed : DropCycleTracker.Unknown)
+                            : DropCycleTracker.Allowed).ToArray();
+                        if (round > 0) cycle.CurrentRound = round;
+                        cycle.OnDropAt(p, allowed, round, t0.AddSeconds(30.0 * k), out _, out int index);
+                        if (george) cycle.MarkGeorgeAt(index, out _);
+                    }
+                    if (m_Round > 0) cycle.CurrentRound = m_Round;
+                    foreach (int r in import.SpecialRounds) m_Drops.NoteSpecialRound(r);
+                    // A Death Machine needs the power on.
+                    if (dmSeen) m_Drops.NotePowerOn(0, false);
+                    m_GameFromStart = import.FromStart;
+                    m_DropCycleShown = null;
+                    m_SpecialShown = null;
+                }
+                m_BoxCycle.Reset();
+                m_BoxCycle.LoadSpots(mapId);
+                m_BoxCycle.WatchedFromStart = import.FromStart;
+                foreach (string name in import.BoxOrder)
+                {
+                    int spot = m_BoxCycle.SpotIndex(name);
+                    if (spot >= 0) m_BoxCycle.OnHit(spot, 0);
+                }
+                m_BoxCycleShown = null;
+                TrackerLog("loaded game history: " + import.Drops.Count + " drops, " + import.BoxOrder.Count + " box spots");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
             }
         }
 
