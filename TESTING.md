@@ -203,3 +203,4 @@ Especially useful notes to write down during a game:
 - [ ] **Drop that doesn't fit:** the cycle isn't wiped; the status line says "likeliest order has N more drop(s) nobody picked up", and the next drops move it to the right start.
 - [ ] **Hidden sections still track:** turn off the box and drop cycle, play a few drops and box moves, turn them back on: everything is there.
 - [ ] **Save / Load game:** mid-game, Save game, close the tracker, open it again, Load game: box stats, drops and cycle, box order, special rounds and George all come back and keep tracking.
+- [ ] **Box order:** after a few box moves, the Game history file lists them under BOX ORDER, and the panel's Box order section shows them.

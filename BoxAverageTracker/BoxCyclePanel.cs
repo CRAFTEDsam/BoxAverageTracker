@@ -748,6 +748,7 @@ namespace BoxAverageTracker
             public List<KeyValuePair<string, int>> Drops = new List<KeyValuePair<string, int>>(); // powerup, round ("george:" prefix = George's)
             public List<int> SpecialRounds = new List<int>();
             public List<string> BoxOrder = new List<string>();
+            public List<string> UnknownSpots = new List<string>();
         }
         private volatile HistoryImport m_HistoryImport;
 
@@ -781,6 +782,11 @@ namespace BoxAverageTracker
                 "Load game history", System.Windows.Forms.MessageBoxButtons.YesNo, System.Windows.Forms.MessageBoxIcon.Question);
             import.FromStart = answer == System.Windows.Forms.DialogResult.Yes;
             m_HistoryImport = import;
+            string spots = string.Join(", ", BoxSpotPositions.For(import.MapId).Select(s => s.Name));
+            if (import.UnknownSpots.Count > 0)
+                System.Windows.Forms.MessageBox.Show("Box spots not recognised: " + string.Join(", ", import.UnknownSpots) + ".\n\nThis map's names: " + spots, "Load game history");
+            else if (import.BoxOrder.Count == 0 && spots.Length > 0)
+                System.Windows.Forms.MessageBox.Show("This file has no box order (older versions didn't write it), so the box is tracked from the next hit.\n\nTo add it, type the spots under BOX ORDER in the file, one per line, oldest first, and load it again.\n\nThis map's names: " + spots, "Load game history");
             if (m_CycleMapId != import.MapId)
                 System.Windows.Forms.MessageBox.Show("Loaded. It will show once you're in that game's map.", "Load game history");
         }
@@ -826,10 +832,13 @@ namespace BoxAverageTracker
                 }
                 else if (section == "box")
                 {
+                    // "1. Name", or just the name (typed in by hand).
                     int dot = line.IndexOf(". ", StringComparison.Ordinal);
-                    if (dot < 0) continue;
-                    string spot = line.Substring(dot + 2).Trim();
-                    if (!spot.StartsWith("?")) import.BoxOrder.Add(spot);
+                    string spot = (dot >= 0 ? line.Substring(dot + 2) : line).Trim();
+                    if (spot.StartsWith("?")) continue;
+                    string known = BoxSpotPositions.For(mapId).Select(s => s.Name)
+                        .FirstOrDefault(n => string.Equals(n, spot, StringComparison.OrdinalIgnoreCase));
+                    if (known != null) import.BoxOrder.Add(known); else import.UnknownSpots.Add(spot);
                 }
             }
             return import;
@@ -876,13 +885,18 @@ namespace BoxAverageTracker
                     m_DropCycleShown = null;
                     m_SpecialShown = null;
                 }
-                m_BoxCycle.Reset();
-                m_BoxCycle.LoadSpots(mapId);
-                m_BoxCycle.WatchedFromStart = import.FromStart;
-                foreach (string name in import.BoxOrder)
+                // No box order in the file (older versions never wrote it):
+                // keep the box as this tracker has seen it.
+                if (import.BoxOrder.Count > 0)
                 {
-                    int spot = m_BoxCycle.SpotIndex(name);
-                    if (spot >= 0) m_BoxCycle.OnHit(spot, 0);
+                    m_BoxCycle.Reset();
+                    m_BoxCycle.LoadSpots(mapId);
+                    m_BoxCycle.WatchedFromStart = import.FromStart;
+                    foreach (string name in import.BoxOrder)
+                    {
+                        int spot = m_BoxCycle.SpotIndex(name);
+                        if (spot >= 0) m_BoxCycle.OnHit(spot, m_Round);
+                    }
                 }
                 m_BoxCycleShown = null;
                 TrackerLog("loaded game history: " + import.Drops.Count + " drops, " + import.BoxOrder.Count + " box spots");
@@ -919,6 +933,8 @@ namespace BoxAverageTracker
 
         private void PublishBoxCycle()
         {
+            PublishBoxHistory(); // the box order (panel section and Game history file)
+
             string status, title, subtitle = "", summoned = "";
             var entries = new List<CycleEntry>();
             var locks = new List<StatRow>();
@@ -1030,7 +1046,6 @@ namespace BoxAverageTracker
             SetValue(ShowBoxLocksProperty, locks.Count > 0);
             SetValue(BoxCycleStatusProperty, status);
             SetValue(BoxCycleEntriesProperty, new ObservableCollection<CycleEntry>(entries));
-            PublishBoxHistory();
         }
     }
 }
