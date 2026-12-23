@@ -217,7 +217,12 @@ namespace BoxAverageTracker
             m_Events.Clear();
             m_Start = m_State.Clone();
             m_StartPoolSize = m_Pool.Count;
+            m_StartUnknown = false;
         }
+
+        // Opened mid-game: the first drops seen may be the end of a cycle
+        // whose start was never seen.
+        private bool m_StartUnknown;
 
         // Tracker opened mid-game: nothing is known about the current cycle.
         public void ResetUnknownHistory(string mapId)
@@ -231,6 +236,157 @@ namespace BoxAverageTracker
                 if (sub == 0) break;
             }
             m_Start = m_State.Clone();
+            m_StartUnknown = true;
+        }
+
+        // ------------------------------------------------------------------
+        // The whole game's drops, looked at again at every new drop.
+        //
+        // The game gives out each cycle's powerups one by one; players may
+        // pick up any of them, or none (a drop left on the ground is never
+        // seen). So the drops picked up, in order, are the game's drops with
+        // some left out, and the cycles split them into runs where no
+        // powerup comes twice. Every way of splitting them is tried; for each
+        // finished cycle, every powerup that must have dropped in it but was
+        // never picked up counts as one missed drop (Insta-Kill, Double
+        // Points, Max Ammo and Nuke always drop; Fire Sale and Death Machine
+        // when they were allowed the whole cycle long; a Carpenter may have
+        // been skipped). The split needing the fewest missed drops is the
+        // likeliest: its last run is the cycle now. A new drop can move where
+        // earlier cycles started, so it's worked out again every time.
+        // Splits that tie all count (the icons show what's true in all of them).
+
+        public int LikelyMissedDrops { get; private set; }
+
+        // How many drops nobody picked up the likeliest order needs.
+        public int LikelyMissed() { LikelyCurrentCycles(); return LikelyMissedDrops; }
+
+        // The drops seen, for LikelyCurrentCycles.
+        private List<Event> m_SplitDrops;
+        private int[] m_SplitIdx;
+        private int[][] m_SplitAllowed;
+
+        // A Carpenter seen late (its points) whose pickup may have come
+        // before the drop at its run's start: it may belong to the run
+        // before, so it doesn't decide where a run starts.
+        private bool Floating(int k, int start)
+        {
+            var d = m_SplitDrops[k];
+            // (At its run's start the split before or after it is tried anyway.)
+            return d.Earliest != DateTime.MinValue && k > start
+                && m_SplitDrops[start].Time != DateTime.MinValue && d.Earliest <= m_SplitDrops[start].Time;
+        }
+
+        // The powerups of drops [b, e), or -1 if one comes twice.
+        private int RunMask(int b, int e)
+        {
+            int mask = 0;
+            for (int k = b; k < e; k++)
+            {
+                if (Floating(k, b)) continue;
+                int bit = 1 << m_SplitIdx[k];
+                if ((mask & bit) != 0) return -1;
+                mask |= bit;
+            }
+            return mask;
+        }
+
+        // Missed drops if drops [b, e) were a whole cycle.
+        private int Missed(int b, int e, int mask)
+        {
+            if (b == 0 && m_StartUnknown) return 0; // its start was never seen
+            int n = m_SplitDrops.Count, carp = m_Pool.IndexOf("carpenter"), missed = 0;
+            for (int i = 0; i < m_Pool.Count; i++)
+            {
+                if ((mask & (1 << i)) != 0) continue;
+                bool must = NeverSkipped.Contains(m_Pool[i]);
+                if (!must && i != carp)
+                {
+                    must = true;
+                    for (int k = b; k <= e && k < n; k++)
+                        if (i >= m_SplitAllowed[k].Length || m_SplitAllowed[k][i] != Allowed) { must = false; break; }
+                }
+                if (must) missed++;
+            }
+            return missed;
+        }
+
+        private List<int> LikelyCurrentCycles()
+        {
+            var drops = m_Events.Where(e => e.Kind == EventKind.Drop || e.Kind == EventKind.Possible).ToList();
+            int n = drops.Count;
+            LikelyMissedDrops = 0;
+            if (n == 0) return new List<int> { 0 };
+            var idx = new int[n];
+            var allowedAt = new int[n][];
+            for (int i = 0; i < n; i++)
+            {
+                var a = drops[i].Allowed ?? new int[0];
+                idx[i] = EnsureInPool(drops[i].Powerup, ref a);
+                allowedAt[i] = a;
+            }
+            m_SplitDrops = drops; m_SplitIdx = idx; m_SplitAllowed = allowedAt;
+            int pool = m_Pool.Count;
+            int carp = m_Pool.IndexOf("carpenter");
+
+            const int Inf = int.MaxValue / 4;
+            var best = new int[n + 1];
+            best[0] = 0;
+            for (int e = 1; e <= n; e++)
+            {
+                best[e] = Inf;
+                // A cycle is at most the whole list (plus a few late Carpenters
+                // that may belong to the one before).
+                for (int b = e - 1; b >= 0 && e - b <= pool + MaxLateReorder; b--)
+                {
+                    int mask = RunMask(b, e);
+                    if (mask < 0) continue;
+                    if (best[b] >= Inf) continue;
+                    int cost = best[b] + Missed(b, e, mask);
+                    if (cost < best[e]) best[e] = cost;
+                }
+            }
+
+            // The cycle now: the last run, from the start that needs the
+            // fewest missed drops before it.
+            int bestTotal = Inf;
+            var starts = new List<int>();
+            for (int b = n - 1; b >= 0 && n - b <= pool + MaxLateReorder; b--)
+            {
+                if (RunMask(b, n) < 0) continue;
+                if (best[b] >= Inf) continue;
+                if (best[b] < bestTotal) { bestTotal = best[b]; starts.Clear(); starts.Add(b); }
+                else if (best[b] == bestTotal) starts.Add(b);
+            }
+            if (starts.Count == 0) return new List<int> { 1 << idx[n - 1] };
+            LikelyMissedDrops = bestTotal;
+
+            var sets = new List<int>();
+            foreach (int b in starts)
+            {
+                int used = 0;
+                for (int k = b; k < n; k++)
+                {
+                    if (Floating(k, b)) continue; // may be the last cycle's: not shown as used
+                    used |= 1 << idx[k];
+                }
+                // The tracker opened mid-game, first run: anything may have dropped already.
+                if (b == 0 && m_StartUnknown)
+                {
+                    int all = (1 << pool) - 1, rest = all & ~used;
+                    for (int sub = rest; ; sub = (sub - 1) & rest) { sets.Add(used | sub); if (sub == 0) break; }
+                }
+                else sets.Add(used);
+                // A Carpenter that may have been skipped already this cycle
+                // (it wasn't surely allowed at every drop of it): both.
+                bool carpMaybeSkipped = false;
+                for (int k = b; k < n && carp >= 0; k++)
+                    if (carp >= allowedAt[k].Length || allowedAt[k][carp] != Allowed) { carpMaybeSkipped = true; break; }
+                if (carp >= 0 && used != 0 && (used & (1 << carp)) == 0 && carpMaybeSkipped) sets.Add(used | (1 << carp));
+            }
+            // Everything used: that cycle is over, the next drop starts a new one.
+            int full = (1 << pool) - 1;
+            return sets.Select(x => x == full ? 0 : x).Distinct().ToList();
         }
 
         public int IndexOf(string powerup) => m_Pool.IndexOf(powerup);
@@ -887,8 +1043,7 @@ namespace BoxAverageTracker
             int freshSure = 0, freshMaybe = 0, carpOrNew = 0, otherMaybe = 0;
             int carp = m_Pool.IndexOf("carpenter");
 
-            var usedSets = new HashSet<int>();
-            foreach (int key in m_State.Cases) usedSets.Add(key & UsedMask);
+            var usedSets = new HashSet<int>(LikelyCurrentCycles());
 
             foreach (int used in usedSets)
             {

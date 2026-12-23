@@ -1148,10 +1148,12 @@ namespace BoxAverageTracker
 
             // A Carpenter is only seen when its points come (up to 25 s after
             // it was picked up): its place among the drops just before isn't sure.
-            Cycle.LastRecovery = null;
+            int missedBefore = Cycle.LikelyMissed();
             Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _, powerup == "carpenter" ? DropCycleTracker.LateCarpenterSeconds : 0);
             if (used) m_DropsSinceReset++;
-            if (Cycle.LastRecovery != null) LastEvent = Pretty(powerup) + ": " + Cycle.LastRecovery;
+            int missedNow = Cycle.LikelyMissed();
+            if (missedNow > missedBefore)
+                LastEvent = Pretty(powerup) + ": likeliest order has " + (missedNow - missedBefore) + " more drop" + (missedNow - missedBefore == 1 ? "" : "s") + " nobody picked up";
             if (powerup == "minigun") { m_LastCycleDeathMachine = now; m_ActiveDmIsCycle = true; }
             if (mapId == "zombie_pentagon" && (powerup == "fire_sale" || powerup == "full_ammo")) { m_FiveLastCounted = powerup; m_FiveLastCountedAt = now; }
             if (powerup == "carpenter") CarpenterListed = true;
