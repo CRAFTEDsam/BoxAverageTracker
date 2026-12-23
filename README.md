@@ -167,6 +167,12 @@ Each game writes a text file to the **Game history** folder next to the exe. It 
 
 It follows the same rule as the window: only drops someone picked up, and box spots once hit. Only the 2 newest games are kept.
 
+### Save game / Load game
+
+Right-click → *Save game* saves Evelyn's box stats as before, and on Black Ops 1 also everything else the tracker knows about the game: every drop and the cycles worked out from them, the box order, special rounds, George maxes, power and perks, Five's thief rounds and Moon's teleports. The tracker also offers to save when you close it after box hits.
+
+Right-click → *Load game* loads the box stats straight away. If you're already in that game's map, everything else is loaded too; if not, it's loaded as soon as you load into that map. So you can close the tracker mid-game (to update it, say), open it again and carry on where you left off.
+
 ### Window
 
 - **Always on top** toggle (on by default).

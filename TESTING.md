@@ -202,3 +202,4 @@ Especially useful notes to write down during a game:
 - [ ] **Window keeps its size:** play a while with new box spots and drops: the window doesn't creep smaller and doesn't flicker on updates.
 - [ ] **Drop that doesn't fit:** the cycle isn't wiped; the status line says "likeliest order has N more drop(s) nobody picked up", and the next drops move it to the right start.
 - [ ] **Hidden sections still track:** turn off the box and drop cycle, play a few drops and box moves, turn them back on: everything is there.
+- [ ] **Save / Load game:** mid-game, Save game, close the tracker, open it again, Load game: box stats, drops and cycle, box order, special rounds and George all come back and keep tracking.
