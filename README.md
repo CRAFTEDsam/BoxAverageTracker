@@ -172,7 +172,7 @@ It follows the same rule as the window: only drops someone picked up, and box sp
 - **Always on top** toggle (on by default).
 - The window fits any shape. Drag it tall and narrow, square, or short and wide like a stream banner, and the sections rearrange into columns.
 - **The window always hugs what it shows,** with the same border all round, at the size you chose. When you let go after resizing, the spare width or height is trimmed off. When new box spots or drops change what's shown, the window grows or shrinks around them and keeps your size. With *Auto-fit window height* on, the width sets the height. The window never grows taller or wider than your screen; if the content would, it zooms out to fit for as long as that lasts.
-- Auto-fit height, *Reset window size*, and a toggle for every section (*Cycle panel options (BO1)*).
+- Auto-fit height, *Reset window size*, and a toggle for every section (*Cycle panel options (BO1)*). Hiding a section only hides it: the tracker keeps tracking everything (drops, box order, special rounds, George), so turning a section back on shows the whole game so far.
 - **Never put the tracker over any part of the game's HUD on your recording.** The rules forbid covering HUD elements.
 
 ### Update check

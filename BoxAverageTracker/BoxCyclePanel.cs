@@ -351,7 +351,7 @@ namespace BoxAverageTracker
         // or picked-up powerups only (the screen updates on the next full pass).
         private void ScanDropsOnly()
         {
-            if (m_CycleMapId == null || IsShowingHostData || !(ShowDropCycle || m_LinkMode == LinkMode.Host)) return;
+            if (m_CycleMapId == null || IsShowingHostData) return;
             var process = BoxTracker.m_BlackOpsProcess;
             if (process == null || process.HasExited || !(BoxTracker.currentGame is T5)) return;
             if (BoxTracker.currentGame.MapId != m_CycleMapId) return;
@@ -362,8 +362,9 @@ namespace BoxAverageTracker
 
         private void UpdateCycles()
         {
-            bool wanted = ShowBoxCycle || ShowDropCycle || m_LinkMode == LinkMode.Host;
-            if (!wanted || IsShowingHostData)
+            // Always tracked, whatever is shown: the panel options only hide
+            // sections, so turning one back on shows the whole game so far.
+            if (IsShowingHostData)
             {
                 return;
             }

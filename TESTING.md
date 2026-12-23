@@ -201,3 +201,4 @@ Especially useful notes to write down during a game:
 - [ ] **Late Carpenter:** pick up a Carpenter, then another drop before its points come. Then a Carpenter in the next cycle: the cycle is right (no false "new cycle" from two Carpenters in a row).
 - [ ] **Window keeps its size:** play a while with new box spots and drops: the window doesn't creep smaller and doesn't flicker on updates.
 - [ ] **Drop that doesn't fit:** the cycle isn't wiped; the status line says "likeliest order has N more drop(s) nobody picked up", and the next drops move it to the right start.
+- [ ] **Hidden sections still track:** turn off the box and drop cycle, play a few drops and box moves, turn them back on: everything is there.
