@@ -238,9 +238,11 @@ namespace BoxAverageTracker
         // A powerup from the cycle dropped. allowed[i] is what was allowed for
         // each pool entry at that moment (Allowed / NotAllowed / Unknown).
         // The game's drop count went back to 0 (new round, Moon teleport).
-        public void OnDropCountReset()
+        // newRound: false for a Moon teleport (the drops on the ground are
+        // left behind, so none carry over).
+        public void OnDropCountReset(bool newRound = true)
         {
-            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.CountReset, Time = DateTime.UtcNow });
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.CountReset, Time = DateTime.UtcNow, Powerup = newRound ? null : "teleport" });
             m_State.LimitCount = 0;
             for (int j = 0; j < m_State.OpenThisPeriod.Count; j++) m_State.OpenThisPeriod[j] = false;
             Resolve();
@@ -349,18 +351,20 @@ namespace BoxAverageTracker
             }
             m_State.Cases = next;
             m_State.DropsSeen++;
-            // Picked up soon after the drop count reset (new round, Moon
-            // teleport): it may have spawned before it and lain on the ground
-            // since, so it may not be one of this round's drops. It isn't
-            // counted toward the limit (the limit only rules out what is sure).
+            // Picked up in the first seconds of a new round: it may be from
+            // the last zombie of the round before, left on the ground through
+            // the 10 s round change. It isn't counted toward the new round's
+            // limit (the limit only rules out what is sure).
             if (!MaybeFromLastPeriod(at)) m_State.LimitCount++;
             ApplyRoundLimit();
             Resolve();
         }
 
-        // A powerup stays on the ground 26.5 s (_zombiemode_powerups.gsc
-        // powerup_timeout: 15 s, then 11.5 s of blinking).
-        public const double PowerupGroundSeconds = 26.5;
+        // A drop picked up this long into a new round may be the last
+        // round's. The round change is 10 s (zombie_between_round_time) and a
+        // drop stays on the ground 26.5 s, but keeping one more than 20 s
+        // before grabbing it is rare.
+        public const double CarryOverSeconds = 10;
 
         private bool MaybeFromLastPeriod(int at)
         {
@@ -371,9 +375,9 @@ namespace BoxAverageTracker
             {
                 var e = m_Events[i];
                 if (e.Kind != EventKind.CountReset) continue;
-                if (e.Time == DateTime.MinValue) return false;
+                if (e.Time == DateTime.MinValue || e.Powerup == "teleport") return false;
                 double since = (drop.Time - e.Time).TotalSeconds;
-                return since >= 0 && since < PowerupGroundSeconds;
+                return since >= 0 && since < CarryOverSeconds;
             }
             return false; // no reset before it: the start of the game
         }
@@ -749,7 +753,7 @@ namespace BoxAverageTracker
                         case EventKind.Possible: OnPossibleDrop(e.Powerup, e.Allowed, e.Round); break;
                         case EventKind.George: ConfirmGeorgeMax(e.Round); break;
                         case EventKind.Decide: DecideMaybe(e.Round, e.GeorgeAnswer); break;
-                        case EventKind.CountReset: OnDropCountReset(); break;
+                        case EventKind.CountReset: OnDropCountReset(e.Powerup != "teleport"); break;
                     }
                 }
             }

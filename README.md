@@ -115,7 +115,7 @@ The cycle rebuilds itself after every fix.
   - **Call of the Dead:** the Easter egg Wunderwaffe.
   - **Always out:** perk bottles and bonus points never count.
 - **When a drop doesn't fit,** the tracker doesn't throw the cycle away. It keeps every way the drops can still fit: one or two drops nobody saw (allowed then the same as now, so a missed drop can't be anything), one counted drop that wasn't really a cycle drop, or the new cycle having started a few drops earlier than it looked. The next drops narrow it down. Only if nothing fits does it start over from that drop. Carpenters are never used for this (see above).
-- **Drops left on the ground from the last round:** a drop stays on the ground for 26.5 seconds, so one picked up in the first 26.5 seconds of a round (or after a Moon teleport) may be from before. It's not counted toward the new round's 4-drop limit.
+- **Drops left on the ground from the last round:** the round change takes 10 seconds, so a drop from the last zombie can still be lying there when the next round starts. One picked up in the first 10 seconds of a new round isn't counted toward that round's 4 drops (on Moon, the "Drops left" line). After a Moon teleport nothing carries over: the old drops are left behind.
 
 ### George maxes (Call of the Dead)
 

@@ -348,6 +348,7 @@ namespace BoxAverageTracker
         // the round loop restarts, which on Moon also happens on every
         // teleport (to or from No Man's Land).
         private int m_LimitRound;
+        private DateTime m_RoundResetAt = DateTime.MinValue;
         private int m_DropsSinceReset;
         public bool TeleportedThisRound { get; private set; }
 
@@ -540,6 +541,7 @@ namespace BoxAverageTracker
             {
                 m_LimitRound = round;
                 m_DropsSinceReset = 0;
+                m_RoundResetAt = now;
                 Cycle.OnDropCountReset();
                 TeleportedThisRound = false;
             }
@@ -1150,7 +1152,10 @@ namespace BoxAverageTracker
             // it was picked up): its place among the drops just before isn't sure.
             Cycle.LastRecovery = null;
             Cycle.OnDropAt(powerup, allowed, round, now, out bool used, out _, powerup == "carpenter" ? DropCycleTracker.LateCarpenterSeconds : 0);
-            if (used) m_DropsSinceReset++;
+            // In the first 10 s of a new round it may be the last round's drop:
+            // it doesn't use one of this round's drops.
+            bool carriedOver = m_RoundResetAt != DateTime.MinValue && (now - m_RoundResetAt).TotalSeconds >= 0 && (now - m_RoundResetAt).TotalSeconds < DropCycleTracker.CarryOverSeconds;
+            if (used && !carriedOver) m_DropsSinceReset++;
             if (Cycle.LastRecovery != null) LastEvent = Pretty(powerup) + ": " + Cycle.LastRecovery;
             if (powerup == "minigun") { m_LastCycleDeathMachine = now; m_ActiveDmIsCycle = true; }
             if (mapId == "zombie_pentagon" && (powerup == "fire_sale" || powerup == "full_ammo")) { m_FiveLastCounted = powerup; m_FiveLastCountedAt = now; }
@@ -1753,7 +1758,8 @@ namespace BoxAverageTracker
                 return;
             }
             m_DropsSinceReset = 0;      // the round loop restarts: 4 more drops
-            Cycle.OnDropCountReset();
+            m_RoundResetAt = DateTime.MinValue;
+            Cycle.OnDropCountReset(newRound: false);
             TeleportedThisRound = true;
         }
 
