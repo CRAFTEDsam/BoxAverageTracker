@@ -238,25 +238,20 @@ namespace BoxAverageTracker
         // A powerup from the cycle dropped. allowed[i] is what was allowed for
         // each pool entry at that moment (Allowed / NotAllowed / Unknown).
         // The game's drop count went back to 0 (new round, Moon teleport).
-        // newRound: false for a Moon teleport (the drops on the ground are
-        // left behind, so none carry over).
-        public void OnDropCountReset(bool newRound = true)
+        public void OnDropCountReset()
         {
-            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.CountReset, Time = DateTime.UtcNow, Powerup = newRound ? null : "teleport" });
+            if (!m_Replaying) m_Events.Add(new Event { Kind = EventKind.CountReset, Time = DateTime.UtcNow });
             m_State.LimitCount = 0;
             for (int j = 0; j < m_State.OpenThisPeriod.Count; j++) m_State.OpenThisPeriod[j] = false;
             Resolve();
         }
 
-        // Drop every case that has more cycle drops since the count reset
-        // than the game allows. Counts only drops seen, so it can only
-        // under-count: it never rules out something that could be true.
+        // The 4-drops-a-round limit isn't used to work out the cycle: every
+        // player knows it, and a drop left on the ground into the next round
+        // makes it unreliable. Only George's spacing is checked here.
         private void ApplyRoundLimit()
         {
-            int mask = 0;
-            for (int j = 0; j < m_State.OpenThisPeriod.Count; j++)
-                if (m_State.OpenThisPeriod[j]) mask |= 1 << (TagShift + j);
-            var kept = new HashSet<int>(m_State.Cases.Where(k => m_State.LimitCount + BitCount(k & mask) <= RoundLimit && GeorgeSpacingOk(k)));
+            var kept = new HashSet<int>(m_State.Cases.Where(GeorgeSpacingOk));
             if (kept.Count > 0) m_State.Cases = kept;
         }
 
@@ -351,11 +346,7 @@ namespace BoxAverageTracker
             }
             m_State.Cases = next;
             m_State.DropsSeen++;
-            // Picked up in the first seconds of a new round: it may be from
-            // the last zombie of the round before, left on the ground through
-            // the 10 s round change. It isn't counted toward the new round's
-            // limit (the limit only rules out what is sure).
-            if (!MaybeFromLastPeriod(at)) m_State.LimitCount++;
+            m_State.LimitCount++;
             ApplyRoundLimit();
             Resolve();
         }
@@ -366,21 +357,7 @@ namespace BoxAverageTracker
         // before grabbing it is rare.
         public const double CarryOverSeconds = 10;
 
-        private bool MaybeFromLastPeriod(int at)
-        {
-            if (at < 0 || at >= m_Events.Count) return false;
-            var drop = m_Events[at];
-            if (drop.Time == DateTime.MinValue) return false;
-            for (int i = at - 1; i >= 0; i--)
-            {
-                var e = m_Events[i];
-                if (e.Kind != EventKind.CountReset) continue;
-                if (e.Time == DateTime.MinValue || e.Powerup == "teleport") return false;
-                double since = (drop.Time - e.Time).TotalSeconds;
-                return since >= 0 && since < CarryOverSeconds;
-            }
-            return false; // no reset before it: the start of the game
-        }
+
 
         // What the last drop that didn't fit did to the cycle (null: nothing).
         public string LastRecovery { get; set; }
@@ -753,7 +730,7 @@ namespace BoxAverageTracker
                         case EventKind.Possible: OnPossibleDrop(e.Powerup, e.Allowed, e.Round); break;
                         case EventKind.George: ConfirmGeorgeMax(e.Round); break;
                         case EventKind.Decide: DecideMaybe(e.Round, e.GeorgeAnswer); break;
-                        case EventKind.CountReset: OnDropCountReset(e.Powerup != "teleport"); break;
+                        case EventKind.CountReset: OnDropCountReset(); break;
                     }
                 }
             }

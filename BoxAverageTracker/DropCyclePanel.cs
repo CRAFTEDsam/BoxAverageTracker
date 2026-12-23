@@ -1758,8 +1758,7 @@ namespace BoxAverageTracker
                 return;
             }
             m_DropsSinceReset = 0;      // the round loop restarts: 4 more drops
-            m_RoundResetAt = DateTime.MinValue;
-            Cycle.OnDropCountReset(newRound: false);
+            Cycle.OnDropCountReset();
             TeleportedThisRound = true;
         }
 

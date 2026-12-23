@@ -80,7 +80,7 @@ The cycle rebuilds itself after every fix.
 
 ### Drop cycle (BO1)
 
-- Shows the powerups still to come in the current cycle as icons, with the per-round drop limit: 4 a round on every map.
+- Shows the powerups still to come in the current cycle as icons.
 - **How a pickup is seen.** Each check uses only what appears on your screen or in your points:
   - **Insta-Kill, Double Points, Fire Sale, Death Machine:** the powerup's icon appears on your HUD. If you pick up the same powerup again while it's still running, its timer restarting is noticed too.
   - **Max Ammo:** its "Max Ammo!" text on screen.
@@ -115,7 +115,7 @@ The cycle rebuilds itself after every fix.
   - **Call of the Dead:** the Easter egg Wunderwaffe.
   - **Always out:** perk bottles and bonus points never count.
 - **When a drop doesn't fit,** the tracker doesn't throw the cycle away. It keeps every way the drops can still fit: one or two drops nobody saw (allowed then the same as now, so a missed drop can't be anything), one counted drop that wasn't really a cycle drop, or the new cycle having started a few drops earlier than it looked. The next drops narrow it down. Only if nothing fits does it start over from that drop. Carpenters are never used for this (see above).
-- **Drops left on the ground from the last round:** the round change takes 10 seconds, so a drop from the last zombie can still be lying there when the next round starts. One picked up in the first 10 seconds of a new round isn't counted toward that round's 4 drops (on Moon, the "Drops left" line). After a Moon teleport nothing carries over: the old drops are left behind.
+- **The 4-drops-a-round limit isn't used to work out the cycle.** Every player knows it, and a drop left on the ground into the next round would make it unreliable.
 
 ### George maxes (Call of the Dead)
 
@@ -153,7 +153,7 @@ The George section shows the last George max round, the count, and the rounds th
 
 ### Moon
 
-- "Teleported this round" and drops left this round.
+- "Teleported this round" and drops left this round (the game's 4 a round, reset by each teleport). Fix it with − / + if it's off. A drop picked up in the first 10 seconds of a new round isn't counted: it may be from the last zombie of the round before, left on the ground through the 10-second round change.
 - The first trip from No Man's Land to the Moon doesn't reset drops or count as a teleport.
 - Perks bought in No Man's Land don't count as the power being on.
 
