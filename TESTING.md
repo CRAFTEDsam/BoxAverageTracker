@@ -201,4 +201,3 @@ Especially useful notes to write down during a game:
 - [ ] **Late Carpenter:** pick up a Carpenter, then another drop before its points come. Then a Carpenter in the next cycle: the cycle is right (no false "new cycle" from two Carpenters in a row).
 - [ ] **Window keeps its size:** play a while with new box spots and drops: the window doesn't creep smaller and doesn't flicker on updates.
 - [ ] **Drop that doesn't fit:** the cycle isn't wiped (status line "didn't fit: kept every way it could fit"); the next drops sort it out.
-- [ ] **Moon drops left:** a drop grabbed in the first 10 s of a new round doesn't lower "drops left".

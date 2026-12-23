@@ -351,11 +351,6 @@ namespace BoxAverageTracker
             Resolve();
         }
 
-        // A drop picked up this long into a new round may be the last
-        // round's. The round change is 10 s (zombie_between_round_time) and a
-        // drop stays on the ground 26.5 s, but keeping one more than 20 s
-        // before grabbing it is rare.
-        public const double CarryOverSeconds = 10;
 
 
 

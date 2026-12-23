@@ -153,7 +153,7 @@ The George section shows the last George max round, the count, and the rounds th
 
 ### Moon
 
-- "Teleported this round" and drops left this round (the game's 4 a round, reset by each teleport). Fix it with − / + if it's off. A drop picked up in the first 10 seconds of a new round isn't counted: it may be from the last zombie of the round before, left on the ground through the 10-second round change.
+- "Teleported this round" and drops left this round (the game's 4 a round, reset by each teleport). Fix it with − / + if it's off (for example a drop from the last round picked up in the next one).
 - The first trip from No Man's Land to the Moon doesn't reset drops or count as a teleport.
 - Perks bought in No Man's Land don't count as the power being on.
 
