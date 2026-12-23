@@ -114,7 +114,7 @@ The cycle rebuilds itself after every fix.
     - Optional question: right-click → *Ask George's or cycle Death Machine*. It's off by default. If you answer "George's" for one Death Machine, any others count as cycle drops.
   - **Call of the Dead:** the Easter egg Wunderwaffe.
   - **Always out:** perk bottles and bonus points never count.
-- **When a drop doesn't fit,** the tracker doesn't throw the cycle away. It keeps every way the drops can still fit: one or two drops nobody saw (allowed then the same as now, so a missed drop can't be anything), one counted drop that wasn't really a cycle drop, or the new cycle having started a few drops earlier than it looked. The next drops narrow it down. Only if nothing fits does it start over from that drop. Carpenters are never used for this (see above).
+- **When a drop doesn't fit,** the tracker doesn't throw the cycle away. It works out where drops were missed: first one drop nobody saw, anywhere among the last few drops (for example the last drop of a cycle, so the new cycle really started earlier than it looked), then two if one can't explain it. A missed drop must have been allowed at the time (if the box has moved, it could have been a Fire Sale), so it can't be "anything". Only the explanations with the fewest missed drops are kept, and the next drops narrow them down. Every drop the tracker counted is trusted as a real cycle drop. Only if nothing fits does it start over from that drop. Carpenters are never used for this (see above).
 - **The 4-drops-a-round limit isn't used to work out the cycle.** Every player knows it, and a drop left on the ground into the next round would make it unreliable.
 
 ### George maxes (Call of the Dead)

@@ -330,8 +330,8 @@ namespace BoxAverageTracker
             {
                 // Still impossible. Before giving up on what was seen, find
                 // where it's off: keep every way it fits (two missed drops,
-                // one counted drop that wasn't real, or the new cycle having
-                // started a few drops earlier). The next drops narrow it down.
+                // or the new cycle having started a few drops earlier). The
+                // next drops narrow it down.
                 next = Recover(at, d, allowed);
                 if (next.Count > 0 && !m_Replaying) LastRecovery = "didn't fit: kept every way it could fit";
             }
@@ -358,21 +358,16 @@ namespace BoxAverageTracker
         public string LastRecovery { get; set; }
 
         // A drop (pool entry d, event at index at) that fits no case and no
-        // single missed drop. Every way it can still fit:
-        //  a) two drops nobody saw before it,
-        //  b) one of the drops just before it wasn't really a cycle drop,
-        //  c) the new cycle started at one of the drops just before it (a
-        //     drop missed at the end of the last cycle hid the reshuffle).
+        // single missed drop just before it. Missed drops somewhere among the
+        // last few drops instead: one missed drop earlier on (for example the
+        // last drop of a cycle, so the reshuffle came before drops that were
+        // put in the old cycle), and only if that can't explain it, two.
+        // Fewer missed drops is the likelier story, so only the fewest that
+        // fit are kept. Every drop counted is taken as a real cycle drop: the
+        // checks that leave out drops not from the cycle are trusted.
         private HashSet<int> Recover(int at, int d, int[] allowed)
         {
-            var result = new HashSet<int>();
             var unknown = UnseenAllowed(allowed);
-            var once = new HashSet<int>();
-            for (int x = 0; x < m_Pool.Count; x++) once.UnionWith(Step(m_State.Cases, x, unknown));
-            var twice = new HashSet<int>();
-            for (int x = 0; x < m_Pool.Count; x++) twice.UnionWith(Step(once, x, unknown));
-            result.UnionWith(Step(twice, d, allowed));
-
             var states = m_History.ToArray(); // [0] = before this drop, [p] = before the p-th drop before it
             var between = new List<Event>();   // the plain drops just before it, oldest first
             for (int i = at - 1; i >= 0 && between.Count < m_Pool.Count + 2; i--)
@@ -382,20 +377,26 @@ namespace BoxAverageTracker
                 if (e.Kind != EventKind.Drop) break;
                 between.Insert(0, e);
             }
-            for (int p = 1; p <= between.Count && p < states.Length; p++)
+            for (int missed = 1; missed <= 2; missed++)
             {
-                var cases = new HashSet<int>(states[p].Cases);
-                for (int j = between.Count - p + 1; j < between.Count && cases.Count > 0; j++) cases = StepEvent(cases, between[j]);
-                if (cases.Count > 0) result.UnionWith(Step(cases, d, allowed));
+                var result = new HashSet<int>();
+                // p: the missed drops came just before the p-th drop before
+                // this one (0 = just before this one).
+                for (int p = 0; p <= between.Count && p < states.Length; p++)
+                {
+                    var cases = new HashSet<int>(states[p].Cases);
+                    for (int m = 0; m < missed && cases.Count > 0; m++)
+                    {
+                        var widened = new HashSet<int>();
+                        for (int x = 0; x < m_Pool.Count; x++) widened.UnionWith(Step(cases, x, unknown));
+                        cases = widened;
+                    }
+                    for (int j = between.Count - p; j < between.Count && cases.Count > 0; j++) cases = StepEvent(cases, between[j]);
+                    if (cases.Count > 0) result.UnionWith(Step(cases, d, allowed));
+                }
+                if (result.Count > 0) return result;
             }
-            var fresh = new HashSet<int>(m_State.Cases.Select(k => k & ~UsedMask));
-            for (int start = between.Count - 1; start >= 0; start--)
-            {
-                var cases = new HashSet<int>(fresh);
-                for (int j = start; j < between.Count && cases.Count > 0; j++) cases = StepEvent(cases, between[j]);
-                if (cases.Count > 0) result.UnionWith(Step(cases, d, allowed));
-            }
-            return result;
+            return new HashSet<int>();
         }
 
         // What was allowed at a drop nobody saw, just before this one:
