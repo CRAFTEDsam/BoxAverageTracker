@@ -403,6 +403,7 @@ namespace BoxAverageTracker
                 ResetDropCycle(mapId, fromStart);
             }
             m_CycleLastTime = time;
+            ApplyLoadedState(mapId);
 
             // No entity list in this version. The only "entities" the drop
             // watcher gets are the players, from their own client data
@@ -661,6 +662,77 @@ namespace BoxAverageTracker
         // Game time (as read by T5.TimeCount) below which the tracker counts
         // as having watched the game from its start.
         private const int GameStartWindow = 600;
+
+        // ------------------------------------------------------------------
+        // Save game / Load game: everything the tracker knows about the game
+        // (drops and cycles, box order, special rounds, George, power, thief,
+        // Moon), next to Evelyn's box stats in the same file.
+
+        private const string StateMapKey = "T5CT-Map=", StateFromStartKey = "T5CT-FromStart=", StateDropsKey = "T5CT-Drops=", StateBoxKey = "T5CT-Box=";
+        private volatile string[] m_LoadedState; // map, from start, drops, box: waiting for that map
+
+        private void WriteTrackerState(System.IO.StringWriter toWrite)
+        {
+            string map = m_CycleMapId;
+            if (map == null || IsShowingHostData) return;
+            string drops, box;
+            lock (m_DropsLock)
+            {
+                drops = TrackerState.Save(m_Drops);
+                box = TrackerState.Save(m_BoxCycle);
+            }
+            toWrite.WriteLine();
+            toWrite.WriteLine(StateMapKey + map);
+            toWrite.WriteLine(StateFromStartKey + m_GameFromStart);
+            toWrite.WriteLine(StateDropsKey + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(drops)));
+            toWrite.WriteLine(StateBoxKey + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(box)));
+        }
+
+        // From Load game: kept until the tracker is on that map (now, if it is).
+        // Returns false if the file has no tracker data (saved by Evelyn's
+        // tracker or before this version).
+        private bool ReadTrackerState(string[] fileText)
+        {
+            string Get(string key) => fileText.FirstOrDefault(x => x.StartsWith(key))?.Substring(key.Length);
+            string map = Get(StateMapKey), fromStart = Get(StateFromStartKey), drops = Get(StateDropsKey), box = Get(StateBoxKey);
+            if (string.IsNullOrEmpty(map) || drops == null || box == null) return false;
+            try
+            {
+                m_LoadedState = new[]
+                {
+                    map, fromStart ?? "False",
+                    System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(drops)),
+                    System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(box)),
+                };
+                return true;
+            }
+            catch (FormatException) { return false; }
+        }
+
+        // On the scan thread, once the tracker is on the saved game's map.
+        private void ApplyLoadedState(string mapId)
+        {
+            var state = m_LoadedState;
+            if (state == null || state[0] != mapId) return;
+            m_LoadedState = null;
+            try
+            {
+                lock (m_DropsLock)
+                {
+                    TrackerState.LoadInto(m_Drops, state[2]);
+                    TrackerState.LoadInto(m_BoxCycle, state[3]);
+                    m_GameFromStart = bool.TryParse(state[1], out bool fs) && fs;
+                    m_DropCycleShown = null;
+                    m_SpecialShown = null;
+                }
+                m_BoxCycleShown = null;
+                TrackerLog("loaded saved game data");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex); // a damaged file: keep tracking as before
+            }
+        }
 
         private void ResetCycles(string status)
         {

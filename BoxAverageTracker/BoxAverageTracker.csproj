@@ -133,6 +133,7 @@
     <Compile Include="TrackerLink.cs" />
     <Compile Include="UpdateCheck.cs" />
     <Compile Include="T5Entities.cs" />
+    <Compile Include="TrackerState.cs" />
     <Compile Include="EntityLogging.cs" />
     <Compile Include="BoxCycle.cs" />
     <Compile Include="BoxCyclePanel.cs" />

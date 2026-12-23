@@ -1583,6 +1583,11 @@ namespace BoxAverageTracker
             TotalTradesCount = int.Parse(tradesCount);
 
             RefreshWeaponAverages();
+
+            // The drops, box order, special rounds and the rest (BO1): shown
+            // as soon as the tracker is on that map.
+            if (ReadTrackerState(fileText) && m_CycleMapId != fileText.FirstOrDefault(x => x.StartsWith(StateMapKey))?.Substring(StateMapKey.Length))
+                System.Windows.Forms.MessageBox.Show("Box stats loaded. The drops, box order and special rounds will show once you load into " + map + ".", "Load game");
         }
 
         private void SaveGame(object sender, RoutedEventArgs e) => SaveGame();
@@ -1620,6 +1625,9 @@ namespace BoxAverageTracker
             {
                 toWrite.WriteLine("WH-" + weapon.Key + "=" + weapon.Value);
             }
+
+            // Everything else this tracker knows about the game (BO1).
+            WriteTrackerState(toWrite);
 
             File.WriteAllText(createdFilePath, toWrite.ToString());
             Process.Start(createdFilePath);
