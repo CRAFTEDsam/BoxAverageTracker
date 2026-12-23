@@ -291,7 +291,16 @@ namespace BoxAverageTracker
             return mask;
         }
 
+        // The first drop at which each powerup was allowed (n = never yet).
+        private int[] m_SplitFirstAllowed;
+
         // Missed drops if drops [b, e) were a whole cycle.
+        // Fire Sale and Death Machine: skipped only if their turn came before
+        // they were ever allowed (box not moved yet, power off; these never
+        // go back). Once allowed, "not allowed" only means one was running
+        // when its turn came, which takes that very drop being chosen while
+        // the other is active: far less likely than a drop nobody picked up.
+        // So once allowed, a cycle without it counts it as missed.
         private int Missed(int b, int e, int mask)
         {
             if (b == 0 && m_StartUnknown) return 0; // its start was never seen
@@ -302,9 +311,10 @@ namespace BoxAverageTracker
                 bool must = NeverSkipped.Contains(m_Pool[i]);
                 if (!must && i != carp)
                 {
-                    must = true;
-                    for (int k = b; k <= e && k < n; k++)
-                        if (i >= m_SplitAllowed[k].Length || m_SplitAllowed[k][i] != Allowed) { must = false; break; }
+                    // Must have dropped unless its turn could have come before
+                    // it was first allowed: some drop of this cycle (or the
+                    // first of the next) came before that.
+                    must = m_SplitFirstAllowed[i] <= b;
                 }
                 if (must) missed++;
             }
@@ -327,6 +337,13 @@ namespace BoxAverageTracker
             }
             m_SplitDrops = drops; m_SplitIdx = idx; m_SplitAllowed = allowedAt;
             int pool = m_Pool.Count;
+            m_SplitFirstAllowed = new int[pool];
+            for (int i = 0; i < pool; i++)
+            {
+                m_SplitFirstAllowed[i] = n;
+                for (int k = 0; k < n; k++)
+                    if ((i < allowedAt[k].Length && allowedAt[k][i] == Allowed) || idx[k] == i) { m_SplitFirstAllowed[i] = k; break; }
+            }
             int carp = m_Pool.IndexOf("carpenter");
 
             const int Inf = int.MaxValue / 4;
