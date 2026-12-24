@@ -287,7 +287,9 @@ namespace BoxAverageTracker
                     }
                     if (parts[0] == "DO" && parts.Length >= 2 && parts.Length <= 4)
                     {
-                        HostDo(parts.Skip(1).ToArray());
+                        // One bad click must not end listening to this partner.
+                        try { HostDo(parts.Skip(1).ToArray()); }
+                        catch (Exception ex) { Console.WriteLine(ex); }
                         continue;
                     }
                     if (parts.Length != 3 || parts[0] != "ANSWER") continue;

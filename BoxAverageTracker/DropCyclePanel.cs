@@ -2513,7 +2513,7 @@ namespace BoxAverageTracker
             SetValue(ShowMoonProperty, values.TryGetValue("moon.show", out string ms) && ms == "1");
             SetValue(MoonTeleportedProperty, values.TryGetValue("moon.teleported", out string mt) && mt == "1");
             SetValue(MoonDropsProperty, values.TryGetValue("moon.drops", out string md) ? md : "");
-            foreach (var c in entries) { string p = DropPowerupOf(c.Name); if (p != null) { c.Key = p; c.Icon = CycleEntry.DropIcon(p); } }
+            foreach (var c in entries) { string p = DropPowerupOf(c.Name); if (p != null) { c.Key = p; c.Clickable = true; c.Icon = CycleEntry.DropIcon(p); } } // clicks go to the host
             SetValue(DropCycleEntriesProperty, new ObservableCollection<CycleEntry>(LayoutDropChips(entries)));
             ApplyPanelsFromSnapshot(values);
         }
