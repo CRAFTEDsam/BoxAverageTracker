@@ -257,6 +257,8 @@ namespace BoxAverageTracker
         // Splits that tie all count (the icons show what's true in all of them).
 
         public int LikelyMissedDrops { get; private set; }
+        // Everything still to come may have been skipped before it was allowed.
+        private bool m_LikelyMaybeOver;
 
         // How many drops nobody picked up the likeliest order needs.
         public int LikelyMissed() { LikelyCurrentCycles(); return LikelyMissedDrops; }
@@ -326,6 +328,7 @@ namespace BoxAverageTracker
             var drops = m_Events.Where(e => e.Kind == EventKind.Drop || e.Kind == EventKind.Possible).ToList();
             int n = drops.Count;
             LikelyMissedDrops = 0;
+            m_LikelyMaybeOver = false;
             if (n == 0) return new List<int> { 0 };
             var idx = new int[n];
             var allowedAt = new int[n][];
@@ -377,6 +380,7 @@ namespace BoxAverageTracker
             }
             if (starts.Count == 0) return new List<int> { 1 << idx[n - 1] };
             LikelyMissedDrops = bestTotal;
+            m_LikelyMaybeOver = false;
 
             var sets = new List<int>();
             foreach (int b in starts)
@@ -400,6 +404,13 @@ namespace BoxAverageTracker
                 for (int k = b; k < n && carp >= 0; k++)
                     if (carp >= allowedAt[k].Length || allowedAt[k][carp] != Allowed) { carpMaybeSkipped = true; break; }
                 if (carp >= 0 && used != 0 && (used & (1 << carp)) == 0 && carpMaybeSkipped) sets.Add(used | (1 << carp));
+                // Fire Sale and Death Machine that were first allowed partway
+                // through this cycle: their turn may have been skipped before
+                // that. If nothing else is left, the cycle may be over.
+                bool over = used != 0;
+                for (int i = 0; i < pool && over; i++)
+                    if ((used & (1 << i)) == 0 && !(i == carp ? carpMaybeSkipped : !NeverSkipped.Contains(m_Pool[i]) && m_SplitFirstAllowed[i] > b)) over = false;
+                if (over) m_LikelyMaybeOver = true;
             }
             // Everything used: that cycle is over, the next drop starts a new one.
             int full = (1 << pool) - 1;
@@ -1104,7 +1115,7 @@ namespace BoxAverageTracker
 
             newCycle = freshSure == usedSets.Count ? "YES"
                 : carpOrNew > 0 && otherMaybe == 0 ? "CARP_OR_NEW"
-                : freshMaybe > 0 ? "MAYBE" : "NO";
+                : freshMaybe > 0 || m_LikelyMaybeOver ? "MAYBE" : "NO";
             // Carpenter or a new cycle: show the cycle as it stands (all
             // used but the Carpenter); the title says a new cycle may start.
             if (newCycle == "CARP_OR_NEW")
